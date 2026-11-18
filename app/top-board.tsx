@@ -1,0 +1,87 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import type { Signal } from "@/lib/signals";
+import { cents, derive, label, usd } from "@/lib/format";
+import { Side } from "./ui";
+
+// Landing-page board: the strongest signals, switchable by market
+export function TopBoard({ signals, minutesAgo }: { signals: Signal[]; minutesAgo: number | null }) {
+  const [market, setMarket] = useState("all");
+
+  const pool = useMemo(
+    () => signals.map(derive).sort((a, b) => b.score - a.score),
+    [signals]
+  );
+  const markets = useMemo(() => [...new Set(pool.map((r) => r.market))], [pool]);
+  const rows = (market === "all" ? pool : pool.filter((r) => r.market === market)).slice(0, 6);
+  const maxScore = Math.max(0, ...rows.map((r) => r.score));
+
+  const pill = (key: string, text: string) => (
+    <button
+      key={key}
+      type="button"
+      aria-pressed={market === key}
+      onClick={() => setMarket(key)}
+      className={`h-8 cursor-pointer whitespace-nowrap rounded-md px-2.5 text-xs font-medium transition-colors duration-150 ${
+        market === key ? "bg-accent/15 text-accent" : "text-dim hover:bg-raised hover:text-fg"
+      }`}
+    >
+      {text}
+    </button>
+  );
+
+  return (
+    <div className="rounded-xl border border-line bg-panel shadow-2xl shadow-black/40">
+      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
+        <div className="flex items-center gap-2 text-sm font-semibold">
+          <span aria-hidden className="size-2 rounded-full bg-yes" />
+          Top conviction now
+        </div>
+        <span className="text-xs text-dim">{minutesAgo == null ? "" : `Updated ${minutesAgo} min ago`}</span>
+      </div>
+      <div role="group" aria-label="Filter by market" className="flex gap-1 overflow-x-auto border-b border-line px-3 py-1.5">
+        {pill("all", "All")}
+        {markets.map((m) => pill(m, label(m)))}
+      </div>
+
+      {rows.length === 0 ? (
+        <p className="px-4 py-10 text-center text-sm text-dim">No signals yet. They appear after the next refresh.</p>
+      ) : (
+        <ul>
+          {rows.map((r) => (
+            <li key={r.key} className="flex items-center gap-3 border-b border-line/60 px-4 py-2.5 last:border-0">
+              {r.icon ? (
+                // eslint-disable-next-line @next/next/no-img-element -- icon hosts vary; 28px thumbnails need no optimizer
+                <img src={r.icon} alt="" width={28} height={28} loading="lazy" className="size-7 shrink-0 rounded bg-raised object-cover" />
+              ) : (
+                <span aria-hidden className="size-7 shrink-0 rounded bg-raised" />
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-medium" title={r.title}>{r.title}</div>
+                <div className="flex items-center gap-2 text-xs text-dim">
+                  <Side outcome={r.outcome} />
+                  <span className="font-mono tabular-nums">{cents(r.curPrice)} · {r.whales} whales · {usd(r.value)}</span>
+                </div>
+              </div>
+              <div className="w-16 shrink-0 text-right font-mono tabular-nums">
+                <div className="text-sm font-semibold">{r.score.toFixed(2)}</div>
+                <div aria-hidden className="mt-1 h-1 rounded-full bg-raised">
+                  <div className="h-1 rounded-full bg-yes" style={{ width: `${maxScore ? (r.score / maxScore) * 100 : 0}%` }} />
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <Link
+        href="/signals"
+        className="block border-t border-line px-4 py-2.5 text-center text-sm font-medium text-accent transition-colors duration-150 hover:bg-raised/60"
+      >
+        See all {pool.length} signals
+      </Link>
+    </div>
+  );
+}

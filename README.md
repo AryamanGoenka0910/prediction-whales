@@ -1,3 +1,19 @@
+# Prediction Whales
+
+Dashboard for the signals API in `../mentions-leaderboard`. The page fetches signals on the server
+(`lib/signals.ts`), so the API key never reaches the browser.
+
+Create `.env.local`:
+
+```bash
+SIGNALS_API_URL=http://localhost:8080
+SIGNALS_API_KEY=same-value-as-the-backend-API_KEY
+```
+
+Start the backend first (`API_KEY=... npm run serve` in `../mentions-leaderboard`), then `npm run dev` here.
+
+---
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

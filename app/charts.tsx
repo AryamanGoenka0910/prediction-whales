@@ -1,0 +1,134 @@
+// Small charts in plain HTML/SVG. No hooks, so usable from server and client components.
+// Buy is blue and sell is red everywhere (validated as a colour-blind-safe pair on this surface);
+// every chart also labels its values in text, so colour is never the only cue.
+import { cents, usd } from "@/lib/format";
+
+export function Legend() {
+  return (
+    <div className="flex items-center gap-4 text-xs text-dim">
+      <span className="flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-sm bg-buy" />Bought</span>
+      <span className="flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-sm bg-sell" />Sold</span>
+    </div>
+  );
+}
+
+// Share of buying vs selling, as one bar with a gap between the two parts
+export function SplitBar({ buy, sell, className = "h-2" }: { buy: number; sell: number; className?: string }) {
+  const total = buy + sell;
+  if (!total) return <div aria-hidden className={`rounded-full bg-raised ${className}`} />;
+  return (
+    <div
+      role="img"
+      aria-label={`${usd(buy)} bought, ${usd(sell)} sold`}
+      title={`${usd(buy)} bought · ${usd(sell)} sold`}
+      className={`flex gap-0.5 overflow-hidden rounded-full ${className}`}
+    >
+      {buy > 0 && <div className="bg-buy" style={{ width: `${(buy / total) * 100}%` }} />}
+      {sell > 0 && <div className="bg-sell" style={{ width: `${(sell / total) * 100}%` }} />}
+    </div>
+  );
+}
+
+// Price over recent snapshots. One series, so no legend; the tooltip gives the endpoints.
+export function Sparkline({ values, width = 72, height = 24 }: { values: number[]; width?: number; height?: number }) {
+  if (values.length < 2) return <span aria-hidden className="inline-block" style={{ width, height }} />;
+  const min = Math.min(...values);
+  const span = Math.max(...values) - min || 1;
+  const pad = 3;
+  const x = (i: number) => pad + (i / (values.length - 1)) * (width - pad * 2);
+  const y = (v: number) => height - pad - ((v - min) / span) * (height - pad * 2);
+  const first = values[0];
+  const last = values[values.length - 1];
+  const text = `${cents(first)} to ${cents(last)} over the last ${values.length} refreshes`;
+  return (
+    <svg role="img" aria-label={`Price trend: ${text}`} width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="shrink-0">
+      <title>{text}</title>
+      <polyline
+        points={values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")}
+        fill="none"
+        stroke="var(--color-accent)"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx={x(values.length - 1)} cy={y(last)} r="2.5" fill="var(--color-accent)" stroke="var(--color-panel)" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+// Buying above the baseline, selling below, one column per time bucket. One shared scale.
+export function FlowColumns({ buckets }: { buckets: { label: string; tick: string | null; buyUsd: number; sellUsd: number }[] }) {
+  const max = Math.max(1, ...buckets.flatMap((b) => [b.buyUsd, b.sellUsd]));
+  return (
+    <div>
+      <div className="mb-1 flex justify-between text-xs text-dim">
+        <span className="font-mono tabular-nums">{usd(max)} bought</span>
+      </div>
+      <div className="flex h-44 items-stretch gap-px border-y border-line/60">
+        {buckets.map((b) => (
+          <div
+            key={b.label}
+            title={`${b.label}: ${usd(b.buyUsd)} bought, ${usd(b.sellUsd)} sold`}
+            className="group flex min-w-0 flex-1 flex-col hover:bg-raised"
+          >
+            <div className="flex flex-1 items-end border-b border-line">
+              <div className="w-full rounded-t-sm bg-buy group-hover:opacity-80" style={{ height: `${(b.buyUsd / max) * 100}%` }} />
+            </div>
+            <div className="flex flex-1 items-start">
+              <div className="w-full rounded-b-sm bg-sell group-hover:opacity-80" style={{ height: `${(b.sellUsd / max) * 100}%` }} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between text-xs text-dim">
+        <span className="font-mono tabular-nums">{usd(max)} sold</span>
+      </div>
+      <div aria-hidden className="mt-1 flex gap-px text-xs text-dim">
+        {buckets.map((b) => (
+          <div key={b.label} className="min-w-0 flex-1 overflow-visible whitespace-nowrap">{b.tick}</div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// One hue, darker for less and lighter for more (dark surface)
+const HEAT = ["#104281", "#1c5cab", "#2a78d6", "#5598e7", "#9ec5f4"];
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+export function ActivityGrid({ cells }: { cells: { dow: number; hour: number; trades: number; usd: number }[] }) {
+  const max = Math.max(1, ...cells.map((c) => c.trades));
+  const at = new Map(cells.map((c) => [`${c.dow}:${c.hour}`, c]));
+  return (
+    <div className="overflow-x-auto">
+      <div className="grid min-w-[640px] gap-0.5" style={{ gridTemplateColumns: "2.5rem repeat(24, minmax(0, 1fr))" }}>
+        <span />
+        {Array.from({ length: 24 }, (_, h) => (
+          <span key={h} className="text-center font-mono text-xs text-dim">{h % 3 === 0 ? String(h).padStart(2, "0") : ""}</span>
+        ))}
+        {DAYS.map((d, dow) => (
+          <div key={d} className="contents">
+            <span className="text-xs leading-5 text-dim">{d}</span>
+            {Array.from({ length: 24 }, (_, hour) => {
+              const c = at.get(`${dow}:${hour}`);
+              const step = c ? Math.min(HEAT.length - 1, Math.floor((c.trades / max) * HEAT.length)) : -1;
+              return (
+                <div
+                  key={hour}
+                  title={`${d} ${String(hour).padStart(2, "0")}:00 UTC: ${c ? `${c.trades} trades, ${usd(c.usd)}` : "no trades"}`}
+                  className="h-5 rounded-sm bg-raised"
+                  style={step >= 0 ? { background: HEAT[step] } : undefined}
+                />
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 flex items-center gap-1.5 text-xs text-dim">
+        Fewer
+        {HEAT.map((c) => <span key={c} aria-hidden className="size-3 rounded-sm" style={{ background: c }} />)}
+        More trades
+      </div>
+    </div>
+  );
+}
