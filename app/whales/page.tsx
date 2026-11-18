@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { loadSignals, type Signal } from "@/lib/signals";
+import { gateSignals, getViewer } from "@/lib/plan";
 import { cents, label, usd } from "@/lib/format";
 import { PageHeader, Side, Skeleton, Unavailable, container, traderName } from "../ui";
 
@@ -39,9 +40,10 @@ function aggregate(signals: Signal[]) {
 }
 
 async function Whales() {
-  const data = await loadSignals();
+  const [data, viewer] = await Promise.all([loadSignals(), getViewer()]);
   if (!data) return <Unavailable />;
-  const whales = aggregate(data.signals);
+  // Free: built only from the signals Free can see, so this page can't reveal newer ones
+  const whales = aggregate(gateSignals(data.signals, viewer.pro).visible);
   if (whales.length === 0) {
     return <p className="rounded-lg border border-line bg-panel p-6 text-sm text-dim">No whales in play yet. They appear after the next refresh.</p>;
   }

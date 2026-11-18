@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { loadMoves } from "@/lib/signals";
+import { MOVES_LIMIT, loadMoves } from "@/lib/signals";
 import { FREE_DELAY_HOURS, getViewer } from "@/lib/plan";
 import { MovesFeed } from "./moves-feed";
 import { PageHeader, Skeleton, Unavailable, container } from "../ui";
@@ -12,7 +12,8 @@ async function Moves() {
   if (!moves) return <Unavailable />;
   // free: only moves older than the delay, filtered on the server so newer ones never reach the browser
   const visible = viewer.pro ? moves : moves.filter((m) => m.minutesAgo >= FREE_DELAY_HOURS * 60);
-  return <MovesFeed moves={visible} pro={viewer.pro} hidden={moves.length - visible.length} />;
+  // a full page means older moves in the 7-day window were cut off; the feed says so next to its totals
+  return <MovesFeed moves={visible} pro={viewer.pro} hidden={moves.length - visible.length} truncated={moves.length >= MOVES_LIMIT} />;
 }
 
 export default function MovesPage() {

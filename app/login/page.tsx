@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { authEnabled } from "@/lib/plan";
+import { authEnabled, safePath } from "@/lib/plan";
 import { LoginForm } from "./login-form";
 import { container } from "../ui";
 
@@ -15,7 +15,7 @@ async function Form({ searchParams }: { searchParams: Promise<{ next?: string; e
           That sign-in link didn&rsquo;t work. It may have expired or been used already. Request a new one below.
         </p>
       )}
-      <LoginForm next={next && next.startsWith("/") && !next.startsWith("//") ? next : "/signals"} />
+      <LoginForm next={safePath(next)} />
     </>
   );
 }

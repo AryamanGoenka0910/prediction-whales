@@ -3,25 +3,14 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import type { Move } from "@/lib/signals";
-import { cents, compact, label, toCsv, usd } from "@/lib/format";
+import { ago, cents, compact, label, toCsv, usd } from "@/lib/format";
 import { Legend, SplitBar } from "../charts";
-import { CsvButton, Select, Side, UpsellBanner, traderName } from "../ui";
+import { CsvButton, Select, Side, Stat, UpsellBanner, traderName } from "../ui";
 import { downloadCsv, useQueryState } from "../use-query-state";
 
 const SHOWN = 200;
-const ago = (m: number) => (m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h` : `${Math.floor(m / 1440)}d`);
 
-function Tile({ name, value, sub }: { name: string; value: string; sub: string }) {
-  return (
-    <div className="rounded-lg border border-line bg-panel px-4 py-3">
-      <div className="text-xs font-medium uppercase tracking-wide text-dim">{name}</div>
-      <div className="mt-0.5 font-mono text-xl font-semibold tabular-nums">{value}</div>
-      <div className="truncate text-xs text-dim">{sub}</div>
-    </div>
-  );
-}
-
-export function MovesFeed({ moves, pro, hidden }: { moves: Move[]; pro: boolean; hidden: number }) {
+export function MovesFeed({ moves, pro, hidden, truncated }: { moves: Move[]; pro: boolean; hidden: number; truncated: boolean }) {
   const [minUsd, setMinUsd] = useQueryState("size", "1000", ["500", "1000", "5000", "10000", "50000"]);
   const [window, setWindow] = useQueryState("window", pro ? "1440" : "10080", ["60", "360", "1440", "10080"]);
   const [side, setSide] = useQueryState("side", "all", ["all", "BUY", "SELL"]);
@@ -46,6 +35,10 @@ export function MovesFeed({ moves, pro, hidden }: { moves: Move[]; pro: boolean;
   const sold = rows.reduce((a, m) => a + (m.side === "SELL" ? m.usd : 0), 0);
   const biggest = rows.reduce<Move | null>((b, m) => (!b || m.usd > b.usd ? m : b), null);
 
+  const oldestLoaded = moves.reduce((m, x) => Math.max(m, x.minutesAgo), 0);
+  // the window reaches past the oldest move we loaded: totals cover less than the label says
+  const cutOff = truncated && Number(window) > oldestLoaded;
+
   const exportCsv = () =>
     downloadCsv(
       "prediction-whales-moves.csv",
@@ -63,12 +56,18 @@ export function MovesFeed({ moves, pro, hidden }: { moves: Move[]; pro: boolean;
         </UpsellBanner>
       )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Tile name="Moves" value={String(rows.length)} sub={`${new Set(rows.map((m) => m.wallet)).size} traders`} />
-        <Tile name="Bought" value={usd(bought)} sub={`${rows.filter((m) => m.side === "BUY").length} buys`} />
-        <Tile name="Sold" value={usd(sold)} sub={`${rows.filter((m) => m.side === "SELL").length} sells`} />
-        <Tile name="Largest move" value={biggest ? usd(biggest.usd) : "—"} sub={biggest ? `${traderName(biggest.username, biggest.wallet)} · ${biggest.title ?? ""}` : "—"} />
+        <Stat name="Moves" value={String(rows.length)} sub={`${new Set(rows.map((m) => m.wallet)).size} traders`} />
+        <Stat name="Bought" value={usd(bought)} sub={`${rows.filter((m) => m.side === "BUY").length} buys`} />
+        <Stat name="Sold" value={usd(sold)} sub={`${rows.filter((m) => m.side === "SELL").length} sells`} />
+        <Stat name="Largest move" value={biggest ? usd(biggest.usd) : "—"} sub={biggest ? `${traderName(biggest.username, biggest.wallet)} · ${biggest.title ?? ""}` : "—"} />
       </div>
 
+      {cutOff && (
+        <p role="status" className="rounded-lg border border-accent/40 bg-accent/10 px-4 py-2 text-sm">
+          These totals cover the newest moves only, back to {Math.round(oldestLoaded / 60)} hours ago. Older moves in this
+          window weren&rsquo;t loaded, so the real totals are higher.
+        </p>
+      )}
       <div className="rounded-lg border border-line bg-panel px-4 py-3">
         <div className="mb-2 flex items-center justify-between gap-3">
           <span className="text-sm font-semibold">Buying vs selling in this view</span>

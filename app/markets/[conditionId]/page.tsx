@@ -4,30 +4,17 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { loadMarket, loadSignals } from "@/lib/signals";
 import { FREE_DELAY_HOURS, FREE_ROWS, gateSignals, getViewer, signalKey } from "@/lib/plan";
-import { cents, compact, label, pct, usd } from "@/lib/format";
+import { ago, cents, compact, label, pct, usd } from "@/lib/format";
 import { LineChart } from "../../line-chart";
 import { Legend } from "../../charts";
-import { Pills, Side, Skeleton, Unavailable, container, traderName } from "../../ui";
+import { More, Pills, Side, Skeleton, Stat, Unavailable, container, traderName } from "../../ui";
 
 export const metadata: Metadata = { title: "Market" };
 
 type Props = { params: Promise<{ conditionId: string }>; searchParams: Promise<{ outcome?: string }> };
 
-const ago = (now: number, ts: number) => {
-  const m = Math.max(0, Math.floor((now - ts) / 60));
-  return m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h` : `${Math.floor(m / 1440)}d`;
-};
 const th = "px-3 py-2 font-medium";
 const tone = (n: number | null) => (n == null ? "" : n >= 0 ? "text-yes" : "text-no");
-
-function More({ hidden, what }: { hidden: number; what: string }) {
-  if (hidden <= 0) return null;
-  return (
-    <Link href="/pricing" className="block border-t border-line px-3 py-2.5 text-center text-sm font-medium text-yes hover:bg-raised/60">
-      {hidden} more {what} with Pro
-    </Link>
-  );
-}
 
 async function Market({ params, searchParams }: Props) {
   const [{ conditionId }, { outcome: requested }] = await Promise.all([params, searchParams]);
@@ -84,13 +71,7 @@ async function Market({ params, searchParams }: Props) {
           ["30-day move", price == null || !start ? "—" : pct((price - start) / start), start ? `From ${cents(start)}` : "", price != null && start ? tone(price - start) : ""],
           ["Whale signal", signal ? `${signal.traders.length} whales` : lockedSignal ? "Pro" : "None", signal ? `Conviction ${(signal.convictionScore ?? 0).toFixed(2)} · ${label(signal.market)}` : lockedSignal ? "A live signal on this market is Pro-only for now" : "No scored traders agree on this side", ""],
           ["Whale trades here", String(movesHere.length), `On ${selected.outcome}, last 30 days`, ""],
-        ].map(([name, value, sub, t]) => (
-          <div key={name} className="rounded-lg border border-line bg-panel px-4 py-3">
-            <div className="text-xs font-medium uppercase tracking-wide text-dim">{name}</div>
-            <div className={`mt-0.5 font-mono text-xl font-semibold tabular-nums ${t}`}>{value}</div>
-            <div className="truncate text-xs text-dim">{sub}</div>
-          </div>
-        ))}
+        ].map(([name, value, sub, t]) => <Stat key={name} name={name} value={value} sub={sub} tone={t} />)}
       </div>
 
       <section className="rounded-lg border border-line bg-panel p-4">
@@ -177,7 +158,7 @@ async function Market({ params, searchParams }: Props) {
               {moves.length === 0 && <tr><td colSpan={5} className="px-3 py-8 text-center text-dim">No trades by scored whales recorded here.</td></tr>}
               {moves.map((x, i) => (
                 <tr key={`${x.tx}:${i}`} className="border-b border-line/60 last:border-0 hover:bg-raised/60">
-                  <td className="whitespace-nowrap px-3 py-2 font-mono tabular-nums text-dim">{ago(m.now, x.ts)} ago</td>
+                  <td className="whitespace-nowrap px-3 py-2 font-mono tabular-nums text-dim">{ago((m.now - x.ts) / 60)} ago</td>
                   <td className="px-3 py-2">
                     <Link href={`/whales/${x.wallet}`} className="text-accent underline-offset-2 hover:underline">{traderName(x.username, x.wallet)}</Link>
                   </td>

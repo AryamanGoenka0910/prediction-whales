@@ -5,7 +5,7 @@ import { Fragment, useMemo, useState } from "react";
 import type { Signal } from "@/lib/signals";
 import { cents, compact, day, derive, label, pct, toCsv, usd, type Row } from "@/lib/format";
 import { Sparkline } from "./charts";
-import { BadgeList, CsvButton, Select, Side, UpsellBanner, traderName } from "./ui";
+import { BadgeList, CsvButton, Select, Side, Stat, UpsellBanner, traderName } from "./ui";
 import { downloadCsv, useQueryState } from "./use-query-state";
 
 type SortKey = "score" | "curPrice" | "move" | "whales" | "value" | "ends";
@@ -25,16 +25,6 @@ function Bar({ value, max, className }: { value: number; max: number; className:
   return (
     <div aria-hidden className="mt-1 h-1 w-full rounded-full bg-raised">
       <div className={`h-1 rounded-full ${className}`} style={{ width: `${max ? Math.max(4, (value / max) * 100) : 0}%` }} />
-    </div>
-  );
-}
-
-function Stat({ name, value, sub }: { name: string; value: string; sub: string }) {
-  return (
-    <div className="rounded-lg border border-line bg-panel px-4 py-3">
-      <div className="text-xs font-medium uppercase tracking-wide text-dim">{name}</div>
-      <div className="mt-0.5 font-mono text-xl font-semibold tabular-nums">{value}</div>
-      <div className="truncate text-xs text-dim">{sub}</div>
     </div>
   );
 }

@@ -8,15 +8,27 @@ export const FREE_DELAY_HOURS = 4;  // free users see a signal or move this long
 export const FREE_SIGNAL_LIMIT = 10;
 export const FREE_ROWS = 5;         // rows shown per table on trader and market pages
 
-const URL = process.env.SUPABASE_URL;
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const ANON = process.env.SUPABASE_ANON_KEY;
-export const authEnabled = !!(URL && ANON);
+export const authEnabled = !!(SUPABASE_URL && ANON);
+
+// A same-site path to send someone to after sign-in, or the fallback. Resolving against a fixed origin
+// catches every trick that leaves the site: "//x.com", "/\\x.com" (browsers read it as //x.com), "https:…".
+export function safePath(next: unknown, fallback = "/signals"): string {
+  if (typeof next !== "string" || next === "") return fallback;
+  try {
+    const url = new URL(next, "http://site.invalid");
+    return url.origin === "http://site.invalid" ? url.pathname + url.search + url.hash : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 export const siteUrl = () => (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
 export async function supabaseServer() {
   const store = await cookies();
-  return createServerClient(URL!, ANON!, {
+  return createServerClient(SUPABASE_URL!, ANON!, {
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {
@@ -32,7 +44,7 @@ export async function supabaseServer() {
 
 // Bypasses row-level security: only for the Stripe webhook and checkout, never with user input as the key
 export function supabaseAdmin() {
-  return createClient(URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  return createClient(SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
 }
 
 export interface Viewer {
@@ -48,10 +60,12 @@ export const getViewer = cache(async (): Promise<Viewer> => {
   const devPro = process.env.NODE_ENV !== "production" && process.env.DEV_UNLOCK_PRO === "1";
   if (!authEnabled) return { user: null, pro: devPro };
   const supabase = await supabaseServer();
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) return { user: null, pro: devPro };
-  const { data: sub } = await supabase.from("subscriptions").select("status").eq("user_id", data.user.id).maybeSingle();
-  return { user: { id: data.user.id, email: data.user.email ?? null }, pro: devPro || ACTIVE.has(sub?.status ?? "") };
+  // getClaims verifies the session token's signature locally; proxy.ts already made the network call that refreshes it
+  const { data } = await supabase.auth.getClaims();
+  const id = data?.claims.sub;
+  if (!id) return { user: null, pro: devPro };
+  const { data: sub } = await supabase.from("subscriptions").select("status").eq("user_id", id).maybeSingle();
+  return { user: { id, email: data.claims.email ?? null }, pro: devPro || ACTIVE.has(sub?.status ?? "") };
 });
 
 export const signalKey = (s: { conditionId: string; outcome: string }) => `${s.conditionId}::${s.outcome}`;

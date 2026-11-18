@@ -2,22 +2,12 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { loadTrackRecord, type Performance } from "@/lib/signals";
 import { cents, day, label, pct } from "@/lib/format";
-import { PageHeader, Side, Skeleton, Unavailable, container } from "../ui";
+import { PageHeader, Side, Skeleton, Stat, Unavailable, container } from "../ui";
 
 export const metadata: Metadata = { title: "Track record" };
 
 const ret = (x: number | null) => (x == null ? "—" : pct(x));
 const tone = (x: number | null) => (x == null ? "" : Math.round(x * 100) > 0 ? "text-yes" : Math.round(x * 100) < 0 ? "text-no" : "text-dim");
-
-function Tile({ name, value, sub, className = "" }: { name: string; value: string; sub: string; className?: string }) {
-  return (
-    <div className="rounded-lg border border-line bg-panel px-4 py-3">
-      <div className="text-xs font-medium uppercase tracking-wide text-dim">{name}</div>
-      <div className={`mt-0.5 font-mono text-xl font-semibold tabular-nums ${className}`}>{value}</div>
-      <div className="text-xs text-dim">{sub}</div>
-    </div>
-  );
-}
 
 function Breakdown({ title, first, rows, format }: { title: string; first: string; rows: Performance[]; format: (name: string) => string }) {
   return (
@@ -74,14 +64,14 @@ async function Record() {
       )}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Tile name="Signals tracked" value={String(overall.signals)} sub={`Since ${since}`} />
-        <Tile name="Resolved" value={String(overall.resolved)} sub={`${overall.signals - overall.resolved} still open`} />
-        <Tile
+        <Stat name="Signals tracked" value={String(overall.signals)} sub={`Since ${since}`} />
+        <Stat name="Resolved" value={String(overall.resolved)} sub={`${overall.signals - overall.resolved} still open`} />
+        <Stat
           name="Hit rate"
           value={overall.hitRate == null ? "—" : `${(overall.hitRate * 100).toFixed(0)}%`}
           sub={overall.resolved ? `${overall.wins} of ${overall.resolved} resolved signals won` : "Needs a resolved signal"}
         />
-        <Tile name="Avg return" value={ret(overall.avgReturn)} sub="From first-flagged price, equal weight" className={tone(overall.avgReturn)} />
+        <Stat name="Avg return" value={ret(overall.avgReturn)} sub="From first-flagged price, equal weight" tone={tone(overall.avgReturn)} />
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2">

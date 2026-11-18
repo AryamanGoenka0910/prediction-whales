@@ -4,36 +4,13 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { loadSignals, loadTrader } from "@/lib/signals";
 import { FREE_DELAY_HOURS, FREE_ROWS, gateSignals, getViewer, signalKey } from "@/lib/plan";
-import { cents, compact, label, usd } from "@/lib/format";
+import { ago, cents, compact, label, usd } from "@/lib/format";
 import { LineChart } from "../../line-chart";
-import { Side, Skeleton, Unavailable, container, traderName } from "../../ui";
+import { More, Side, Skeleton, Stat, Unavailable, container, traderName } from "../../ui";
 
 export const metadata: Metadata = { title: "Trader" };
 
-const ago = (now: number, ts: number) => {
-  const m = Math.max(0, Math.floor((now - ts) / 60));
-  return m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h` : `${Math.floor(m / 1440)}d`;
-};
 const joined = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
-
-function Tile({ name, value, sub, tone = "" }: { name: string; value: string; sub?: string; tone?: string }) {
-  return (
-    <div className="rounded-lg border border-line bg-panel px-4 py-3">
-      <div className="text-xs font-medium uppercase tracking-wide text-dim">{name}</div>
-      <div className={`mt-0.5 font-mono text-xl font-semibold tabular-nums ${tone}`}>{value}</div>
-      {sub && <div className="truncate text-xs text-dim">{sub}</div>}
-    </div>
-  );
-}
-
-function More({ hidden, what }: { hidden: number; what: string }) {
-  if (hidden <= 0) return null;
-  return (
-    <Link href="/pricing" className="block border-t border-line px-3 py-2.5 text-center text-sm font-medium text-yes hover:bg-raised/60">
-      {hidden} more {what} with Pro
-    </Link>
-  );
-}
 
 const th = "px-3 py-2 font-medium";
 
@@ -80,12 +57,12 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-        <Tile name="All-time P&L" value={t.allTimePnl == null ? "—" : usd(t.allTimePnl)} tone={tone(t.allTimePnl)} />
-        <Tile name="30-day change" value={change == null ? "—" : `${change >= 0 ? "+" : "-"}${usd(Math.abs(change))}`} tone={tone(change)} />
-        <Tile name="Volume" value={t.volume == null ? "—" : usd(t.volume)} sub="All time" />
-        <Tile name="Markets traded" value={t.markets == null ? "—" : compact(t.markets)} />
-        <Tile name="Biggest win" value={t.biggestWin == null ? "—" : usd(t.biggestWin)} />
-        <Tile name="Joined" value={t.joinedAt ? joined.format(t.joinedAt * 1000) : "—"} />
+        <Stat name="All-time P&L" value={t.allTimePnl == null ? "—" : usd(t.allTimePnl)} tone={tone(t.allTimePnl)} />
+        <Stat name="30-day change" value={change == null ? "—" : `${change >= 0 ? "+" : "-"}${usd(Math.abs(change))}`} tone={tone(change)} />
+        <Stat name="Volume" value={t.volume == null ? "—" : usd(t.volume)} sub="All time" />
+        <Stat name="Markets traded" value={t.markets == null ? "—" : compact(t.markets)} />
+        <Stat name="Biggest win" value={t.biggestWin == null ? "—" : usd(t.biggestWin)} />
+        <Stat name="Joined" value={t.joinedAt ? joined.format(t.joinedAt * 1000) : "—"} />
       </div>
 
       <section className="rounded-lg border border-line bg-panel p-4">
@@ -176,7 +153,7 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
             )}
             {trades.map((x, i) => (
               <tr key={`${x.tx}:${i}`} className="border-b border-line/60 last:border-0 hover:bg-raised/60">
-                <td className="whitespace-nowrap px-3 py-2 font-mono tabular-nums text-dim">{ago(t.now, x.ts)} ago</td>
+                <td className="whitespace-nowrap px-3 py-2 font-mono tabular-nums text-dim">{ago((t.now - x.ts) / 60)} ago</td>
                 <td className="whitespace-nowrap px-3 py-2">
                   <span className="inline-flex items-center gap-1.5 font-medium">
                     <span aria-hidden className={`size-2.5 rounded-sm ${x.side === "BUY" ? "bg-buy" : "bg-sell"}`} />

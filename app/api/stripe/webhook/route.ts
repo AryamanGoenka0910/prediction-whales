@@ -1,6 +1,6 @@
 import type Stripe from "stripe";
 import { supabaseAdmin } from "@/lib/plan";
-import { billingEnabled, stripe } from "@/lib/stripe";
+import { billingEnabled, pickSubscription, stripe } from "@/lib/stripe";
 
 // Stripe → subscriptions table. Configure the endpoint in Stripe for the three
 // customer.subscription.* events below.
@@ -25,15 +25,19 @@ export async function POST(req: Request) {
     event.type === "customer.subscription.updated" ||
     event.type === "customer.subscription.deleted"
   ) {
-    // Events can arrive out of order, so read the subscription's current state rather than trusting this event's copy
-    const sub = await stripe().subscriptions.retrieve(event.data.object.id);
-    const userId = sub.metadata?.user_id;
-    if (userId) {
+    // Read the customer's current subscriptions rather than this event's copy: events arrive out of order,
+    // and the user's status is the best of all their subscriptions, not whichever changed last
+    const { customer } = event.data.object;
+    const customerId = typeof customer === "string" ? customer : customer.id;
+    const subs = (await stripe().subscriptions.list({ customer: customerId, status: "all", limit: 100 })).data;
+    const userId = subs.find((s) => s.metadata?.user_id)?.metadata.user_id;
+    const best = pickSubscription(subs);
+    if (userId && best) {
       const { error } = await supabaseAdmin().from("subscriptions").upsert({
         user_id: userId,
-        stripe_customer_id: typeof sub.customer === "string" ? sub.customer : sub.customer.id,
-        stripe_subscription_id: sub.id,
-        status: sub.status,
+        stripe_customer_id: customerId,
+        stripe_subscription_id: best.id,
+        status: best.status,
         updated_at: new Date().toISOString(),
       });
       if (error) return new Response("could not save", { status: 500 }); // Stripe retries on 5xx

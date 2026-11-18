@@ -18,6 +18,11 @@ export const pct = (x: number) => {
   return `${r >= 0 ? "+" : ""}${r}%`;
 };
 export const day = (d?: string | null) => (d && !Number.isNaN(Date.parse(d)) ? dayFmt.format(new Date(d)) : "—");
+// "5m", "3h", "2d": time since something happened
+export const ago = (minutes: number) => {
+  const m = Math.max(0, Math.floor(minutes));
+  return m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h` : `${Math.floor(m / 1440)}d`;
+};
 export const label = (market: string) => market.charAt(0).toUpperCase() + market.slice(1);
 
 // ─── Derived row ──────────────────────────────────────────────────────────────

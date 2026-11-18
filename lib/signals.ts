@@ -1,4 +1,5 @@
 // Server-side only: the API key never reaches the browser. Types are shared with client components.
+import { cacheLife } from "next/cache";
 
 export interface Trader {
   rank: number;
@@ -37,16 +38,33 @@ export interface SignalsResponse {
   minutesAgo: number | null; // since the most recent market refresh
 }
 
-async function api<T>(path: string): Promise<T> {
-  const base = process.env.SIGNALS_API_URL ?? "http://localhost:8080";
-  const res = await fetch(`${base}${path}`, {
-    headers: { "x-api-key": process.env.SIGNALS_API_KEY ?? "" },
+export class ApiError extends Error {
+  constructor(public status: number) {
+    super(`Signals API responded ${status}`);
+  }
+}
+
+// The one place that talks to the signals API. The timeout keeps a slow Polymarket from freezing pages:
+// the page shows its "unavailable" state instead, and the API's own cache makes the retry fast.
+export async function api<T>(path: string, body?: unknown): Promise<T> {
+  const res = await fetch(`${process.env.SIGNALS_API_URL ?? "http://localhost:8080"}${path}`, {
+    method: body === undefined ? "GET" : "POST",
+    headers: {
+      "x-api-key": process.env.SIGNALS_API_KEY ?? "",
+      ...(body === undefined ? {} : { "content-type": "application/json" }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(15_000),
   });
-  if (!res.ok) throw new Error(`Signals API responded ${res.status}`);
+  if (!res.ok) throw new ApiError(res.status);
   return res.json();
 }
 
-export async function getSignals(): Promise<SignalsResponse> {
+// Cached across requests for a few minutes: the API only rebuilds signals every 30 minutes, and several
+// parts of a page (and every visitor) want the same list. Gating per viewer happens after this.
+async function getSignals(): Promise<SignalsResponse> {
+  "use cache";
+  cacheLife("minutes");
   const { signals, updatedAt } = await api<{ signals: Signal[]; updatedAt: Record<string, string | null> }>("/api/signals");
   const times = Object.values(updatedAt).flatMap((t) => (t ? [Date.parse(t)] : []));
   const now = Date.now();
@@ -127,9 +145,11 @@ export interface Move {
   minutesAgo: number; // filled in here so server and browser agree
 }
 
+export const MOVES_LIMIT = 5000; // the API's maximum; if a page comes back full, older moves were cut off
+
 export async function loadMoves(): Promise<Move[] | null> {
   try {
-    const moves = await api<Omit<Move, "minutesAgo">[]>("/api/moves?hours=168&minUsd=500&limit=1500");
+    const moves = await api<Omit<Move, "minutesAgo">[]>(`/api/moves?hours=168&minUsd=500&limit=${MOVES_LIMIT}`);
     const now = Math.floor(Date.now() / 1000);
     return moves.map((m) => ({ ...m, minutesAgo: Math.max(0, Math.floor((now - m.ts) / 60)) }));
   } catch {
@@ -159,10 +179,11 @@ export interface Analytics {
   end: number; // unix seconds when this was loaded; the right edge of the time charts
 }
 
-export async function loadAnalytics(hours: number): Promise<Analytics | null> {
+// delayHours: the window ends this long ago (Free users see the same delay as on Moves)
+export async function loadAnalytics(hours: number, delayHours: number): Promise<Analytics | null> {
   try {
-    const data = await api<Omit<Analytics, "end">>(`/api/analytics?hours=${hours}`);
-    return { ...data, end: Math.floor(Date.now() / 1000) };
+    const data = await api<Omit<Analytics, "end">>(`/api/analytics?hours=${hours}&delayHours=${delayHours}`);
+    return { ...data, end: Math.floor(Date.now() / 1000) - delayHours * 3600 };
   } catch {
     return null;
   }
@@ -249,13 +270,9 @@ export interface MarketDetail {
 
 export async function loadMarket(conditionId: string): Promise<MarketDetail | "missing" | null> {
   if (!/^0x[0-9a-fA-F]{64}$/.test(conditionId)) return "missing";
-  const base = process.env.SIGNALS_API_URL ?? "http://localhost:8080";
   try {
-    const res = await fetch(`${base}/api/market/${conditionId}`, { headers: { "x-api-key": process.env.SIGNALS_API_KEY ?? "" } });
-    if (res.status === 404) return "missing";
-    if (!res.ok) return null;
-    return { ...(await res.json()), now: Math.floor(Date.now() / 1000) };
-  } catch {
-    return null;
+    return { ...(await api<Omit<MarketDetail, "now">>(`/api/market/${conditionId}`)), now: Math.floor(Date.now() / 1000) };
+  } catch (e) {
+    return e instanceof ApiError && e.status === 404 ? "missing" : null;
   }
 }

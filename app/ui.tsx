@@ -138,3 +138,25 @@ export function CsvButton({ pro, onClick }: { pro: boolean; onClick: () => void 
   if (!pro) return <Link href="/pricing" className={`${cls} text-dim`} title="CSV export is a Pro feature">CSV · Pro</Link>;
   return <button type="button" onClick={onClick} className={`${cls} cursor-pointer`}>Export CSV</button>;
 }
+
+// ─── Shared blocks ────────────────────────────────────────────────────────────
+
+export function Stat({ name, value, sub, tone = "" }: { name: string; value: string; sub?: string; tone?: string }) {
+  return (
+    <div className="rounded-lg border border-line bg-panel px-4 py-3">
+      <div className="text-xs font-medium uppercase tracking-wide text-dim">{name}</div>
+      <div className={`mt-0.5 font-mono text-xl font-semibold tabular-nums ${tone}`}>{value}</div>
+      {sub && <div className="truncate text-xs text-dim">{sub}</div>}
+    </div>
+  );
+}
+
+// Footer row on tables cut short for Free users
+export function More({ hidden, what }: { hidden: number; what: string }) {
+  if (hidden <= 0) return null;
+  return (
+    <Link href="/pricing" className="block border-t border-line px-3 py-2.5 text-center text-sm font-medium text-yes hover:bg-raised/60">
+      {hidden} more {what} with Pro
+    </Link>
+  );
+}

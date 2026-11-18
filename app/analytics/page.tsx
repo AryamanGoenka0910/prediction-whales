@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { loadAnalytics, type Flow } from "@/lib/signals";
+import { FREE_DELAY_HOURS, getViewer } from "@/lib/plan";
 import { label, usd } from "@/lib/format";
 import { ActivityGrid, FlowColumns, Legend, SplitBar } from "../charts";
-import { PageHeader, Pills, Side, Skeleton, Unavailable, container } from "../ui";
+import { PageHeader, Pills, Side, Skeleton, Stat, Unavailable, container } from "../ui";
 
 export const metadata: Metadata = { title: "Analytics" };
 
@@ -86,8 +88,20 @@ function FlowList({ flows, tone, empty }: { flows: Flow[]; tone: "bg-buy" | "bg-
 async function Analytics({ searchParams }: { searchParams: Promise<{ window?: string }> }) {
   const requested = (await searchParams).window ?? "7d";
   const window = requested in HOURS ? requested : "7d";
-  const data = await loadAnalytics(HOURS[window]);
-  const pills = <Pills label="Time window" options={WINDOWS} current={window} href={(w) => `/analytics?window=${w}`} />;
+  // Free: the same delay as the Moves page, applied by the API so newer trades never leave it
+  const viewer = await getViewer();
+  const data = await loadAnalytics(HOURS[window], viewer.pro ? 0 : FREE_DELAY_HOURS);
+  const pills = (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <Pills label="Time window" options={WINDOWS} current={window} href={(w) => `/analytics?window=${w}`} />
+      {!viewer.pro && (
+        <span className="text-xs text-dim">
+          Free shows data up to {FREE_DELAY_HOURS} hours ago.{" "}
+          <Link href="/pricing" className="font-medium text-yes hover:underline">Live with Pro</Link>
+        </span>
+      )}
+    </div>
+  );
   if (!data) return <>{pills}<div className="mt-3"><Unavailable /></div></>;
 
   const { totals, byCategory, inflows, outflows, hourly, activity, end } = data;
@@ -104,13 +118,7 @@ async function Analytics({ searchParams }: { searchParams: Promise<{ window?: st
       {pills}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {tiles.map(([name, value, sub]) => (
-          <div key={name} className="rounded-lg border border-line bg-panel px-4 py-3">
-            <div className="text-xs font-medium uppercase tracking-wide text-dim">{name}</div>
-            <div className="mt-0.5 font-mono text-xl font-semibold tabular-nums">{value}</div>
-            <div className="text-xs text-dim">{sub}</div>
-          </div>
-        ))}
+        {tiles.map(([name, value, sub]) => <Stat key={name} name={name} value={value} sub={sub} />)}
       </div>
 
       {totals.trades === 0 ? (

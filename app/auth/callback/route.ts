@@ -1,11 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { authEnabled, supabaseServer } from "@/lib/plan";
+import { authEnabled, safePath, supabaseServer } from "@/lib/plan";
 
 // The magic link lands here with a one-time code; swap it for a session cookie
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
-  const next = request.nextUrl.searchParams.get("next") ?? "/signals";
-  const target = next.startsWith("/") && !next.startsWith("//") ? next : "/signals";
+  const target = safePath(request.nextUrl.searchParams.get("next"));
 
   if (authEnabled && code) {
     const { error } = await (await supabaseServer()).auth.exchangeCodeForSession(code);
