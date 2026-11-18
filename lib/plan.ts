@@ -1,0 +1,67 @@
+// Who is viewing, and whether they get Pro. Server-only: reads the session cookie.
+import { cache } from "react";
+import { cookies } from "next/headers";
+import { createServerClient } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
+
+export const FREE_DELAY_HOURS = 4;  // free users see a signal or move this long after it happens
+export const FREE_SIGNAL_LIMIT = 10;
+export const FREE_ROWS = 5;         // rows shown per table on trader and market pages
+
+const URL = process.env.SUPABASE_URL;
+const ANON = process.env.SUPABASE_ANON_KEY;
+export const authEnabled = !!(URL && ANON);
+
+export const siteUrl = () => (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+
+export async function supabaseServer() {
+  const store = await cookies();
+  return createServerClient(URL!, ANON!, {
+    cookies: {
+      getAll: () => store.getAll(),
+      setAll: (list) => {
+        try {
+          list.forEach(({ name, value, options }) => store.set(name, value, options));
+        } catch {
+          // Server Components can't write cookies; proxy.ts refreshes the session instead
+        }
+      },
+    },
+  });
+}
+
+// Bypasses row-level security: only for the Stripe webhook and checkout, never with user input as the key
+export function supabaseAdmin() {
+  return createClient(URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+}
+
+export interface Viewer {
+  user: { id: string; email: string | null } | null;
+  pro: boolean;
+}
+
+const ACTIVE = new Set(["active", "trialing"]);
+
+// cache(): the header and the page share one lookup per request
+export const getViewer = cache(async (): Promise<Viewer> => {
+  // local development without Stripe: DEV_UNLOCK_PRO=1 shows everything; never honoured in production
+  const devPro = process.env.NODE_ENV !== "production" && process.env.DEV_UNLOCK_PRO === "1";
+  if (!authEnabled) return { user: null, pro: devPro };
+  const supabase = await supabaseServer();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return { user: null, pro: devPro };
+  const { data: sub } = await supabase.from("subscriptions").select("status").eq("user_id", data.user.id).maybeSingle();
+  return { user: { id: data.user.id, email: data.user.email ?? null }, pro: devPro || ACTIVE.has(sub?.status ?? "") };
+});
+
+export const signalKey = (s: { conditionId: string; outcome: string }) => `${s.conditionId}::${s.outcome}`;
+
+// Free: only signals older than the delay, strongest ten. Pro: everything, live.
+export function gateSignals<T extends { flaggedHoursAgo?: number | null; convictionScore?: number }>(signals: T[], pro: boolean) {
+  if (pro) return { visible: signals, hidden: 0 };
+  const visible = signals
+    .filter((s) => s.flaggedHoursAgo != null && s.flaggedHoursAgo >= FREE_DELAY_HOURS)
+    .sort((a, b) => (b.convictionScore ?? 0) - (a.convictionScore ?? 0))
+    .slice(0, FREE_SIGNAL_LIMIT);
+  return { visible, hidden: signals.length - visible.length };
+}

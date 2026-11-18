@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { Signal } from "@/lib/signals";
 import { cents, derive, label, usd } from "@/lib/format";
-import { Side } from "./ui";
+import { BadgeList, Side } from "./ui";
 
 // Landing-page board: the strongest signals, switchable by market
-export function TopBoard({ signals, minutesAgo }: { signals: Signal[]; minutesAgo: number | null }) {
+export function TopBoard({ signals, total, pro, minutesAgo }: { signals: Signal[]; total: number; pro: boolean; minutesAgo: number | null }) {
   const [market, setMarket] = useState("all");
 
   const pool = useMemo(
@@ -37,7 +37,7 @@ export function TopBoard({ signals, minutesAgo }: { signals: Signal[]; minutesAg
       <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
         <div className="flex items-center gap-2 text-sm font-semibold">
           <span aria-hidden className="size-2 rounded-full bg-yes" />
-          Top conviction now
+          {pro ? "Top conviction now" : "Top conviction (4h delay)"}
         </div>
         <span className="text-xs text-dim">{minutesAgo == null ? "" : `Updated ${minutesAgo} min ago`}</span>
       </div>
@@ -64,6 +64,7 @@ export function TopBoard({ signals, minutesAgo }: { signals: Signal[]; minutesAg
                   <Side outcome={r.outcome} />
                   <span className="font-mono tabular-nums">{cents(r.curPrice)} · {r.whales} whales · {usd(r.value)}</span>
                 </div>
+                <BadgeList badges={r.badges} />
               </div>
               <div className="w-16 shrink-0 text-right font-mono tabular-nums">
                 <div className="text-sm font-semibold">{r.score.toFixed(2)}</div>
@@ -77,10 +78,10 @@ export function TopBoard({ signals, minutesAgo }: { signals: Signal[]; minutesAg
       )}
 
       <Link
-        href="/signals"
+        href={pro ? "/signals" : "/pricing"}
         className="block border-t border-line px-4 py-2.5 text-center text-sm font-medium text-accent transition-colors duration-150 hover:bg-raised/60"
       >
-        See all {pool.length} signals
+        {pro ? `See all ${total} signals` : `See ${total} live signals with Pro`}
       </Link>
     </div>
   );

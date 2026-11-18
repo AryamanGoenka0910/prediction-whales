@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { loadSignals } from "@/lib/signals";
+import { gateSignals, getViewer } from "@/lib/plan";
 import { usd } from "@/lib/format";
 import { TopBoard } from "./top-board";
 import { Waitlist } from "./waitlist";
 import { Skeleton, Unavailable, container } from "./ui";
 
 async function Board() {
-  const data = await loadSignals();
+  const [data, viewer] = await Promise.all([loadSignals(), getViewer()]);
   if (!data) return <Unavailable />;
-  return <TopBoard signals={data.signals} minutesAgo={data.minutesAgo} />;
+  return <TopBoard signals={gateSignals(data.signals, viewer.pro).visible} total={data.signals.length} pro={viewer.pro} minutesAgo={data.minutesAgo} />;
 }
 
 const STAT_NAMES = ["Live signals", "Whales in play", "Whale capital behind them", "Market categories covered"];

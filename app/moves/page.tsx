@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { loadMoves } from "@/lib/signals";
+import { FREE_DELAY_HOURS, getViewer } from "@/lib/plan";
 import { MovesFeed } from "./moves-feed";
 import { PageHeader, Skeleton, Unavailable, container } from "../ui";
 
 export const metadata: Metadata = { title: "Whale moves" };
 
 async function Moves() {
-  const moves = await loadMoves();
+  const [moves, viewer] = await Promise.all([loadMoves(), getViewer()]);
   if (!moves) return <Unavailable />;
-  return <MovesFeed moves={moves} />;
+  // free: only moves older than the delay, filtered on the server so newer ones never reach the browser
+  const visible = viewer.pro ? moves : moves.filter((m) => m.minutesAgo >= FREE_DELAY_HOURS * 60);
+  return <MovesFeed moves={visible} pro={viewer.pro} hidden={moves.length - visible.length} />;
 }
 
 export default function MovesPage() {

@@ -65,10 +65,26 @@ Do not start until the track record shows the signals are worth paying for.
 
 ### Plumbing
 
-- [ ] Accounts (login).
-- [ ] Stripe subscription, with a webhook that sets a `plan` on the user.
-- [ ] **API** Per-user data. The watchlist is one global list today.
-- [ ] Gate the free tier: signals delayed a few hours and limited to the top 10; Pro gets real time and the full table.
+- [x] Accounts: Supabase magic-link sign-in (`/login`, `/account`), session refresh in `proxy.ts`.
+- [x] Stripe subscription: checkout, billing portal, webhook → `subscriptions` table (`supabase/migrations/0001_subscriptions.sql`).
+- [x] Free/Pro gate, enforced on the server (`lib/plan.ts`): signals and moves 4h late and top 10 on Free; profile and market tables cut to 5 rows; CSV is Pro.
+- [ ] **You:** create the Supabase project and Stripe product, fill `.env.local` from `.env.example`, run the migration, add the webhook. See README.
+- [ ] Deploy (API needs a persistent disk for its SQLite file; back it up).
+- [ ] Per-user watchlist in the API (still one global list).
+
+### Shipped in Phase 1
+
+- [x] Signal badges: new, whales adding, whales exiting, below whale entry; filterable.
+- [x] Trader profiles (`/whales/[wallet]`): 30-day P&L chart, stats, open positions, recent trades, live signals.
+- [x] Market pages (`/markets/[conditionId]`): price chart with whale trades marked, top holders with P&L, whale moves, signal.
+- [x] Quality score on the leaderboard.
+- [x] Signals and Moves filters kept in the URL.
+- [x] CSV export of signals and moves (Pro).
+
+### Next
+
+- [ ] **Signals:** count a trader only on their net side when they hold both sides of a market. Market makers holding both sides currently count toward both signals.
+- [ ] **Profiles:** group both legs of a hedged market into one row with "pays $X if A / $Y if B".
 
 ### Pro features, in build order
 

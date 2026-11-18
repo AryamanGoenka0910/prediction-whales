@@ -1,10 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useMemo } from "react";
 import type { Move } from "@/lib/signals";
-import { cents, compact, label, usd } from "@/lib/format";
+import { cents, compact, label, toCsv, usd } from "@/lib/format";
 import { Legend, SplitBar } from "../charts";
-import { Select, Side, traderName } from "../ui";
+import { CsvButton, Select, Side, UpsellBanner, traderName } from "../ui";
+import { downloadCsv, useQueryState } from "../use-query-state";
 
 const SHOWN = 200;
 const ago = (m: number) => (m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h` : `${Math.floor(m / 1440)}d`);
@@ -19,12 +21,12 @@ function Tile({ name, value, sub }: { name: string; value: string; sub: string }
   );
 }
 
-export function MovesFeed({ moves }: { moves: Move[] }) {
-  const [minUsd, setMinUsd] = useState("1000");
-  const [window, setWindow] = useState("1440");
-  const [side, setSide] = useState("all");
-  const [market, setMarket] = useState("all");
-  const [query, setQuery] = useState("");
+export function MovesFeed({ moves, pro, hidden }: { moves: Move[]; pro: boolean; hidden: number }) {
+  const [minUsd, setMinUsd] = useQueryState("size", "1000", ["500", "1000", "5000", "10000", "50000"]);
+  const [window, setWindow] = useQueryState("window", pro ? "1440" : "10080", ["60", "360", "1440", "10080"]);
+  const [side, setSide] = useQueryState("side", "all", ["all", "BUY", "SELL"]);
+  const [market, setMarket] = useQueryState("category", "all");
+  const [query, setQuery] = useQueryState("q", "");
 
   const markets = useMemo(() => [...new Set(moves.map((m) => m.market))].sort(), [moves]);
 
@@ -44,8 +46,22 @@ export function MovesFeed({ moves }: { moves: Move[] }) {
   const sold = rows.reduce((a, m) => a + (m.side === "SELL" ? m.usd : 0), 0);
   const biggest = rows.reduce<Move | null>((b, m) => (!b || m.usd > b.usd ? m : b), null);
 
+  const exportCsv = () =>
+    downloadCsv(
+      "prediction-whales-moves.csv",
+      toCsv(
+        ["Time (UTC)", "Trader", "Wallet", "Action", "Side", "Market", "Price", "Shares", "Value", "Trader category", "Transaction"],
+        rows.map((m) => [new Date(m.ts * 1000).toISOString(), traderName(m.username, m.wallet), m.wallet, m.side, m.outcome, m.title, m.price, m.size, Math.round(m.usd), m.market, m.tx])
+      )
+    );
+
   return (
     <div className="space-y-3">
+      {!pro && (
+        <UpsellBanner>
+          Free shows moves from 4 or more hours ago{hidden > 0 ? `; ${hidden} newer moves are waiting` : ""}. Pro shows every move as it happens.
+        </UpsellBanner>
+      )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Tile name="Moves" value={String(rows.length)} sub={`${new Set(rows.map((m) => m.wallet)).size} traders`} />
         <Tile name="Bought" value={usd(bought)} sub={`${rows.filter((m) => m.side === "BUY").length} buys`} />
@@ -66,6 +82,7 @@ export function MovesFeed({ moves }: { moves: Move[] }) {
         <Select label="Window" value={window} onChange={setWindow} options={[["60", "1 hour"], ["360", "6 hours"], ["1440", "24 hours"], ["10080", "7 days"]]} />
         <Select label="Side" value={side} onChange={setSide} options={[["all", "Buys and sells"], ["BUY", "Buys"], ["SELL", "Sells"]]} />
         <Select label="Trader category" value={market} onChange={setMarket} options={[["all", "All"], ...markets.map((m): [string, string] => [m, label(m)])]} />
+        <CsvButton pro={pro} onClick={exportCsv} />
         <label className="ml-auto block">
           <span className="sr-only">Search market or trader</span>
           <input
@@ -103,9 +120,9 @@ export function MovesFeed({ moves }: { moves: Move[] }) {
               <tr key={`${m.tx}:${m.conditionId}:${m.side}:${i}`} className="border-b border-line/60 transition-colors duration-150 last:border-0 hover:bg-raised/60">
                 <td className="whitespace-nowrap px-3 py-2 font-mono tabular-nums text-dim">{ago(m.minutesAgo)} ago</td>
                 <td className="px-3 py-2">
-                  <a href={`https://polymarket.com/profile/${m.wallet}`} target="_blank" rel="noopener noreferrer" className="text-accent underline-offset-2 hover:underline">
+                  <Link href={`/whales/${m.wallet}`} className="text-accent underline-offset-2 hover:underline">
                     {traderName(m.username, m.wallet)}
-                  </a>
+                  </Link>
                   <div className="text-xs text-dim">{label(m.market)}</div>
                 </td>
                 <td className="whitespace-nowrap px-3 py-2">
@@ -117,13 +134,9 @@ export function MovesFeed({ moves }: { moves: Move[] }) {
                 </td>
                 <td className="max-w-0 w-[36%] px-3 py-2">
                   <div className="truncate" title={m.title ?? ""}>
-                    {m.eventSlug ? (
-                      <a href={`https://polymarket.com/event/${m.eventSlug}`} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
-                        {m.title ?? m.eventSlug}
-                      </a>
-                    ) : (
-                      m.title ?? "Unknown market"
-                    )}
+                    <Link href={`/markets/${m.conditionId}?outcome=${encodeURIComponent(m.outcome)}`} className="underline-offset-2 hover:underline">
+                      {m.title ?? "Unknown market"}
+                    </Link>
                   </div>
                 </td>
                 <td className="px-3 py-2 text-right font-mono tabular-nums">{cents(m.price)}</td>

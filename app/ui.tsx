@@ -52,8 +52,9 @@ export function Skeleton({ className = "h-[480px]" }: { className?: string }) {
 }
 
 // Polymarket returns the wallet as the name for users without a handle
+// (Polymarket sometimes returns it without the 0x)
 export const traderName = (username: string | null, wallet: string) =>
-  username && !username.startsWith("0x") ? username : `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
+  username && !/^(0x)?[0-9a-f]{40}$/i.test(username) ? username : `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
 
 // Filter that lives in the URL: each option is a link, so views can be shared and work without scripts
 export function Pills({ label, options, current, href }: {
@@ -95,4 +96,45 @@ export function Select({ label, value, onChange, options }: {
       </select>
     </label>
   );
+}
+
+// ─── Signal badges ────────────────────────────────────────────────────────────
+
+const BADGES: Record<string, { text: string; hint: string; tone: string }> = {
+  new:      { text: "New",               hint: "First flagged in the last 6 hours", tone: "border-accent/40 text-accent" },
+  adding:   { text: "Whales adding",     hint: "More whales than 24 hours ago, or its whales bought in the last 24 hours", tone: "border-buy/50 text-buy" },
+  exiting:  { text: "Whales exiting",    hint: "Its whales sold in the last 24 hours", tone: "border-sell/50 text-sell" },
+  discount: { text: "Below whale entry", hint: "Price is at least 3% under what the whales paid on average", tone: "border-yes/40 text-yes" },
+};
+
+export function BadgeList({ badges }: { badges: string[] }) {
+  if (badges.length === 0) return null;
+  return (
+    <span className="mt-1 flex flex-wrap gap-1">
+      {badges.map((b) => (
+        <span key={b} title={BADGES[b]?.hint} className={`rounded border px-1.5 text-[11px] font-medium leading-4 ${BADGES[b]?.tone ?? ""}`}>
+          {BADGES[b]?.text ?? b}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+// ─── Pro gating ───────────────────────────────────────────────────────────────
+
+export function UpsellBanner({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-yes/40 bg-yes/10 px-4 py-3 text-sm">
+      <p>{children}</p>
+      <Link href="/pricing" className="inline-flex h-8 shrink-0 items-center rounded-md bg-yes px-3 font-semibold text-bg transition-colors duration-150 hover:bg-yes/85">
+        Go Pro
+      </Link>
+    </div>
+  );
+}
+
+export function CsvButton({ pro, onClick }: { pro: boolean; onClick: () => void }) {
+  const cls = "flex h-10 shrink-0 items-center rounded-md border border-line px-3 text-sm font-medium transition-colors duration-150 hover:bg-raised md:h-8";
+  if (!pro) return <Link href="/pricing" className={`${cls} text-dim`} title="CSV export is a Pro feature">CSV · Pro</Link>;
+  return <button type="button" onClick={onClick} className={`${cls} cursor-pointer`}>Export CSV</button>;
 }

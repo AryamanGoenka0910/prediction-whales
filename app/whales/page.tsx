@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { loadSignals, type Signal } from "@/lib/signals";
 import { cents, label, usd } from "@/lib/format";
@@ -66,14 +67,9 @@ async function Whales() {
             return (
               <tr key={w.wallet} className="border-b border-line/60 transition-colors duration-150 last:border-0 hover:bg-raised/60">
                 <td className="px-3 py-2">
-                  <a
-                    href={`https://polymarket.com/profile/${w.wallet}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-accent underline-offset-2 hover:underline"
-                  >
+                  <Link href={`/whales/${w.wallet}`} className="font-medium text-accent underline-offset-2 hover:underline">
                     {name}
-                  </a>
+                  </Link>
                   <div className="text-xs text-dim">{[...w.markets].map(label).join(" · ")}</div>
                 </td>
                 <td className="px-3 py-2 text-right font-mono tabular-nums text-dim">#{w.rank}</td>

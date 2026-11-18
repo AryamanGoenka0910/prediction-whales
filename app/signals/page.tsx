@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { loadSignals } from "@/lib/signals";
+import { gateSignals, getViewer } from "@/lib/plan";
 import { SignalsTable } from "../signals-table";
 import { PageHeader, Skeleton, Unavailable, container } from "../ui";
 
 export const metadata: Metadata = { title: "Signals" };
 
 async function Signals() {
-  const data = await loadSignals();
+  const [data, viewer] = await Promise.all([loadSignals(), getViewer()]);
   if (!data) return <Unavailable />;
-  return <SignalsTable signals={data.signals} minutesAgo={data.minutesAgo} />;
+  // gate on the server, so hidden signals never reach the browser
+  const { visible, hidden } = gateSignals(data.signals, viewer.pro);
+  return <SignalsTable signals={visible} minutesAgo={data.minutesAgo} pro={viewer.pro} hidden={hidden} />;
 }
 
 export default function SignalsPage() {

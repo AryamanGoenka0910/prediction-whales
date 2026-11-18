@@ -5,7 +5,11 @@ import { usePathname } from "next/navigation";
 import { LINKS } from "./ui";
 
 export function Nav() {
-  const path = usePathname();
+  return <NavLinks path={usePathname()} />;
+}
+
+// Rendered with path "" as the fallback while the path is unknown (dynamic routes like /whales/[wallet])
+export function NavLinks({ path }: { path: string }) {
   return (
     <nav aria-label="Primary" className="flex min-w-0 gap-1 overflow-x-auto">
       {LINKS.map((l) => {

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
-import { Nav } from "./nav";
+import { Suspense } from "react";
+import { getViewer, type Viewer } from "@/lib/plan";
+import { Nav, NavLinks } from "./nav";
 import { LINKS, container } from "./ui";
 import "./globals.css";
 
@@ -41,6 +43,33 @@ function Logo() {
   );
 }
 
+function AccountLinks({ viewer }: { viewer: Viewer | null }) {
+  const pro = viewer?.pro;
+  return (
+    <>
+      {!pro && (
+        <Link
+          href="/pricing"
+          className="hidden h-8 items-center rounded-md bg-yes px-3 text-sm font-semibold text-bg transition-colors duration-150 hover:bg-yes/85 sm:inline-flex"
+        >
+          Go Pro
+        </Link>
+      )}
+      {pro && <span className="rounded bg-yes/15 px-1.5 py-0.5 text-xs font-semibold text-yes">PRO</span>}
+      <Link
+        href={viewer?.user ? "/account" : "/login"}
+        className="flex h-8 items-center rounded-md px-2 text-sm font-medium text-dim transition-colors duration-150 hover:text-fg"
+      >
+        {viewer?.user ? "Account" : "Sign in"}
+      </Link>
+    </>
+  );
+}
+
+async function HeaderAccount() {
+  return <AccountLinks viewer={await getViewer()} />;
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
@@ -54,13 +83,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <header className="sticky top-0 z-20 border-b border-line bg-bg/85 backdrop-blur">
           <div className={`${container} flex h-14 items-center gap-4 md:gap-8`}>
             <Logo />
-            <Nav />
-            <Link
-              href="/signals"
-              className="ml-auto hidden h-8 shrink-0 items-center rounded-md bg-yes px-3 text-sm font-semibold text-bg transition-colors duration-150 hover:bg-yes/85 sm:inline-flex"
-            >
-              Live signals
-            </Link>
+            <Suspense fallback={<NavLinks path="" />}>
+              <Nav />
+            </Suspense>
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              <Suspense fallback={<AccountLinks viewer={null} />}>
+                <HeaderAccount />
+              </Suspense>
+            </div>
           </div>
         </header>
 
@@ -77,6 +107,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   {l.label}
                 </Link>
               ))}
+              <Link href="/pricing" className="transition-colors duration-150 hover:text-fg">
+                Pricing
+              </Link>
               <Link href="/methodology" className="transition-colors duration-150 hover:text-fg">
                 Methodology
               </Link>

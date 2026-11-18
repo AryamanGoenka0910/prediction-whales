@@ -1,12 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { Fragment, useMemo, useState } from "react";
 import type { Signal } from "@/lib/signals";
-import { cents, compact, day, derive, label, pct, usd, type Row } from "@/lib/format";
+import { cents, compact, day, derive, label, pct, toCsv, usd, type Row } from "@/lib/format";
 import { Sparkline } from "./charts";
-import { Select, Side } from "./ui";
+import { BadgeList, CsvButton, Select, Side, UpsellBanner, traderName } from "./ui";
+import { downloadCsv, useQueryState } from "./use-query-state";
 
 type SortKey = "score" | "curPrice" | "move" | "whales" | "value" | "ends";
+const SORT_KEYS: readonly SortKey[] = ["score", "curPrice", "move", "whales", "value", "ends"];
 const COLUMNS: { key: SortKey; label: string; hint: string; className?: string }[] = [
   { key: "curPrice", label: "Price",       hint: "Current price of this side; payout per $1 if it wins" },
   { key: "move",     label: "Whale entry", hint: "Size-weighted average entry of the whales, and the move since" },
@@ -68,19 +71,12 @@ function Traders({ row }: { row: Row }) {
       </thead>
       <tbody className="font-mono tabular-nums">
         {traders.map((t) => {
-          // Polymarket returns the wallet as the name for users without a handle
-          const name = t.username && !t.username.startsWith("0x") ? t.username : `${t.wallet.slice(0, 6)}…${t.wallet.slice(-4)}`;
           return (
             <tr key={t.wallet} className="border-t border-line/60">
               <td className="py-1.5 pr-3 font-sans">
-                <a
-                  href={`https://polymarket.com/profile/${t.wallet}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-accent underline-offset-2 hover:underline"
-                >
-                  {name}
-                </a>
+                <Link href={`/whales/${t.wallet}`} className="text-accent underline-offset-2 hover:underline">
+                  {traderName(t.username, t.wallet)}
+                </Link>
               </td>
               <td className="px-3 py-1.5 text-right text-dim">#{t.rank}</td>
               <td className={`px-3 py-1.5 text-right ${t.pnl >= 0 ? "text-yes" : "text-no"}`}>{usd(t.pnl)}</td>
@@ -99,14 +95,20 @@ function Traders({ row }: { row: Row }) {
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
-export function SignalsTable({ signals, minutesAgo }: { signals: Signal[]; minutesAgo: number | null }) {
-  const [market, setMarket] = useState("all");
-  const [query, setQuery] = useState("");
-  const [side, setSide] = useState("all");
-  const [minWhales, setMinWhales] = useState("3");
-  const [minValue, setMinValue] = useState("0");
-  const [endsWithin, setEndsWithin] = useState("any");
-  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "score", desc: true });
+export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
+  signals: Signal[]; minutesAgo: number | null; pro: boolean; hidden: number;
+}) {
+  const [market, setMarket] = useQueryState("market", "all");
+  const [query, setQuery] = useQueryState("q", "");
+  const [side, setSide] = useQueryState("side", "all", ["all", "Yes", "No"]);
+  const [minWhales, setMinWhales] = useQueryState("whales", "3", ["3", "4", "5", "6"]);
+  const [minValue, setMinValue] = useQueryState("whaleUsd", "0", ["0", "10000", "50000", "100000"]);
+  const [endsWithin, setEndsWithin] = useQueryState("ends", "any", ["any", "7", "30", "90"]);
+  const [badge, setBadge] = useQueryState("badge", "any", ["any", "new", "adding", "exiting", "discount"]);
+  const [sortParam, setSortKey] = useQueryState("sort", "score", SORT_KEYS);
+  const sortKey = sortParam as SortKey;
+  const [dir, setDir] = useQueryState("dir", "desc", ["desc", "asc"]);
+  const sort = { key: sortKey, desc: dir === "desc" };
   const [open, setOpen] = useState<string | null>(null);
 
   const pool = useMemo(() => signals.map(derive), [signals]);
@@ -126,10 +128,11 @@ export function SignalsTable({ signals, minutesAgo }: { signals: Signal[]; minut
           (side === "all" || r.outcome === side) &&
           r.whales >= Number(minWhales) &&
           r.value >= Number(minValue) &&
-          (endsWithin === "any" || (r.endsInDays != null && r.endsInDays <= Number(endsWithin)))
+          (endsWithin === "any" || (r.endsInDays != null && r.endsInDays <= Number(endsWithin))) &&
+          (badge === "any" || r.badges.includes(badge as Row["badges"][number]))
       )
-      .sort((a, b) => (sort.desc ? b[sort.key] - a[sort.key] : a[sort.key] - b[sort.key]));
-  }, [pool, market, query, sort, side, minWhales, minValue, endsWithin]);
+      .sort((a, b) => (dir === "desc" ? b[sortKey] - a[sortKey] : a[sortKey] - b[sortKey]));
+  }, [pool, market, query, sortKey, dir, side, minWhales, minValue, endsWithin, badge]);
 
   const maxValue = Math.max(0, ...rows.map((r) => r.value));
   const maxScore = Math.max(0, ...rows.map((r) => r.score));
@@ -152,8 +155,23 @@ export function SignalsTable({ signals, minutesAgo }: { signals: Signal[]; minut
     </button>
   );
 
+  const exportCsv = () =>
+    downloadCsv(
+      "prediction-whales-signals.csv",
+      toCsv(
+        ["Market", "Side", "Category", "Price", "Whale entry", "Whales", "Whale $", "Conviction", "Ends", "Badges", "Polymarket"],
+        rows.map((r) => [r.title, r.outcome, r.market, r.curPrice, r.entry.toFixed(4), r.whales, Math.round(r.value), r.score.toFixed(2), r.endDate, r.badges.join(" "), r.tradeUrl])
+      )
+    );
+
   return (
     <div className="space-y-3">
+      {!pro && hidden > 0 && (
+        <UpsellBanner>
+          You&rsquo;re seeing the top {signals.length} signals from at least 4 hours ago. Pro shows all {signals.length + hidden} live signals the moment they form.
+        </UpsellBanner>
+      )}
+
       {/* Summary */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat name="Signals" value={String(rows.length)} sub={minutesAgo == null ? "No refresh yet" : `Updated ${minutesAgo} min ago`} />
@@ -173,6 +191,8 @@ export function SignalsTable({ signals, minutesAgo }: { signals: Signal[]; minut
           <Select label="Whales" value={minWhales} onChange={setMinWhales} options={[["3", "3+"], ["4", "4+"], ["5", "5+"], ["6", "6+"]]} />
           <Select label="Whale $" value={minValue} onChange={setMinValue} options={[["0", "Any"], ["10000", "$10K+"], ["50000", "$50K+"], ["100000", "$100K+"]]} />
           <Select label="Ends" value={endsWithin} onChange={setEndsWithin} options={[["any", "Any time"], ["7", "Within 7 days"], ["30", "Within 30 days"], ["90", "Within 90 days"]]} />
+          <Select label="Badge" value={badge} onChange={setBadge} options={[["any", "Any"], ["new", "New"], ["adding", "Whales adding"], ["exiting", "Whales exiting"], ["discount", "Below whale entry"]]} />
+          <CsvButton pro={pro} onClick={exportCsv} />
           <label className="relative block">
             <span className="sr-only">Search markets</span>
             <svg aria-hidden viewBox="0 0 16 16" className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-dim">
@@ -206,7 +226,11 @@ export function SignalsTable({ signals, minutesAgo }: { signals: Signal[]; minut
                   <button
                     type="button"
                     title={c.hint}
-                    onClick={() => setSort((s) => ({ key: c.key, desc: s.key === c.key ? !s.desc : true }))}
+                    onClick={() => {
+                      const desc = sort.key === c.key ? !sort.desc : true;
+                      setSortKey(c.key);
+                      setDir(desc ? "desc" : "asc");
+                    }}
                     className={`cursor-pointer uppercase tracking-wide transition-colors duration-150 hover:text-fg ${sort.key === c.key ? "text-fg" : ""}`}
                   >
                     {c.label}
@@ -233,13 +257,16 @@ export function SignalsTable({ signals, minutesAgo }: { signals: Signal[]; minut
                 <Fragment key={r.key}>
                   <tr className={`border-b border-line/60 transition-colors duration-150 hover:bg-raised/60 ${isOpen ? "bg-raised/60" : ""}`}>
                     <td className="max-w-0 w-[38%] px-3 py-2">
-                      <button
-                        type="button"
-                        aria-expanded={isOpen}
-                        onClick={() => setOpen(isOpen ? null : r.key)}
-                        className="flex w-full cursor-pointer items-center gap-2.5 text-left"
-                      >
-                        <Chevron open={isOpen} />
+                      <div className="flex items-center gap-2.5">
+                        <button
+                          type="button"
+                          aria-expanded={isOpen}
+                          aria-label={`${isOpen ? "Hide" : "Show"} the traders in ${r.title}`}
+                          onClick={() => setOpen(isOpen ? null : r.key)}
+                          className="-m-2 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded hover:bg-raised"
+                        >
+                          <Chevron open={isOpen} />
+                        </button>
                         {r.icon ? (
                           // eslint-disable-next-line @next/next/no-img-element -- icon hosts vary; 28px thumbnails need no optimizer
                           <img src={r.icon} alt="" width={28} height={28} loading="lazy" className="size-7 shrink-0 rounded bg-raised object-cover" />
@@ -247,7 +274,13 @@ export function SignalsTable({ signals, minutesAgo }: { signals: Signal[]; minut
                           <span aria-hidden className="size-7 shrink-0 rounded bg-raised" />
                         )}
                         <span className="min-w-0">
-                          <span className="block truncate font-medium" title={r.title}>{r.title}</span>
+                          <Link
+                            href={`/markets/${r.conditionId}?outcome=${encodeURIComponent(r.outcome)}`}
+                            className="block truncate font-medium underline-offset-2 hover:underline"
+                            title={r.title}
+                          >
+                            {r.title}
+                          </Link>
                           <span className="flex items-center gap-2 text-xs text-dim">
                             <Side outcome={r.outcome} />
                             {label(r.market)}
@@ -257,8 +290,9 @@ export function SignalsTable({ signals, minutesAgo }: { signals: Signal[]; minut
                               </span>
                             )}
                           </span>
+                          <BadgeList badges={r.badges} />
                         </span>
-                      </button>
+                      </div>
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 text-right font-mono tabular-nums">
                       <div className="flex items-center justify-end gap-2.5">

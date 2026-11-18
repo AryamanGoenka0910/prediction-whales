@@ -22,10 +22,26 @@ export const label = (market: string) => market.charAt(0).toUpperCase() + market
 
 // ─── Derived row ──────────────────────────────────────────────────────────────
 
+export type Badge = "new" | "adding" | "exiting" | "discount";
+
+const NEW_HOURS = 6;
+const DISCOUNT = 0.97; // price at least 3% under the whales' average entry
+
+export function badgesFor(s: Signal, value: number, entry: number): Badge[] {
+  const flowFloor = Math.max(1000, value * 0.05); // ignore dust: $1K or 5% of the whales' position
+  const out: Badge[] = [];
+  if (s.flaggedHoursAgo != null && s.flaggedHoursAgo < NEW_HOURS) out.push("new");
+  if ((s.tradersDayAgo != null && s.traders.length > s.tradersDayAgo) || (s.whaleBuyUsd24h ?? 0) >= flowFloor) out.push("adding");
+  if ((s.whaleSellUsd24h ?? 0) >= flowFloor) out.push("exiting");
+  if (entry > 0 && s.curPrice < entry * DISCOUNT) out.push("discount");
+  return out;
+}
+
 export function derive(s: Signal) {
   const shares = s.traders.reduce((a, t) => a + t.size, 0);
   const entry = shares ? s.traders.reduce((a, t) => a + t.avgPrice * t.size, 0) / shares : 0;
   return {
+    badges: badgesFor(s, shares * s.curPrice, entry),
     ...s,
     key: `${s.conditionId}:${s.outcome}`,
     score: s.convictionScore ?? 0,
@@ -38,3 +54,15 @@ export function derive(s: Signal) {
   };
 }
 export type Row = ReturnType<typeof derive>;
+
+// ─── CSV ──────────────────────────────────────────────────────────────────────
+
+// RFC 4180 quoting; a leading = + - @ is prefixed so spreadsheets don't run it as a formula
+export function toCsv(header: string[], rows: (string | number | null | undefined)[][]): string {
+  const cell = (v: string | number | null | undefined) => {
+    let t = v == null ? "" : String(v);
+    if (/^[=+\-@]/.test(t) && typeof v === "string") t = `'${t}`;
+    return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  };
+  return [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
+}

@@ -26,6 +26,9 @@ export interface Signal {
   flaggedHoursAgo?: number | null; // filled in by getSignals
   endsInDays?: number | null;     // filled in by getSignals
   priceHistory?: number[];        // price at each recent refresh, oldest first
+  tradersDayAgo?: number | null;  // whales holding it 24h ago (or when first flagged, if newer)
+  whaleBuyUsd24h?: number;        // this signal's whales, this side, last 24h
+  whaleSellUsd24h?: number;
   traders: Trader[];
 }
 
@@ -172,11 +175,86 @@ export interface LeaderRow {
   pnl: number;
   vol: number;
   xUsername: string | null;
+  score: number | null; // our quality score, when the trader went through scoring
 }
 
 export async function loadLeaderboard(period: string, category: string, sort: string): Promise<LeaderRow[] | null> {
   try {
     return await api<LeaderRow[]>(`/api/leaderboard?${new URLSearchParams({ period, category, sort })}`);
+  } catch {
+    return null;
+  }
+}
+
+// ─── Trader profiles and market pages ─────────────────────────────────────────
+
+export interface TraderTrade {
+  tx: string;
+  conditionId: string;
+  outcome: string;
+  side: "BUY" | "SELL";
+  size: number;
+  price: number;
+  ts: number;
+  title: string | null;
+  eventSlug: string | null;
+}
+
+export interface TraderProfile {
+  wallet: string;
+  name: string | null;
+  score: { score: number; accuracy: number; market: string } | null;
+  markets: number | null;
+  biggestWin: number | null;
+  joinedAt: number | null;
+  allTimePnl: number | null;
+  volume: number | null;
+  pnl: { t: number; v: number }[];
+  positions: {
+    conditionId: string; outcome: string; title: string | null; eventSlug: string | null; icon: string | null;
+    size: number; avgPrice: number; curPrice: number; value: number; pnl: number; endDate: string | null;
+  }[];
+  trades: TraderTrade[];
+  signals: { conditionId: string; outcome: string; title: string; market: string; convictionScore?: number }[];
+  now: number; // unix seconds at load, so relative times agree between server and browser
+}
+
+// null: service down; "missing": no such trader or bad address
+export async function loadTrader(wallet: string): Promise<TraderProfile | "missing" | null> {
+  if (!/^0x[0-9a-fA-F]{40}$/.test(wallet)) return "missing";
+  try {
+    const t = await api<Omit<TraderProfile, "now">>(`/api/traders/${wallet}`);
+    return { ...t, now: Math.floor(Date.now() / 1000) };
+  } catch {
+    return null;
+  }
+}
+
+export interface MarketDetail {
+  conditionId: string;
+  title: string | null;
+  eventSlug: string | null;
+  closed: boolean;
+  outcomes: {
+    outcome: string;
+    resolved: boolean;
+    finalPrice: number | null;
+    history: { t: number; v: number }[];
+    holders: { wallet: string; name: string | null; shares: number; avgPrice: number | null; value: number | null; pnl: number | null }[];
+  }[];
+  moves: (Omit<Move, "minutesAgo"> & { icon?: string | null })[];
+  signals: { outcome: string; market: string; convictionScore?: number; traders: Trader[] }[];
+  now: number;
+}
+
+export async function loadMarket(conditionId: string): Promise<MarketDetail | "missing" | null> {
+  if (!/^0x[0-9a-fA-F]{64}$/.test(conditionId)) return "missing";
+  const base = process.env.SIGNALS_API_URL ?? "http://localhost:8080";
+  try {
+    const res = await fetch(`${base}/api/market/${conditionId}`, { headers: { "x-api-key": process.env.SIGNALS_API_KEY ?? "" } });
+    if (res.status === 404) return "missing";
+    if (!res.ok) return null;
+    return { ...(await res.json()), now: Math.floor(Date.now() / 1000) };
   } catch {
     return null;
   }
