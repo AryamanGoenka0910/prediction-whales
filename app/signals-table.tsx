@@ -251,9 +251,9 @@ export function SignalsTable({ signals, minutesAgo }: { signals: Signal[]; minut
                           <span className="flex items-center gap-2 text-xs text-dim">
                             <Side outcome={r.outcome} />
                             {label(r.market)}
-                            {r.flaggedDaysAgo != null && r.firstPrice != null && (
+                            {r.flaggedHoursAgo != null && r.firstPrice != null && (
                               <span className="truncate">
-                                · flagged {r.flaggedDaysAgo === 0 ? "today" : `${r.flaggedDaysAgo}d ago`} at {cents(r.firstPrice)}
+                                · flagged {r.flaggedHoursAgo < 1 ? "just now" : r.flaggedHoursAgo < 48 ? `${r.flaggedHoursAgo}h ago` : `${Math.floor(r.flaggedHoursAgo / 24)}d ago`} at {cents(r.firstPrice)}
                               </span>
                             )}
                           </span>

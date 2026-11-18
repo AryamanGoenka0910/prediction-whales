@@ -23,7 +23,7 @@ export interface Signal {
   convictionScore?: number;
   firstFlaggedAt?: string | null;
   firstPrice?: number | null;
-  flaggedDaysAgo?: number | null; // filled in by getSignals
+  flaggedHoursAgo?: number | null; // filled in by getSignals
   endsInDays?: number | null;     // filled in by getSignals
   priceHistory?: number[];        // price at each recent refresh, oldest first
   traders: Trader[];
@@ -50,7 +50,7 @@ export async function getSignals(): Promise<SignalsResponse> {
   return {
     signals: signals.map((s) => ({
       ...s,
-      flaggedDaysAgo: s.firstFlaggedAt ? Math.max(0, Math.floor((now - Date.parse(s.firstFlaggedAt)) / 86_400_000)) : null,
+      flaggedHoursAgo: s.firstFlaggedAt ? Math.max(0, Math.floor((now - Date.parse(s.firstFlaggedAt)) / 3_600_000)) : null,
       endsInDays: s.endDate && !Number.isNaN(Date.parse(s.endDate)) ? Math.ceil((Date.parse(s.endDate) - now) / 86_400_000) : null,
     })),
     minutesAgo: times.length ? Math.max(0, Math.round((now - Math.max(...times)) / 60_000)) : null,

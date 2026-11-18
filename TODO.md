@@ -37,24 +37,24 @@ Goal: a public site worth visiting daily, that also proves whether the signals w
 
 - [ ] **UI** Whale profile page (`/whales/[wallet]`): their signals and stats.
 - [ ] **UI** Card layout for the signals table on phones (it scrolls sideways today).
-- [ ] **UI** Conviction-over-time sparkline per signal (`GET /api/signals/:conditionId/history` already exists).
-- [ ] **UI** Filters saved in the URL so a view can be shared.
+- [x] **UI** Price sparkline per signal (last 3 days of refreshes).
+- [ ] **UI** Filters saved in the URL so a view can be shared. Done for Analytics and Leaderboard; Signals and Moves filters still reset on reload.
 
 ## Match PolyTracker (polytrackerapp.com), then pass it
 
 What they have, from their public pages on Nov 17, 2026. Their pricing was not readable, and their
 whale-move and analytics pages were showing "no data" at the time. Build order is top to bottom.
 
-- [ ] **Leaderboard tab.** Top traders by PnL and volume, with 24h / 7d / 30d / all-time filters and category filter. Polymarket's leaderboard API already serves this; we only call the monthly one today.
-- [ ] **Whale moves feed.** A timeline of large position changes (opened, added, trimmed, exited) with size filters ($1K, $5K, $10K, $50K) and time windows. Needs the API to save each tracked trader's positions every refresh and diff them. This also feeds alerts.
-- [ ] **Telegram alerts.** "Trader move" and "price hits X" alerts. Needs a Telegram bot token from you. Ours already does Discord for a single global watchlist.
-- [ ] **Browser push alerts.**
-- [ ] **Market sentiment.** Buy/sell ratio from top traders per market. Comes from the same position diffs.
-- [ ] **Smart money flow.** Capital in and out per market over time. Same source.
-- [ ] **Category analytics.** Who leads each category. Mostly a view over the leaderboard data.
-- [ ] **Activity heatmap.** Whale activity by hour and weekday. Same source as the moves feed.
+- [x] **Leaderboard tab.** Top traders by PnL and volume, with 24h / 7d / 30d / all-time filters and category filter. Polymarket's leaderboard API already serves this; we only call the monthly one today.
+- [x] **Whale moves feed** (`/moves`). Built from each scored trader's latest 50 trades per refresh, kept 30 days. Filters: size, window, side, category, search.
+- [ ] **Telegram alerts.** *Deferred by you for now.* "Trader move" and "price hits X" alerts. Needs a Telegram bot token from you. Ours already does Discord for a single global watchlist.
+- [ ] **Browser push alerts.** *Deferred by you for now.*
+- [x] **Market sentiment.** Buy vs sell split per category and per market side on `/analytics`.
+- [x] **Smart money flow.** Flow over time plus biggest net buying and selling on `/analytics`.
+- [x] **Category analytics.** Leaderboard category filter and the by-category split on `/analytics`.
+- [x] **Activity heatmap.** Weekday by hour on `/analytics`.
 - [ ] **Trader scores on the leaderboard.** We already compute a quality score; theirs is win rate, ROI and consistency.
-- [ ] **Weekly email digest.** Needs an email provider; the waitlist table already collects addresses.
+- [ ] **Weekly email digest.** *Deferred by you for now.* Needs an email provider; the waitlist table already collects addresses.
 
 Already ahead of them: a public track record, per-signal trader breakdown with entries and sizes, a published
 methodology, and a noise floor on signals. Planned and not on their site: Kalshi price parity, the mentions tab.
