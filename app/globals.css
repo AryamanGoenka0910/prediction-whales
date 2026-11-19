@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #050816;
-  --color-panel: #0c1221;
-  --color-raised: #141b2e;
-  --color-line: #232c42;
+  --color-bg: #0b1426;
+  --color-panel: #111d35;
+  --color-raised: #182644;
+  --color-line: #24345a;
   --color-fg: #ffffff;
-  --color-dim: #a3aec2;
+  --color-dim: #a9b6cc;
   --color-yes: #34d399;
   --color-no: #f87171;
-  --color-accent: #4f9cf9;
+  --color-accent: #5aa2ff;
   --color-brand: #2563eb; /* buttons: white text on it is 5.2:1 */
   /* chart pair: validated colour-blind-safe on the panel surface */
   --color-buy: #3987e5;

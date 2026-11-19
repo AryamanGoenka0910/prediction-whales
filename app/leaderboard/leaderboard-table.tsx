@@ -80,6 +80,7 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
         return dir === "asc" ? x - y : y - x;
       });
   }, [rows, query, onlySignals, key, dir]);
+  const maxPnl = Math.max(1, ...rows.map((r) => Math.abs(r.pnl))); // bars scale to the period's #1, filters don't rescale them
 
   const header = (c: { key: Key; text: string; hint: string; className?: string }, align = "text-right") => {
     const active = key === c.key;
@@ -142,12 +143,14 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
             <tr className="border-b border-line text-sm text-dim">
               {header({ key: "rank", text: "#", hint: "Polymarket's rank for this period and category" }, "w-16 text-right")}
               <th scope="col" className="px-3 py-3 text-left font-medium">Trader</th>
-              {COLUMNS.map((c) => header(c))}
+              {COLUMNS.slice(0, -1).map((c) => header(c))}
+              <th scope="col" className="hidden px-3 py-3 text-left font-medium lg:table-cell">Profit vs #1</th>
+              {header(COLUMNS[COLUMNS.length - 1])}
             </tr>
           </thead>
           <tbody>
             {shown.length === 0 && (
-              <tr><td colSpan={COLUMNS.length + 2} className="px-3 py-12 text-center text-dim">No traders match.</td></tr>
+              <tr><td colSpan={COLUMNS.length + 3} className="px-3 py-12 text-center text-dim">No traders match.</td></tr>
             )}
             {shown.map((r) => {
               const edge = edgeOf(r);
@@ -175,6 +178,14 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
                   </td>
                   <td className="hidden px-3 py-3.5 text-right font-mono tabular-nums sm:table-cell">
                     {r.signals > 0 ? r.signals : <span className="text-dim">—</span>}
+                  </td>
+                  <td className="hidden w-[16%] px-3 py-3.5 lg:table-cell">
+                    <div aria-hidden className="h-2 rounded-full bg-raised">
+                      <div
+                        className={`h-2 rounded-full ${r.pnl >= 0 ? "bg-yes" : "bg-no"}`}
+                        style={{ width: `${Math.max(2, (Math.abs(r.pnl) / maxPnl) * 100)}%` }}
+                      />
+                    </div>
                   </td>
                   <td className="px-3 py-3.5 text-right">
                     <Chip value={dollars(r.pnl)} tone={r.pnl > 0 ? "up" : r.pnl < 0 ? "down" : "flat"} />
