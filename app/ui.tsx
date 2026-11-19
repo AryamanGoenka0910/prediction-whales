@@ -1,5 +1,9 @@
 // Shared presentational pieces. No hooks, so usable from server and client components.
 import Link from "next/link";
+import {
+  Bitcoin, ChartCandlestick, ChevronDown, Landmark, LayoutGrid, Mic, Search, TrendingUp, Trophy, Vote,
+  type LucideIcon,
+} from "lucide-react";
 
 export const container = "mx-auto w-full max-w-[1400px] px-4 md:px-6";
 
@@ -57,44 +61,97 @@ export const traderName = (username: string | null, wallet: string) =>
   // also "<wallet>-<timestamp>", Polymarket's default name for accounts that never set one
   username && !/^(0x)?[0-9a-f]{40}(-\d+)?$/i.test(username) ? username : `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
 
-// Filter that lives in the URL: each option is a link, so views can be shared and work without scripts
-export function Pills({ label, options, current, href }: {
-  label: string; options: [string, string][]; current: string; href: (value: string) => string;
+// ─── Controls ─────────────────────────────────────────────────────────────────
+
+export const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  all: LayoutGrid, overall: LayoutGrid, crypto: Bitcoin, politics: Landmark, elections: Vote,
+  sports: Trophy, economics: TrendingUp, finance: ChartCandlestick, mentions: Mic,
+};
+
+export type SegOption = { value: string; label: string; icon?: LucideIcon; count?: number };
+
+// A row of chips where one is selected. With `href` each chip is a link (filters kept in the URL,
+// usable from server pages); with `onChange` it is a button group for client-side filters.
+export function Segmented({ label, options, value, href, onChange }: {
+  label: string; options: SegOption[]; value: string; href?: (v: string) => string; onChange?: (v: string) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex min-w-0 items-center gap-1 overflow-x-auto">
-      <span className="mr-1 shrink-0 text-xs text-dim">{label}</span>
-      {options.map(([value, text]) => (
-        <Link
-          key={value}
-          href={href(value)}
-          aria-current={value === current ? "true" : undefined}
-          className={`flex h-10 shrink-0 items-center whitespace-nowrap rounded-md px-2.5 text-sm font-medium transition-colors duration-150 md:h-8 ${
-            value === current ? "bg-accent/15 text-accent" : "text-dim hover:bg-raised hover:text-fg"
-          }`}
-        >
-          {text}
-        </Link>
-      ))}
+    <div role="group" aria-label={label} className="inline-flex max-w-full gap-1 overflow-x-auto rounded-lg border border-line bg-panel p-1">
+      {options.map(({ value: v, label: text, icon: Icon, count }) => {
+        const active = v === value;
+        const cls = `flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors duration-150 ${
+          active ? "bg-raised text-fg ring-1 ring-line" : "text-dim hover:bg-raised/50 hover:text-fg"
+        }`;
+        const body = (
+          <>
+            {Icon && <Icon aria-hidden className={`size-4 ${active ? "text-accent" : ""}`} />}
+            {text}
+            {count != null && <span className="font-mono text-xs tabular-nums opacity-70">{count}</span>}
+          </>
+        );
+        return href ? (
+          <Link key={v} href={href(v)} aria-current={active ? "true" : undefined} className={cls}>{body}</Link>
+        ) : (
+          <button key={v} type="button" aria-pressed={active} onClick={() => onChange?.(v)} className={cls}>{body}</button>
+        );
+      })}
     </div>
   );
 }
 
-export function Select({ label, value, onChange, options }: {
-  label: string; value: string; onChange: (value: string) => void; options: [string, string][];
+// Filter that lives in the URL, as link chips (kept for existing callers)
+export function Pills({ label, options, current, href }: {
+  label: string; options: [string, string][]; current: string; href: (value: string) => string;
+}) {
+  return <Segmented label={label} value={current} href={href} options={options.map(([value, text]) => ({ value, label: text }))} />;
+}
+
+export function Select({ label, value, onChange, options, icon: Icon }: {
+  label: string; value: string; onChange: (value: string) => void; options: [string, string][]; icon?: LucideIcon;
 }) {
   return (
-    <label className="flex items-center gap-1.5 text-xs text-dim">
+    <label className="flex items-center gap-2 text-xs text-dim">
       {label}
-      <select
+      <span className="relative">
+        {Icon && <Icon aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-dim" />}
+        <select
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className={`h-9 cursor-pointer appearance-none rounded-lg border border-line bg-panel pr-8 text-sm font-medium text-fg transition-colors duration-150 hover:border-dim/60 ${Icon ? "pl-8" : "pl-3"}`}
+        >
+          {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
+        </select>
+        <ChevronDown aria-hidden className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-dim" />
+      </span>
+    </label>
+  );
+}
+
+export function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex h-9 cursor-pointer items-center gap-2.5 text-sm">
+      <span className={`relative h-5 w-9 rounded-full transition-colors duration-150 ${checked ? "bg-brand" : "bg-raised ring-1 ring-line"}`}>
+        <span className={`absolute top-0.5 size-4 rounded-full transition-transform duration-150 ${checked ? "translate-x-4.5 bg-white" : "translate-x-0.5 bg-dim"}`} />
+      </span>
+      {label}
+    </button>
+  );
+}
+
+export function SearchBox({ value, onChange, placeholder, className = "w-64" }: {
+  value: string; onChange: (v: string) => void; placeholder: string; className?: string;
+}) {
+  return (
+    <label className="relative block">
+      <span className="sr-only">{placeholder}</span>
+      <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-dim" />
+      <input
+        type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-10 cursor-pointer rounded-md border border-line bg-bg px-2 text-sm text-fg md:h-8"
-      >
-        {options.map(([v, text]) => (
-          <option key={v} value={v}>{text}</option>
-        ))}
-      </select>
+        placeholder={placeholder}
+        className={`h-9 rounded-lg border border-line bg-panel pl-9 pr-3 text-sm placeholder:text-dim focus:border-accent ${className}`}
+      />
     </label>
   );
 }

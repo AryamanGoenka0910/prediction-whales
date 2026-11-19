@@ -3,16 +3,16 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
+import { ChartColumn, DollarSign } from "lucide-react";
 import type { LeaderRow } from "@/lib/signals";
 import { compact, label } from "@/lib/format";
-import { Avatar, traderName } from "../ui";
+import { Avatar, CATEGORY_ICONS, SearchBox, Segmented, Toggle, traderName } from "../ui";
 import { useQueryState } from "../use-query-state";
-import { CATEGORIES, SORTS } from "./options";
+import { CATEGORIES } from "./options";
 
 type Row = LeaderRow & { signals: number };
-type Key = "rank" | "pnl" | "vol" | "edge" | "accuracy" | "score" | "signals";
+type Key = "rank" | "pnl" | "vol" | "edge" | "win" | "net" | "signals";
 
-// Full dollars for the headline number, like an account statement
 const dollars = (n: number) => `${n < 0 ? "-" : ""}$${Math.round(Math.abs(n)).toLocaleString("en-US")}`;
 const short = (n: number) => `${n < 0 ? "-" : ""}$${compact(Math.abs(n))}`;
 const edgeOf = (r: Row) => (r.vol > 0 ? r.pnl / r.vol : null);
@@ -20,13 +20,25 @@ const edgeOf = (r: Row) => (r.vol > 0 ? r.pnl / r.vol : null);
 const perDollar = (e: number) =>
   Math.abs(e) < 1 ? `${e < 0 ? "-" : ""}${Math.abs(e * 100).toFixed(1)}¢` : `${e < 0 ? "-" : ""}$${Math.abs(e).toFixed(2)}`;
 
-const COLUMNS: { key: Key; text: string; hint: string; className?: string }[] = [
-  { key: "vol",      text: "Volume",         hint: "Dollar value traded in the period" },
-  { key: "edge",     text: "Profit per $1",  hint: "Profit divided by volume: how much each dollar traded made", className: "hidden md:table-cell" },
-  { key: "accuracy", text: "Win %",          hint: "Share of recent closed positions that made money. Only for traders we have scored." },
-  { key: "score",    text: "Quality",        hint: "Our 0–1 score: recent win rate, win size vs loss size, category focus", className: "hidden lg:table-cell" },
-  { key: "signals",  text: "Live signals",   hint: "Live signals this trader is part of", className: "hidden sm:table-cell" },
-  { key: "pnl",      text: "Profit",         hint: "Profit and loss in the period" },
+const value = (r: Row, key: Key): number | null => {
+  switch (key) {
+    case "rank": return r.rank;
+    case "pnl": return r.pnl;
+    case "vol": return r.vol;
+    case "edge": return edgeOf(r);
+    case "win": return r.stats?.winRate ?? null;
+    case "net": return r.stats ? r.stats.gains - r.stats.lost : null;
+    case "signals": return r.signals;
+  }
+};
+
+const COLUMNS: { key: Key; text: string; hint: string; className?: string; align?: string }[] = [
+  { key: "vol",     text: "Volume",           hint: "Dollar value traded in the period" },
+  { key: "win",     text: "Win %",            hint: "Of their last 50 closed positions, the share that made money (break-even ones left out)" },
+  { key: "net",     text: "Recent wins vs losses", hint: "Money made on winning positions vs lost on losing ones, last 50 closed positions. Sorts by the difference.", className: "hidden lg:table-cell", align: "text-left" },
+  { key: "edge",    text: "Profit per $1",    hint: "Period profit divided by volume", className: "hidden xl:table-cell" },
+  { key: "signals", text: "Live signals",     hint: "Live signals this trader is part of", className: "hidden sm:table-cell" },
+  { key: "pnl",     text: "Profit",           hint: "Profit and loss in the period" },
 ];
 
 function SortIcon({ state }: { state: "asc" | "desc" | null }) {
@@ -38,24 +50,26 @@ function SortIcon({ state }: { state: "asc" | "desc" | null }) {
   );
 }
 
-function Chip({ value, tone }: { value: string; tone: "up" | "down" | "flat" }) {
+function Chip({ text, tone }: { text: string; tone: "up" | "down" | "flat" }) {
   const cls = tone === "up" ? "bg-yes/15 text-yes" : tone === "down" ? "bg-no/15 text-no" : "bg-raised text-dim";
-  return <span className={`inline-block rounded px-2 py-0.5 font-mono text-[13px] font-medium tabular-nums ${cls}`}>{value}</span>;
+  return <span className={`inline-block rounded px-2 py-0.5 font-mono text-[13px] font-semibold tabular-nums ${cls}`}>{text}</span>;
 }
 
-// A select that changes a server-side filter by navigating
-function NavSelect({ text, value, options, onPick }: { text: string; value: string; options: [string, string][]; onPick: (v: string) => void }) {
+// Green share = money won, red share = money lost, like a statement's credits vs debits
+function WinsVsLosses({ gains, lost }: { gains: number; lost: number }) {
+  const total = gains + lost;
+  if (!total) return <span className="text-dim">—</span>;
   return (
-    <label className="flex flex-col gap-1">
-      <span className="text-xs text-dim">{text}</span>
-      <select
-        value={value}
-        onChange={(e) => onPick(e.target.value)}
-        className="h-10 min-w-40 cursor-pointer rounded-md border border-line bg-panel px-3 text-sm"
-      >
-        {options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-      </select>
-    </label>
+    <div className="min-w-44" title={`Won ${short(gains)} · lost ${short(lost)} on recent closed positions`}>
+      <div aria-hidden className="flex h-2 gap-0.5 overflow-hidden rounded-full">
+        {gains > 0 && <div className="bg-yes" style={{ width: `${(gains / total) * 100}%` }} />}
+        {lost > 0 && <div className="bg-no" style={{ width: `${(lost / total) * 100}%` }} />}
+      </div>
+      <div className="mt-1 flex justify-between font-mono text-xs tabular-nums">
+        <span className="text-yes">+{short(gains)}</span>
+        <span className="text-no">-{short(lost)}</span>
+      </div>
+    </div>
   );
 }
 
@@ -63,29 +77,27 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
   const router = useRouter();
   const [query, setQuery] = useQueryState("q", "");
   const [onlySignals, setOnlySignals] = useQueryState("live", "0", ["0", "1"]);
-  const [key, setKey] = useQueryState("col", "rank", ["rank", "pnl", "vol", "edge", "accuracy", "score", "signals"]);
+  const [key, setKey] = useQueryState("col", "rank", ["rank", "pnl", "vol", "edge", "win", "net", "signals"]);
   const [dir, setDir] = useQueryState("dir", "asc", ["asc", "desc"]);
   const go = (over: Record<string, string>) => router.push(`/leaderboard?${new URLSearchParams({ period, category, sort, ...over })}`);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const val = (r: Row): number | null =>
-      key === "edge" ? edgeOf(r) : key === "rank" ? r.rank : (r[key as Exclude<Key, "edge" | "rank">] as number | null);
     return rows
       .filter((r) => (!q || traderName(r.userName, r.proxyWallet).toLowerCase().includes(q) || r.proxyWallet.includes(q)) && (onlySignals === "0" || r.signals > 0))
       .sort((a, b) => {
-        const x = val(a), y = val(b);
+        const x = value(a, key as Key), y = value(b, key as Key);
         if (x == null) return y == null ? 0 : 1; // unknown values always last
         if (y == null) return -1;
         return dir === "asc" ? x - y : y - x;
       });
   }, [rows, query, onlySignals, key, dir]);
-  const maxPnl = Math.max(1, ...rows.map((r) => Math.abs(r.pnl))); // bars scale to the period's #1, filters don't rescale them
+  const loading = rows.filter((r) => !r.stats).length;
 
-  const header = (c: { key: Key; text: string; hint: string; className?: string }, align = "text-right") => {
+  const header = (c: { key: Key; text: string; hint: string; className?: string; align?: string }) => {
     const active = key === c.key;
     return (
-      <th key={c.key} scope="col" aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"} className={`px-3 py-3 font-medium ${align} ${c.className ?? ""}`}>
+      <th key={c.key} scope="col" aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"} className={`px-3 py-3 font-medium ${c.align ?? "text-right"} ${c.className ?? ""}`}>
         <button
           type="button"
           title={c.hint}
@@ -106,54 +118,44 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
-        <NavSelect text="Category" value={category} options={CATEGORIES} onPick={(v) => go({ category: v })} />
-        <NavSelect text="Ranked by" value={sort} options={SORTS} onPick={(v) => go({ sort: v })} />
-        <label className="flex h-10 cursor-pointer items-center gap-2.5 text-sm">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={onlySignals === "1"}
-            onClick={() => setOnlySignals(onlySignals === "1" ? "0" : "1")}
-            className={`relative h-5 w-9 cursor-pointer rounded-full transition-colors duration-150 ${onlySignals === "1" ? "bg-brand" : "bg-raised ring-1 ring-line"}`}
-          >
-            <span className={`absolute top-0.5 size-4 rounded-full transition-transform duration-150 ${onlySignals === "1" ? "translate-x-4.5 bg-white" : "translate-x-0.5 bg-dim"}`} />
-          </button>
-          In live signals only
-        </label>
-        <label className="relative ml-auto block">
-          <span className="sr-only">Search traders</span>
-          <svg aria-hidden viewBox="0 0 16 16" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-dim">
-            <circle cx="7" cy="7" r="4.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
-            <path d="m10.25 10.25 3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search trader or wallet"
-            className="h-10 w-64 rounded-md border border-line bg-panel pl-9 pr-3 text-sm placeholder:text-dim"
-          />
-        </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <Segmented
+          label="Category"
+          value={category}
+          onChange={(v) => go({ category: v })}
+          options={CATEGORIES.map(([v, text]) => ({ value: v, label: text, icon: CATEGORY_ICONS[v] }))}
+        />
+        <Segmented
+          label="Ranked by"
+          value={sort}
+          onChange={(v) => go({ sort: v })}
+          options={[{ value: "pnl", label: "Profit", icon: DollarSign }, { value: "volume", label: "Volume", icon: ChartColumn }]}
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <Toggle label="In live signals only" checked={onlySignals === "1"} onChange={(v) => setOnlySignals(v ? "1" : "0")} />
+        {loading > 0 && <span className="text-xs text-dim">Loading win rates for {loading} traders. They fill in over the next few minutes.</span>}
+        <div className="ml-auto">
+          <SearchBox value={query} onChange={setQuery} placeholder="Search trader or wallet" />
+        </div>
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] border-collapse text-[15px]">
           <thead>
             <tr className="border-b border-line text-sm text-dim">
-              {header({ key: "rank", text: "#", hint: "Polymarket's rank for this period and category" }, "w-16 text-right")}
+              {header({ key: "rank", text: "#", hint: "Polymarket's rank for this period and category", className: "w-16" })}
               <th scope="col" className="px-3 py-3 text-left font-medium">Trader</th>
-              {COLUMNS.slice(0, -1).map((c) => header(c))}
-              <th scope="col" className="hidden px-3 py-3 text-left font-medium lg:table-cell">Profit vs #1</th>
-              {header(COLUMNS[COLUMNS.length - 1])}
+              {COLUMNS.map(header)}
             </tr>
           </thead>
           <tbody>
             {shown.length === 0 && (
-              <tr><td colSpan={COLUMNS.length + 3} className="px-3 py-12 text-center text-dim">No traders match.</td></tr>
+              <tr><td colSpan={COLUMNS.length + 2} className="px-3 py-12 text-center text-dim">No traders match.</td></tr>
             )}
             {shown.map((r) => {
               const edge = edgeOf(r);
+              const win = r.stats?.winRate ?? null;
               return (
                 <tr key={r.proxyWallet} className="border-b border-line/70 transition-colors duration-150 hover:bg-panel">
                   <td className="px-3 py-3.5 text-right font-mono tabular-nums text-dim">{r.rank}</td>
@@ -167,28 +169,20 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
                     </Link>
                   </td>
                   <td className="px-3 py-3.5 text-right font-mono tabular-nums">{short(r.vol)}</td>
-                  <td className="hidden px-3 py-3.5 text-right font-mono tabular-nums md:table-cell">
+                  <td className="px-3 py-3.5 text-right" title={r.stats ? `${r.stats.wins} won, ${r.stats.losses} lost of ${r.stats.closed} closed` : undefined}>
+                    {win == null ? <span className="text-dim">—</span> : <Chip text={`${(win * 100).toFixed(1)}%`} tone={win >= 0.5 ? "up" : "down"} />}
+                  </td>
+                  <td className="hidden px-3 py-3.5 lg:table-cell">
+                    {r.stats ? <WinsVsLosses gains={r.stats.gains} lost={r.stats.lost} /> : <span className="text-dim">—</span>}
+                  </td>
+                  <td className="hidden px-3 py-3.5 text-right font-mono tabular-nums xl:table-cell">
                     {edge == null ? <span className="text-dim">—</span> : perDollar(edge)}
-                  </td>
-                  <td className="px-3 py-3.5 text-right">
-                    {r.accuracy == null ? <span className="text-dim">—</span> : <Chip value={`${(r.accuracy * 100).toFixed(1)}%`} tone={r.accuracy >= 0.5 ? "up" : "down"} />}
-                  </td>
-                  <td className="hidden px-3 py-3.5 text-right font-mono tabular-nums lg:table-cell">
-                    {r.score == null ? <span className="text-dim">—</span> : r.score.toFixed(2)}
                   </td>
                   <td className="hidden px-3 py-3.5 text-right font-mono tabular-nums sm:table-cell">
                     {r.signals > 0 ? r.signals : <span className="text-dim">—</span>}
                   </td>
-                  <td className="hidden w-[16%] px-3 py-3.5 lg:table-cell">
-                    <div aria-hidden className="h-2 rounded-full bg-raised">
-                      <div
-                        className={`h-2 rounded-full ${r.pnl >= 0 ? "bg-yes" : "bg-no"}`}
-                        style={{ width: `${Math.max(2, (Math.abs(r.pnl) / maxPnl) * 100)}%` }}
-                      />
-                    </div>
-                  </td>
                   <td className="px-3 py-3.5 text-right">
-                    <Chip value={dollars(r.pnl)} tone={r.pnl > 0 ? "up" : r.pnl < 0 ? "down" : "flat"} />
+                    <Chip text={dollars(r.pnl)} tone={r.pnl > 0 ? "up" : r.pnl < 0 ? "down" : "flat"} />
                   </td>
                 </tr>
               );
@@ -197,8 +191,8 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
         </table>
       </div>
       <p className="text-xs text-dim">
-        {shown.length} of {rows.length} traders · {label(category)} · ranked by {sort === "pnl" ? "profit" : "volume"}. Win % and quality appear for
-        traders our pipeline has scored.
+        {shown.length} of {rows.length} traders · {label(category)} · ranked by {sort === "pnl" ? "profit" : "volume"}. Win % and wins vs losses
+        come from each trader&rsquo;s last 50 closed positions.
       </p>
     </div>
   );

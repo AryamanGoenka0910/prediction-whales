@@ -5,7 +5,8 @@ import { useMemo } from "react";
 import type { Move } from "@/lib/signals";
 import { ago, cents, compact, label, toCsv, usd } from "@/lib/format";
 import { Legend, SplitBar } from "../charts";
-import { Avatar, CsvButton, MarketImage, Select, Side, Stat, UpsellBanner, traderName } from "../ui";
+import { ArrowDownRight, ArrowDownUp, ArrowUpRight } from "lucide-react";
+import { Avatar, CATEGORY_ICONS, CsvButton, MarketImage, SearchBox, Segmented, Side, Stat, UpsellBanner, traderName } from "../ui";
 import { downloadCsv, useQueryState } from "../use-query-state";
 
 const SHOWN = 200;
@@ -76,22 +77,43 @@ export function MovesFeed({ moves, pro, hidden, truncated }: { moves: Move[]; pr
         <SplitBar buy={bought} sell={sold} className="h-3" />
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-line bg-panel px-3 py-2">
-        <Select label="Size" value={minUsd} onChange={setMinUsd} options={[["500", "$500+"], ["1000", "$1K+"], ["5000", "$5K+"], ["10000", "$10K+"], ["50000", "$50K+"]]} />
-        <Select label="Window" value={window} onChange={setWindow} options={[["60", "1 hour"], ["360", "6 hours"], ["1440", "24 hours"], ["10080", "7 days"]]} />
-        <Select label="Side" value={side} onChange={setSide} options={[["all", "Buys and sells"], ["BUY", "Buys"], ["SELL", "Sells"]]} />
-        <Select label="Trader category" value={market} onChange={setMarket} options={[["all", "All"], ...markets.map((m): [string, string] => [m, label(m)])]} />
-        <CsvButton pro={pro} onClick={exportCsv} />
-        <label className="ml-auto block">
-          <span className="sr-only">Search market or trader</span>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search market or trader"
-            className="h-10 w-56 rounded-md border border-line bg-bg px-3 text-sm placeholder:text-dim md:h-8"
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Segmented
+            label="Window"
+            value={window}
+            onChange={setWindow}
+            options={[{ value: "60", label: "1h" }, { value: "360", label: "6h" }, { value: "1440", label: "24h" }, { value: "10080", label: "7d" }]}
           />
-        </label>
+          <Segmented
+            label="Side"
+            value={side}
+            onChange={setSide}
+            options={[
+              { value: "all", label: "Buys & sells", icon: ArrowDownUp },
+              { value: "BUY", label: "Buys", icon: ArrowUpRight },
+              { value: "SELL", label: "Sells", icon: ArrowDownRight },
+            ]}
+          />
+          <div className="ml-auto flex items-center gap-3">
+            <CsvButton pro={pro} onClick={exportCsv} />
+            <SearchBox value={query} onChange={setQuery} placeholder="Search market or trader" className="w-60" />
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Segmented
+            label="Size"
+            value={minUsd}
+            onChange={setMinUsd}
+            options={[["500", "$500+"], ["1000", "$1K+"], ["5000", "$5K+"], ["10000", "$10K+"], ["50000", "$50K+"]].map(([v, t]) => ({ value: v, label: t }))}
+          />
+          <Segmented
+            label="Trader category"
+            value={market}
+            onChange={setMarket}
+            options={["all", ...markets].map((m) => ({ value: m, label: m === "all" ? "All" : label(m), icon: CATEGORY_ICONS[m] }))}
+          />
+        </div>
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-line bg-panel">

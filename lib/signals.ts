@@ -200,8 +200,8 @@ export interface LeaderRow {
   xUsername: string | null;
   profileImage: string | null;
   verifiedBadge: boolean;
-  score: number | null;    // our quality score, when the trader went through scoring
-  accuracy: number | null; // and their win rate on recent closed positions (0–1)
+  // from the trader's recent closed positions (up to 50); null until the API has fetched them
+  stats: { winRate: number | null; wins: number; losses: number; gains: number; lost: number; closed: number } | null;
 }
 
 export async function loadLeaderboard(period: string, category: string, sort: string): Promise<LeaderRow[] | null> {

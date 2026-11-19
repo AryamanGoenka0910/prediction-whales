@@ -5,7 +5,8 @@ import { Fragment, useMemo, useState } from "react";
 import type { Signal } from "@/lib/signals";
 import { cents, compact, day, derive, label, pct, toCsv, usd, type Row } from "@/lib/format";
 import { Sparkline } from "./charts";
-import { Avatar, BadgeList, CsvButton, Select, Side, Stat, UpsellBanner, traderName } from "./ui";
+import { Clock, DollarSign, Tag, Users } from "lucide-react";
+import { Avatar, BadgeList, CATEGORY_ICONS, CsvButton, SearchBox, Segmented, Select, Side, Stat, UpsellBanner, traderName } from "./ui";
 import { downloadCsv, useQueryState } from "./use-query-state";
 
 type SortKey = "score" | "curPrice" | "move" | "whales" | "value" | "ends";
@@ -132,20 +133,6 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
   const top = rows.reduce<Row | null>((best, r) => (!best || r.score > best.score ? r : best), null);
   const biggest = rows.reduce<Row | null>((best, r) => (!best || r.value > best.value ? r : best), null);
 
-  const tab = (key: string, text: string, count: number) => (
-    <button
-      key={key}
-      type="button"
-      aria-pressed={market === key}
-      onClick={() => setMarket(key)}
-      className={`h-10 cursor-pointer whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors duration-150 md:h-8 ${
-        market === key ? "bg-accent/15 text-accent" : "text-dim hover:bg-raised hover:text-fg"
-      }`}
-    >
-      {text} <span className="font-mono text-xs tabular-nums opacity-75">{count}</span>
-    </button>
-  );
-
   const exportCsv = () =>
     downloadCsv(
       "prediction-whales-signals.csv",
@@ -172,32 +159,32 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-line bg-panel px-3 py-2">
-        <div role="group" aria-label="Filter by market" className="-mx-1 flex min-w-0 max-w-full gap-1 overflow-x-auto px-1">
-          {tab("all", "All", pool.length)}
-          {markets.map(([m, n]) => tab(m, label(m), n))}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Segmented
+            label="Category"
+            value={market}
+            onChange={setMarket}
+            options={[["all", pool.length] as [string, number], ...markets].map(([m, n]) => ({
+              value: m, label: m === "all" ? "All" : label(m), icon: CATEGORY_ICONS[m], count: n,
+            }))}
+          />
+          <Segmented
+            label="Side"
+            value={side}
+            onChange={setSide}
+            options={[{ value: "all", label: "Any side" }, { value: "Yes", label: "Yes" }, { value: "No", label: "No" }]}
+          />
+          <div className="ml-auto flex items-center gap-3">
+            <CsvButton pro={pro} onClick={exportCsv} />
+            <SearchBox value={query} onChange={setQuery} placeholder="Search markets" className="w-56" />
+          </div>
         </div>
-        <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Select label="Side" value={side} onChange={setSide} options={[["all", "Any"], ["Yes", "Yes"], ["No", "No"]]} />
-          <Select label="Whales" value={minWhales} onChange={setMinWhales} options={[["3", "3+"], ["4", "4+"], ["5", "5+"], ["6", "6+"]]} />
-          <Select label="Whale $" value={minValue} onChange={setMinValue} options={[["0", "Any"], ["10000", "$10K+"], ["50000", "$50K+"], ["100000", "$100K+"]]} />
-          <Select label="Ends" value={endsWithin} onChange={setEndsWithin} options={[["any", "Any time"], ["7", "Within 7 days"], ["30", "Within 30 days"], ["90", "Within 90 days"]]} />
-          <Select label="Badge" value={badge} onChange={setBadge} options={[["any", "Any"], ["new", "New"], ["adding", "Whales adding"], ["exiting", "Whales exiting"], ["discount", "Below whale entry"]]} />
-          <CsvButton pro={pro} onClick={exportCsv} />
-          <label className="relative block">
-            <span className="sr-only">Search markets</span>
-            <svg aria-hidden viewBox="0 0 16 16" className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-dim">
-              <circle cx="7" cy="7" r="4.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
-              <path d="m10.25 10.25 3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search markets"
-              className="h-10 w-56 rounded-md border border-line bg-bg pl-8 pr-2 text-sm placeholder:text-dim md:h-8"
-            />
-          </label>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Select label="Whales" icon={Users} value={minWhales} onChange={setMinWhales} options={[["3", "3 or more"], ["4", "4 or more"], ["5", "5 or more"], ["6", "6 or more"]]} />
+          <Select label="Whale $" icon={DollarSign} value={minValue} onChange={setMinValue} options={[["0", "Any size"], ["10000", "$10K+"], ["50000", "$50K+"], ["100000", "$100K+"]]} />
+          <Select label="Ends" icon={Clock} value={endsWithin} onChange={setEndsWithin} options={[["any", "Any time"], ["7", "Within 7 days"], ["30", "Within 30 days"], ["90", "Within 90 days"]]} />
+          <Select label="Badge" icon={Tag} value={badge} onChange={setBadge} options={[["any", "Any badge"], ["new", "New"], ["adding", "Whales adding"], ["exiting", "Whales exiting"], ["discount", "Below whale entry"]]} />
         </div>
       </div>
 
