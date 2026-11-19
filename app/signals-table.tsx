@@ -5,7 +5,7 @@ import { Fragment, useMemo, useState } from "react";
 import type { Signal } from "@/lib/signals";
 import { cents, compact, day, derive, label, pct, toCsv, usd, type Row } from "@/lib/format";
 import { Sparkline } from "./charts";
-import { BadgeList, CsvButton, Select, Side, Stat, UpsellBanner, traderName } from "./ui";
+import { Avatar, BadgeList, CsvButton, Select, Side, Stat, UpsellBanner, traderName } from "./ui";
 import { downloadCsv, useQueryState } from "./use-query-state";
 
 type SortKey = "score" | "curPrice" | "move" | "whales" | "value" | "ends";
@@ -48,7 +48,7 @@ function Traders({ row }: { row: Row }) {
   return (
     <table className="w-full text-sm">
       <thead>
-        <tr className="text-left text-xs uppercase tracking-wide text-dim">
+        <tr className="text-left text-xs text-dim">
           <th scope="col" className="py-1.5 pr-3 font-medium">Trader</th>
           <th scope="col" className="px-3 py-1.5 text-right font-medium">Rank</th>
           <th scope="col" className="px-3 py-1.5 text-right font-medium">Month PnL</th>
@@ -64,7 +64,8 @@ function Traders({ row }: { row: Row }) {
           return (
             <tr key={t.wallet} className="border-t border-line/60">
               <td className="py-1.5 pr-3 font-sans">
-                <Link href={`/whales/${t.wallet}`} className="text-accent underline-offset-2 hover:underline">
+                <Link href={`/whales/${t.wallet}`} className="flex items-center gap-2 hover:underline">
+                  <Avatar wallet={t.wallet} size={22} />
                   {traderName(t.username, t.wallet)}
                 </Link>
               </td>
@@ -204,7 +205,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
       <div className="overflow-x-auto rounded-lg border border-line bg-panel">
         <table className="w-full min-w-[860px] border-collapse text-sm">
           <thead>
-            <tr className="border-b border-line text-xs uppercase tracking-wide text-dim">
+            <tr className="border-b border-line text-xs text-dim">
               <th scope="col" className="px-3 py-2 text-left font-medium">Market</th>
               {COLUMNS.map((c) => (
                 <th
@@ -221,7 +222,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
                       setSortKey(c.key);
                       setDir(desc ? "desc" : "asc");
                     }}
-                    className={`cursor-pointer uppercase tracking-wide transition-colors duration-150 hover:text-fg ${sort.key === c.key ? "text-fg" : ""}`}
+                    className={`cursor-pointer transition-colors duration-150 hover:text-fg ${sort.key === c.key ? "text-fg" : ""}`}
                   >
                     {c.label}
                     <span aria-hidden className="ml-1 inline-block w-2">{sort.key === c.key ? (sort.desc ? "↓" : "↑") : ""}</span>
@@ -303,11 +304,11 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
                     </td>
                     <td className="w-[11%] px-3 py-2 text-right font-mono tabular-nums">
                       <div>{usd(r.value)}</div>
-                      <Bar value={r.value} max={maxValue} className="bg-accent" />
+                      <Bar value={r.value} max={maxValue} className="bg-dim/60" />
                     </td>
                     <td className="w-[11%] px-3 py-2 text-right font-mono tabular-nums">
                       <div className="font-semibold">{r.score.toFixed(2)}</div>
-                      <Bar value={r.score} max={maxScore} className="bg-yes" />
+                      <Bar value={r.score} max={maxScore} className="bg-accent" />
                     </td>
                     <td className="hidden whitespace-nowrap px-3 py-2 text-right text-dim lg:table-cell">{day(r.endDate)}</td>
                     <td className="px-3 py-2 text-right">
@@ -317,7 +318,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`Trade ${r.title} on Polymarket (opens in a new tab)`}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-md bg-yes px-3 text-sm font-semibold text-bg transition-colors duration-150 hover:bg-yes/85"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-md bg-brand px-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-brand/85"
                         >
                           Trade <External />
                         </a>

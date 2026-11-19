@@ -29,7 +29,7 @@ export function LoginForm({ next }: { next: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="h-11 w-full cursor-pointer rounded-md bg-yes text-sm font-semibold text-bg transition-colors duration-150 hover:bg-yes/85 disabled:cursor-wait disabled:opacity-60"
+        className="h-11 w-full cursor-pointer rounded-md bg-brand text-sm font-semibold text-white transition-colors duration-150 hover:bg-brand/85 disabled:cursor-wait disabled:opacity-60"
       >
         {pending ? "Sending…" : "Email me a sign-in link"}
       </button>

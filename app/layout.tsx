@@ -1,21 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Geist, Geist_Mono } from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { Suspense } from "react";
 import { getViewer, type Viewer } from "@/lib/plan";
 import { Nav, NavLinks } from "./nav";
 import { LINKS, container } from "./ui";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const plexSans = IBM_Plex_Sans({ variable: "--font-plex-sans", subsets: ["latin"], weight: ["400", "500", "600"] });
+const plexMono = IBM_Plex_Mono({ variable: "--font-plex-mono", subsets: ["latin"], weight: ["400", "500", "600"] });
 
 export const metadata: Metadata = {
   title: { default: "Prediction Whales", template: "%s · Prediction Whales" },
@@ -50,7 +43,7 @@ function AccountLinks({ viewer }: { viewer: Viewer | null }) {
       {!pro && (
         <Link
           href="/pricing"
-          className="hidden h-8 items-center rounded-md bg-yes px-3 text-sm font-semibold text-bg transition-colors duration-150 hover:bg-yes/85 sm:inline-flex"
+          className="hidden h-8 items-center rounded-md bg-brand px-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-brand/85 sm:inline-flex"
         >
           Go Pro
         </Link>
@@ -72,7 +65,7 @@ async function HeaderAccount() {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className={`${plexSans.variable} ${plexMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         <a
           href="#main"

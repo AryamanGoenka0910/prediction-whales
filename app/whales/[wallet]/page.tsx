@@ -6,7 +6,7 @@ import { loadSignals, loadTrader } from "@/lib/signals";
 import { FREE_DELAY_HOURS, FREE_ROWS, gateSignals, getViewer, signalKey } from "@/lib/plan";
 import { ago, cents, compact, label, usd } from "@/lib/format";
 import { LineChart } from "../../line-chart";
-import { More, Side, Skeleton, Stat, Unavailable, container, traderName } from "../../ui";
+import { Avatar, MarketImage, More, Side, Skeleton, Stat, Unavailable, container, traderName } from "../../ui";
 
 export const metadata: Metadata = { title: "Trader" };
 
@@ -34,9 +34,12 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{name}</h1>
-          <p className="mt-0.5 font-mono text-xs text-dim">{t.wallet}</p>
+        <div className="flex items-center gap-4">
+          <Avatar wallet={t.wallet} size={52} />
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">{name}</h1>
+            <p className="mt-0.5 font-mono text-xs text-dim">{t.wallet}</p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {t.score && (
@@ -100,7 +103,7 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
         <table className="w-full min-w-[760px] border-collapse text-sm">
           <caption className="border-b border-line px-3 py-2 text-left font-semibold">Open positions ({t.positions.length})</caption>
           <thead>
-            <tr className="border-b border-line text-xs uppercase tracking-wide text-dim">
+            <tr className="border-b border-line text-xs text-dim">
               <th scope="col" className={`${th} text-left`}>Market</th>
               <th scope="col" className={`${th} text-right`}>Entry</th>
               <th scope="col" className={`${th} text-right`}>Now</th>
@@ -116,10 +119,13 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
             {positions.map((p) => (
               <tr key={`${p.conditionId}:${p.outcome}`} className="border-b border-line/60 last:border-0 hover:bg-raised/60">
                 <td className="max-w-0 w-[44%] px-3 py-2">
-                  <Link href={`/markets/${p.conditionId}?outcome=${encodeURIComponent(p.outcome)}`} className="block truncate underline-offset-2 hover:underline" title={p.title ?? ""}>
-                    {p.title ?? "Unknown market"}
+                  <Link href={`/markets/${p.conditionId}?outcome=${encodeURIComponent(p.outcome)}`} className="flex items-center gap-2.5" title={p.title ?? ""}>
+                    <MarketImage src={p.icon} size={30} />
+                    <span className="min-w-0">
+                      <span className="block truncate hover:underline">{p.title ?? "Unknown market"}</span>
+                      <Side outcome={p.outcome} />
+                    </span>
                   </Link>
-                  <Side outcome={p.outcome} />
                 </td>
                 <td className="px-3 py-2 text-right font-mono tabular-nums">{cents(p.avgPrice)}</td>
                 <td className="px-3 py-2 text-right font-mono tabular-nums">{cents(p.curPrice)}</td>
@@ -139,7 +145,7 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
             Recent trades{!viewer.pro && <span className="font-normal text-dim"> · {FREE_DELAY_HOURS}h delay on Free</span>}
           </caption>
           <thead>
-            <tr className="border-b border-line text-xs uppercase tracking-wide text-dim">
+            <tr className="border-b border-line text-xs text-dim">
               <th scope="col" className={`${th} text-left`}>When</th>
               <th scope="col" className={`${th} text-left`}>Action</th>
               <th scope="col" className={`${th} text-left`}>Market</th>
@@ -162,8 +168,9 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
                   <Side outcome={x.outcome} />
                 </td>
                 <td className="max-w-0 w-[50%] px-3 py-2">
-                  <Link href={`/markets/${x.conditionId}?outcome=${encodeURIComponent(x.outcome)}`} className="block truncate underline-offset-2 hover:underline" title={x.title ?? ""}>
-                    {x.title ?? "Unknown market"}
+                  <Link href={`/markets/${x.conditionId}?outcome=${encodeURIComponent(x.outcome)}`} className="flex items-center gap-2.5" title={x.title ?? ""}>
+                    <MarketImage src={x.icon} size={26} />
+                    <span className="truncate hover:underline">{x.title ?? "Unknown market"}</span>
                   </Link>
                 </td>
                 <td className="px-3 py-2 text-right font-mono tabular-nums">{cents(x.price)}</td>

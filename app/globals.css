@@ -1,23 +1,24 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #060b18;
-  --color-panel: #0d1324;
-  --color-raised: #151c31;
-  --color-line: #222b43;
-  --color-fg: #f1f5f9;
-  --color-dim: #94a3b8;
-  --color-yes: #22c55e;
+  --color-bg: #050816;
+  --color-panel: #0c1221;
+  --color-raised: #141b2e;
+  --color-line: #232c42;
+  --color-fg: #ffffff;
+  --color-dim: #a3aec2;
+  --color-yes: #34d399;
   --color-no: #f87171;
-  --color-accent: #38bdf8;
+  --color-accent: #4f9cf9;
+  --color-brand: #2563eb; /* buttons: white text on it is 5.2:1 */
   /* chart pair: validated colour-blind-safe on the panel surface */
   --color-buy: #3987e5;
   --color-sell: #e66767;
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-plex-sans);
+  --font-mono: var(--font-plex-mono);
 }
 
 :root {
@@ -39,15 +40,6 @@ body {
     transition: none !important;
     animation: none !important;
   }
-}
-
-/* Hero backdrop: faint grid with an accent glow */
-.hero-glow {
-  background:
-    radial-gradient(60% 80% at 75% 0%, rgb(56 189 248 / 0.14), transparent 70%),
-    linear-gradient(var(--color-line) 1px, transparent 1px) 0 0 / 48px 48px,
-    linear-gradient(90deg, var(--color-line) 1px, transparent 1px) 0 0 / 48px 48px;
-  background-blend-mode: normal, soft-light, soft-light;
 }
 
 /* Scroll reveal, CSS only; browsers without view timelines just show the content */

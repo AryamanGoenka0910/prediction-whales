@@ -54,7 +54,8 @@ export function Skeleton({ className = "h-[480px]" }: { className?: string }) {
 // Polymarket returns the wallet as the name for users without a handle
 // (Polymarket sometimes returns it without the 0x)
 export const traderName = (username: string | null, wallet: string) =>
-  username && !/^(0x)?[0-9a-f]{40}$/i.test(username) ? username : `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
+  // also "<wallet>-<timestamp>", Polymarket's default name for accounts that never set one
+  username && !/^(0x)?[0-9a-f]{40}(-\d+)?$/i.test(username) ? username : `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
 
 // Filter that lives in the URL: each option is a link, so views can be shared and work without scripts
 export function Pills({ label, options, current, href }: {
@@ -126,7 +127,7 @@ export function UpsellBanner({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-yes/40 bg-yes/10 px-4 py-3 text-sm">
       <p>{children}</p>
-      <Link href="/pricing" className="inline-flex h-8 shrink-0 items-center rounded-md bg-yes px-3 font-semibold text-bg transition-colors duration-150 hover:bg-yes/85">
+      <Link href="/pricing" className="inline-flex h-8 shrink-0 items-center rounded-md bg-brand px-3 font-semibold text-white transition-colors duration-150 hover:bg-brand/85">
         Go Pro
       </Link>
     </div>
@@ -144,7 +145,7 @@ export function CsvButton({ pro, onClick }: { pro: boolean; onClick: () => void 
 export function Stat({ name, value, sub, tone = "" }: { name: string; value: string; sub?: string; tone?: string }) {
   return (
     <div className="rounded-lg border border-line bg-panel px-4 py-3">
-      <div className="text-xs font-medium uppercase tracking-wide text-dim">{name}</div>
+      <div className="text-xs font-medium text-dim">{name}</div>
       <div className={`mt-0.5 font-mono text-xl font-semibold tabular-nums ${tone}`}>{value}</div>
       {sub && <div className="truncate text-xs text-dim">{sub}</div>}
     </div>
@@ -159,4 +160,50 @@ export function More({ hidden, what }: { hidden: number; what: string }) {
       {hidden} more {what} with Pro
     </Link>
   );
+}
+
+// Trader picture, or a muted two-tone circle derived from the wallet so each trader looks distinct
+export function Avatar({ wallet, image, size = 32 }: { wallet: string; image?: string | null; size?: number }) {
+  if (image) {
+    // eslint-disable-next-line @next/next/no-img-element -- Polymarket-hosted avatars; small and already sized
+    return <img src={image} alt="" width={size} height={size} loading="lazy" className="shrink-0 rounded-full bg-raised object-cover" style={{ width: size, height: size }} />;
+  }
+  const h1 = parseInt(wallet.slice(2, 6), 16) % 360;
+  const h2 = (h1 + 40 + (parseInt(wallet.slice(6, 8), 16) % 80)) % 360;
+  return (
+    <span
+      aria-hidden
+      className="shrink-0 rounded-full"
+      style={{ width: size, height: size, background: `linear-gradient(135deg, hsl(${h1} 28% 52%), hsl(${h2} 32% 34%))` }}
+    />
+  );
+}
+
+// Underlined tabs for a filter that lives in the URL
+export function Tabs({ label, options, current, href }: {
+  label: string; options: [string, string][]; current: string; href: (value: string) => string;
+}) {
+  return (
+    <nav aria-label={label} className="flex min-w-0 gap-1 overflow-x-auto border-b border-line">
+      {options.map(([value, text]) => (
+        <Link
+          key={value}
+          href={href(value)}
+          aria-current={value === current ? "page" : undefined}
+          className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-[15px] font-medium transition-colors duration-150 ${
+            value === current ? "border-accent text-fg" : "border-transparent text-dim hover:text-fg"
+          }`}
+        >
+          {text}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+// Market picture from Polymarket, or a neutral square when there is none
+export function MarketImage({ src, size = 28 }: { src?: string | null; size?: number }) {
+  if (!src) return <span aria-hidden className="shrink-0 rounded-md bg-raised" style={{ width: size, height: size }} />;
+  // eslint-disable-next-line @next/next/no-img-element -- Polymarket-hosted thumbnails; small and already sized
+  return <img src={src} alt="" width={size} height={size} loading="lazy" className="shrink-0 rounded-md bg-raised object-cover" style={{ width: size, height: size }} />;
 }

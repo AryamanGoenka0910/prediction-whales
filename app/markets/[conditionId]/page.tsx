@@ -7,7 +7,7 @@ import { FREE_DELAY_HOURS, FREE_ROWS, gateSignals, getViewer, signalKey } from "
 import { ago, cents, compact, label, pct, usd } from "@/lib/format";
 import { LineChart } from "../../line-chart";
 import { Legend } from "../../charts";
-import { More, Pills, Side, Skeleton, Stat, Unavailable, container, traderName } from "../../ui";
+import { Avatar, MarketImage, More, Pills, Side, Skeleton, Stat, Unavailable, container, traderName } from "../../ui";
 
 export const metadata: Metadata = { title: "Market" };
 
@@ -41,7 +41,10 @@ async function Market({ params, searchParams }: Props) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{m.title ?? "Unknown market"}</h1>
+          <div className="flex items-center gap-4">
+            <MarketImage src={live?.signals.find((s) => s.conditionId === m.conditionId)?.icon ?? m.moves.find((x) => x.icon)?.icon} size={52} />
+            <h1 className="text-2xl font-semibold tracking-tight">{m.title ?? "Unknown market"}</h1>
+          </div>
           <p className="mt-1 text-sm text-dim">
             {selected.resolved ? `Resolved: ${selected.outcome} settled at ${cents(selected.finalPrice ?? 0)}` : m.closed ? "Trading closed, awaiting resolution" : "Open for trading"}
           </p>
@@ -51,7 +54,7 @@ async function Market({ params, searchParams }: Props) {
             href={`https://polymarket.com/event/${m.eventSlug}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-9 shrink-0 items-center rounded-md bg-yes px-4 text-sm font-semibold text-bg transition-colors duration-150 hover:bg-yes/85"
+            className="inline-flex h-9 shrink-0 items-center rounded-md bg-brand px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-brand/85"
           >
             Trade on Polymarket ↗
           </a>
@@ -100,6 +103,7 @@ async function Market({ params, searchParams }: Props) {
             {signal.traders.map((t) => (
               <li key={t.wallet}>
                 <Link href={`/whales/${t.wallet}`} className="inline-flex items-center gap-2 rounded-md border border-line px-2.5 py-1 text-sm hover:bg-raised">
+                  <Avatar wallet={t.wallet} size={20} />
                   <span className="text-accent">{traderName(t.username, t.wallet)}</span>
                   <span className="font-mono text-xs text-dim">{usd(t.size * (price ?? 0))} @ {cents(t.avgPrice)}</span>
                 </Link>
@@ -114,7 +118,7 @@ async function Market({ params, searchParams }: Props) {
           <table className="w-full min-w-[520px] border-collapse text-sm">
             <caption className="border-b border-line px-3 py-2 text-left font-semibold">Top {selected.outcome} holders</caption>
             <thead>
-              <tr className="border-b border-line text-xs uppercase tracking-wide text-dim">
+              <tr className="border-b border-line text-xs text-dim">
                 <th scope="col" className={`${th} text-left`}>Holder</th>
                 <th scope="col" className={`${th} text-right`}>Shares</th>
                 <th scope="col" className={`${th} text-right`}>Entry</th>
@@ -127,7 +131,7 @@ async function Market({ params, searchParams }: Props) {
               {holders.map((h) => (
                 <tr key={h.wallet} className="border-b border-line/60 last:border-0 hover:bg-raised/60">
                   <td className="px-3 py-2">
-                    <Link href={`/whales/${h.wallet}`} className="text-accent underline-offset-2 hover:underline">{traderName(h.name, h.wallet)}</Link>
+                    <Link href={`/whales/${h.wallet}`} className="flex items-center gap-2.5 font-medium hover:underline"><Avatar wallet={h.wallet} size={24} />{traderName(h.name, h.wallet)}</Link>
                   </td>
                   <td className="px-3 py-2 text-right font-mono tabular-nums">{compact(h.shares)}</td>
                   <td className="px-3 py-2 text-right font-mono tabular-nums">{h.avgPrice == null ? "—" : cents(h.avgPrice)}</td>
@@ -146,7 +150,7 @@ async function Market({ params, searchParams }: Props) {
               Whale moves on this market{!viewer.pro && <span className="font-normal text-dim"> · {FREE_DELAY_HOURS}h delay on Free</span>}
             </caption>
             <thead>
-              <tr className="border-b border-line text-xs uppercase tracking-wide text-dim">
+              <tr className="border-b border-line text-xs text-dim">
                 <th scope="col" className={`${th} text-left`}>When</th>
                 <th scope="col" className={`${th} text-left`}>Trader</th>
                 <th scope="col" className={`${th} text-left`}>Action</th>
@@ -160,7 +164,7 @@ async function Market({ params, searchParams }: Props) {
                 <tr key={`${x.tx}:${i}`} className="border-b border-line/60 last:border-0 hover:bg-raised/60">
                   <td className="whitespace-nowrap px-3 py-2 font-mono tabular-nums text-dim">{ago((m.now - x.ts) / 60)} ago</td>
                   <td className="px-3 py-2">
-                    <Link href={`/whales/${x.wallet}`} className="text-accent underline-offset-2 hover:underline">{traderName(x.username, x.wallet)}</Link>
+                    <Link href={`/whales/${x.wallet}`} className="flex items-center gap-2.5 font-medium hover:underline"><Avatar wallet={x.wallet} size={24} />{traderName(x.username, x.wallet)}</Link>
                   </td>
                   <td className="whitespace-nowrap px-3 py-2">
                     <span className="inline-flex items-center gap-1.5 font-medium">

@@ -28,7 +28,7 @@ export function Waitlist() {
         <button
           type="submit"
           disabled={pending}
-          className="h-11 cursor-pointer rounded-md bg-yes px-5 text-sm font-semibold text-bg transition-colors duration-150 hover:bg-yes/85 disabled:cursor-wait disabled:opacity-60"
+          className="h-11 cursor-pointer rounded-md bg-brand px-5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-brand/85 disabled:cursor-wait disabled:opacity-60"
         >
           {pending ? "Saving…" : "Notify me"}
         </button>

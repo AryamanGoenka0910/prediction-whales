@@ -26,7 +26,7 @@ async function LiveStats() {
 
 function StatBand({ values }: { values: string[] }) {
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-4">
       {STAT_NAMES.map((name, i) => (
         <div key={name} className="flex flex-col-reverse bg-panel px-5 py-4">
           <dt className="text-sm text-dim">{name}</dt>
@@ -68,13 +68,13 @@ const STEPS = [
 ];
 
 const primaryCta =
-  "inline-flex h-11 items-center rounded-md bg-yes px-5 text-sm font-semibold text-bg transition-colors duration-150 hover:bg-yes/85";
+  "inline-flex h-11 items-center rounded-md bg-brand px-5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-brand/85";
 
 export default function Home() {
   return (
     <>
       {/* Hero, with the live board as its visual */}
-      <section className="hero-glow border-b border-line">
+      <section className="border-b border-line">
         <div className={`${container} grid grid-cols-1 items-center gap-10 py-12 md:py-20 lg:grid-cols-[1fr_minmax(0,520px)]`}>
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3 py-1 text-xs font-medium text-dim">
@@ -100,7 +100,7 @@ export default function Home() {
               </Link>
             </div>
           </div>
-          <Suspense fallback={<Skeleton className="h-[460px] rounded-xl" />}>
+          <Suspense fallback={<Skeleton className="h-[460px] rounded-lg" />}>
             <Board />
           </Suspense>
         </div>
@@ -122,7 +122,7 @@ export default function Home() {
               <Link
                 key={p.href}
                 href={p.href}
-                className="group flex flex-col rounded-xl border border-line bg-panel p-5 transition duration-200 hover:-translate-y-1 hover:border-accent/50 hover:bg-raised"
+                className="group flex flex-col rounded-lg border border-line bg-panel p-5 transition duration-200 hover:-translate-y-1 hover:border-accent/50 hover:bg-raised"
               >
                 <svg aria-hidden viewBox="0 0 24 24" className="size-9 rounded-lg bg-accent/15 p-2 text-accent">
                   <path d={p.icon} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
@@ -155,7 +155,7 @@ export default function Home() {
           </ol>
         </section>
 
-        <section className="reveal rounded-xl border border-line bg-panel px-6 py-10 text-center md:py-14">
+        <section className="reveal rounded-lg border border-line bg-panel px-6 py-10 text-center md:py-14">
           <p className="mx-auto max-w-2xl text-xl font-medium leading-snug tracking-tight md:text-2xl">
             Every signal shows the traders behind it: who they are, what they paid and how much they hold.
           </p>

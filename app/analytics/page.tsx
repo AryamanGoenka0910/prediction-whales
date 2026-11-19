@@ -5,7 +5,7 @@ import { loadAnalytics, type Flow } from "@/lib/signals";
 import { FREE_DELAY_HOURS, getViewer } from "@/lib/plan";
 import { label, usd } from "@/lib/format";
 import { ActivityGrid, FlowColumns, Legend, SplitBar } from "../charts";
-import { PageHeader, Pills, Side, Skeleton, Stat, Unavailable, container } from "../ui";
+import { MarketImage, PageHeader, Pills, Side, Skeleton, Stat, Unavailable, container } from "../ui";
 
 export const metadata: Metadata = { title: "Analytics" };
 
@@ -59,15 +59,12 @@ function FlowList({ flows, tone, empty }: { flows: Flow[]; tone: "bg-buy" | "bg-
       {flows.map((f) => (
         <li key={`${f.conditionId}:${f.outcome}`}>
           <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="min-w-0 truncate" title={f.title ?? ""}>
-              <Side outcome={f.outcome} />{" "}
-              {f.eventSlug ? (
-                <a href={`https://polymarket.com/event/${f.eventSlug}`} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
-                  {f.title ?? f.eventSlug}
-                </a>
-              ) : (
-                f.title ?? "Unknown market"
-              )}
+            <span className="flex min-w-0 items-center gap-2" title={f.title ?? ""}>
+              <MarketImage src={f.icon} size={22} />
+              <Side outcome={f.outcome} />
+              <Link href={`/markets/${f.conditionId}?outcome=${encodeURIComponent(f.outcome)}`} className="truncate hover:underline">
+                {f.title ?? "Unknown market"}
+              </Link>
             </span>
             <span className="shrink-0 font-mono font-semibold tabular-nums">{usd(Math.abs(f.net))}</span>
           </div>

@@ -15,7 +15,7 @@ function Breakdown({ title, first, rows, format }: { title: string; first: strin
       <table className="w-full border-collapse text-sm">
         <caption className="border-b border-line px-3 py-2 text-left font-semibold">{title}</caption>
         <thead>
-          <tr className="border-b border-line text-xs uppercase tracking-wide text-dim">
+          <tr className="border-b border-line text-xs text-dim">
             <th scope="col" className="px-3 py-2 text-left font-medium">{first}</th>
             <th scope="col" className="px-3 py-2 text-right font-medium">Signals</th>
             <th scope="col" className="px-3 py-2 text-right font-medium">Resolved</th>
@@ -86,7 +86,7 @@ async function Record() {
             {signals.length < overall.signals && <span className="font-normal text-dim"> (latest {signals.length})</span>}
           </caption>
           <thead>
-            <tr className="border-b border-line text-xs uppercase tracking-wide text-dim">
+            <tr className="border-b border-line text-xs text-dim">
               <th scope="col" className="px-3 py-2 text-left font-medium">Market</th>
               <th scope="col" className="px-3 py-2 text-right font-medium">Flagged</th>
               <th scope="col" className="px-3 py-2 text-right font-medium">Conviction</th>

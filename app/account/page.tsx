@@ -25,11 +25,11 @@ async function Account({ searchParams }: { searchParams: Promise<{ upgraded?: st
       )}
       <dl className="grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2">
         <div className="bg-panel px-4 py-3">
-          <dt className="text-xs uppercase tracking-wide text-dim">Email</dt>
+          <dt className="text-xs text-dim">Email</dt>
           <dd className="mt-0.5 font-medium">{viewer.user.email}</dd>
         </div>
         <div className="bg-panel px-4 py-3">
-          <dt className="text-xs uppercase tracking-wide text-dim">Plan</dt>
+          <dt className="text-xs text-dim">Plan</dt>
           <dd className={`mt-0.5 font-semibold ${viewer.pro ? "text-yes" : ""}`}>{viewer.pro ? "Pro" : "Free"}</dd>
         </div>
       </dl>
@@ -41,7 +41,7 @@ async function Account({ searchParams }: { searchParams: Promise<{ upgraded?: st
         )}
         {!viewer.pro && billingEnabled && (
           <form action={startCheckout}>
-            <button type="submit" className={`${button} bg-yes text-bg hover:bg-yes/85`}>Upgrade to Pro</button>
+            <button type="submit" className={`${button} bg-brand text-white hover:bg-brand/85`}>Upgrade to Pro</button>
           </form>
         )}
         {!viewer.pro && !billingEnabled && (

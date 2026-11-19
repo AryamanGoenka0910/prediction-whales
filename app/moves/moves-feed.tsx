@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import type { Move } from "@/lib/signals";
 import { ago, cents, compact, label, toCsv, usd } from "@/lib/format";
 import { Legend, SplitBar } from "../charts";
-import { CsvButton, Select, Side, Stat, UpsellBanner, traderName } from "../ui";
+import { Avatar, CsvButton, MarketImage, Select, Side, Stat, UpsellBanner, traderName } from "../ui";
 import { downloadCsv, useQueryState } from "../use-query-state";
 
 const SHOWN = 200;
@@ -97,7 +97,7 @@ export function MovesFeed({ moves, pro, hidden, truncated }: { moves: Move[]; pr
       <div className="overflow-x-auto rounded-lg border border-line bg-panel">
         <table className="w-full min-w-[860px] border-collapse text-sm">
           <thead>
-            <tr className="border-b border-line text-xs uppercase tracking-wide text-dim">
+            <tr className="border-b border-line text-xs text-dim">
               <th scope="col" className="px-3 py-2 text-left font-medium">When</th>
               <th scope="col" className="px-3 py-2 text-left font-medium">Trader</th>
               <th scope="col" className="px-3 py-2 text-left font-medium">Action</th>
@@ -119,10 +119,13 @@ export function MovesFeed({ moves, pro, hidden, truncated }: { moves: Move[]; pr
               <tr key={`${m.tx}:${m.conditionId}:${m.side}:${i}`} className="border-b border-line/60 transition-colors duration-150 last:border-0 hover:bg-raised/60">
                 <td className="whitespace-nowrap px-3 py-2 font-mono tabular-nums text-dim">{ago(m.minutesAgo)} ago</td>
                 <td className="px-3 py-2">
-                  <Link href={`/whales/${m.wallet}`} className="text-accent underline-offset-2 hover:underline">
-                    {traderName(m.username, m.wallet)}
+<Link href={`/whales/${m.wallet}`} className="flex items-center gap-2.5">
+                    <Avatar wallet={m.wallet} size={26} />
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium hover:underline">{traderName(m.username, m.wallet)}</span>
+                      <span className="block text-xs text-dim">{label(m.market)}</span>
+                    </span>
                   </Link>
-                  <div className="text-xs text-dim">{label(m.market)}</div>
                 </td>
                 <td className="whitespace-nowrap px-3 py-2">
                   <span className="inline-flex items-center gap-1.5 font-medium">
@@ -132,11 +135,10 @@ export function MovesFeed({ moves, pro, hidden, truncated }: { moves: Move[]; pr
                   <Side outcome={m.outcome} />
                 </td>
                 <td className="max-w-0 w-[36%] px-3 py-2">
-                  <div className="truncate" title={m.title ?? ""}>
-                    <Link href={`/markets/${m.conditionId}?outcome=${encodeURIComponent(m.outcome)}`} className="underline-offset-2 hover:underline">
-                      {m.title ?? "Unknown market"}
-                    </Link>
-                  </div>
+                  <Link href={`/markets/${m.conditionId}?outcome=${encodeURIComponent(m.outcome)}`} className="flex items-center gap-2.5" title={m.title ?? ""}>
+                    <MarketImage src={m.icon} size={26} />
+                    <span className="truncate hover:underline">{m.title ?? "Unknown market"}</span>
+                  </Link>
                 </td>
                 <td className="px-3 py-2 text-right font-mono tabular-nums">{cents(m.price)}</td>
                 <td className="px-3 py-2 text-right font-mono tabular-nums">{compact(m.size)}</td>

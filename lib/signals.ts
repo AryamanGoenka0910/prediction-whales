@@ -142,6 +142,7 @@ export interface Move {
   eventSlug: string | null;
   username: string | null;
   market: string;
+  icon?: string | null;
   minutesAgo: number; // filled in here so server and browser agree
 }
 
@@ -162,6 +163,7 @@ export interface Flow {
   outcome: string;
   title: string | null;
   eventSlug: string | null;
+  icon?: string | null;
   buyUsd: number;
   sellUsd: number;
   net: number;
@@ -196,7 +198,10 @@ export interface LeaderRow {
   pnl: number;
   vol: number;
   xUsername: string | null;
-  score: number | null; // our quality score, when the trader went through scoring
+  profileImage: string | null;
+  verifiedBadge: boolean;
+  score: number | null;    // our quality score, when the trader went through scoring
+  accuracy: number | null; // and their win rate on recent closed positions (0–1)
 }
 
 export async function loadLeaderboard(period: string, category: string, sort: string): Promise<LeaderRow[] | null> {
@@ -219,6 +224,7 @@ export interface TraderTrade {
   ts: number;
   title: string | null;
   eventSlug: string | null;
+  icon?: string | null;
 }
 
 export interface TraderProfile {

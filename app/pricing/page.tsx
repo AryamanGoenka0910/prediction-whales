@@ -23,7 +23,7 @@ const check = <svg aria-hidden viewBox="0 0 16 16" className="mr-1.5 inline size
 
 async function Cta() {
   const viewer = await getViewer();
-  const button = "inline-flex h-11 cursor-pointer items-center justify-center rounded-md bg-yes px-6 text-sm font-semibold text-bg transition-colors duration-150 hover:bg-yes/85";
+  const button = "inline-flex h-11 cursor-pointer items-center justify-center rounded-md bg-brand px-6 text-sm font-semibold text-white transition-colors duration-150 hover:bg-brand/85";
   if (viewer.pro) return <Link href="/account" className={button}>You&rsquo;re on Pro · Manage</Link>;
   if (!billingEnabled) {
     return (

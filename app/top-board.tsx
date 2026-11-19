@@ -33,7 +33,7 @@ export function TopBoard({ signals, total, pro, minutesAgo }: { signals: Signal[
   );
 
   return (
-    <div className="rounded-xl border border-line bg-panel shadow-2xl shadow-black/40">
+    <div className="rounded-lg border border-line bg-panel">
       <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
         <div className="flex items-center gap-2 text-sm font-semibold">
           <span aria-hidden className="size-2 rounded-full bg-yes" />
@@ -69,7 +69,7 @@ export function TopBoard({ signals, total, pro, minutesAgo }: { signals: Signal[
               <div className="w-16 shrink-0 text-right font-mono tabular-nums">
                 <div className="text-sm font-semibold">{r.score.toFixed(2)}</div>
                 <div aria-hidden className="mt-1 h-1 rounded-full bg-raised">
-                  <div className="h-1 rounded-full bg-yes" style={{ width: `${maxScore ? (r.score / maxScore) * 100 : 0}%` }} />
+                  <div className="h-1 rounded-full bg-accent" style={{ width: `${maxScore ? (r.score / maxScore) * 100 : 0}%` }} />
                 </div>
               </div>
             </li>
