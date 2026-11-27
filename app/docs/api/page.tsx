@@ -178,7 +178,7 @@ function Section({ id, title, children }: { id: string; title: React.ReactNode; 
 
 const Get = ({ path }: { path: string }) => (
   <span className="flex flex-wrap items-center gap-2">
-    <span className="rounded bg-yes/15 px-2 py-0.5 font-mono text-xs font-semibold text-yes">GET</span>
+    <span className="rounded bg-yes/15 px-2 py-0.5 text-xs font-semibold text-yes">GET</span>
     <span className="break-all font-mono text-lg">{path}</span>
   </span>
 );

@@ -61,13 +61,14 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
             </form>
           ) : !viewer.pro && (
             <Link href="/pricing" className={`${pill} border-line hover:bg-raised`} title="Pro: Telegram alerts on this trader's trades">
-              Follow · Pro
+              Follow (Pro)
             </Link>
           )}
           {t.score && (
-            <span className="rounded-md border border-line bg-panel px-2.5 py-1 text-sm" title="Our 0–1 quality score, from the category where this trader scored best">
+            <span className="rounded-md border border-line bg-panel px-2.5 py-1 text-sm" title="Our 0 to 1 quality score, from the category where this trader scored best">
               Quality <span className={`font-mono font-semibold ${t.score.score >= 0.5 ? "text-yes" : ""}`}>{t.score.score.toFixed(2)}</span>
-              <span className="text-dim"> · {label(t.score.market)} · {(t.score.accuracy * 100).toFixed(0)}% win</span>
+              <span className="ml-2 text-dim">{label(t.score.market)}</span>
+              <span className="ml-2 text-dim"><span className="font-mono">{(t.score.accuracy * 100).toFixed(0)}%</span> win</span>
             </span>
           )}
           <a
@@ -82,12 +83,12 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-        <Stat name="All-time P&L" value={t.allTimePnl == null ? "—" : usd(t.allTimePnl)} tone={tone(t.allTimePnl)} />
-        <Stat name="30-day change" value={change == null ? "—" : `${change >= 0 ? "+" : "-"}${usd(Math.abs(change))}`} tone={tone(change)} />
-        <Stat name="Volume" value={t.volume == null ? "—" : usd(t.volume)} sub="All time" />
-        <Stat name="Markets traded" value={t.markets == null ? "—" : compact(t.markets)} />
-        <Stat name="Biggest win" value={t.biggestWin == null ? "—" : usd(t.biggestWin)} />
-        <Stat name="Joined" value={t.joinedAt ? joined.format(t.joinedAt * 1000) : "—"} />
+        <Stat name="All-time P&L" value={t.allTimePnl == null ? "n/a" : usd(t.allTimePnl)} tone={tone(t.allTimePnl)} />
+        <Stat name="30-day change" value={change == null ? "n/a" : `${change >= 0 ? "+" : "-"}${usd(Math.abs(change))}`} tone={tone(change)} />
+        <Stat name="Volume" value={t.volume == null ? "n/a" : usd(t.volume)} sub="All time" />
+        <Stat name="Markets traded" value={t.markets == null ? "n/a" : compact(t.markets)} />
+        <Stat name="Biggest win" value={t.biggestWin == null ? "n/a" : usd(t.biggestWin)} />
+        <Stat name="Joined" value={t.joinedAt ? joined.format(t.joinedAt * 1000) : "n/a"} />
       </div>
 
       <section className="rounded-lg border border-line bg-panel p-4">
@@ -164,7 +165,7 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
       <section className="overflow-x-auto rounded-lg border border-line bg-panel">
         <table className="w-full min-w-[760px] border-collapse text-sm">
           <caption className="border-b border-line px-3 py-2 text-left font-semibold">
-            Recent trades{!viewer.pro && <span className="font-normal text-dim"> · {FREE_DELAY_HOURS}h delay on Free</span>}
+            Recent trades{!viewer.pro && <span className="ml-3 font-normal text-dim">{FREE_DELAY_HOURS}h delay on Free</span>}
           </caption>
           <thead>
             <tr className="border-b border-line text-xs text-dim">
@@ -181,7 +182,7 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
             )}
             {trades.map((x, i) => (
               <tr key={`${x.tx}:${i}`} className="border-b border-line/60 last:border-0 hover:bg-raised/60">
-                <td className="whitespace-nowrap px-3 py-2 font-mono tabular-nums text-dim">{ago((t.now - x.ts) / 60)} ago</td>
+                <td className="whitespace-nowrap px-3 py-2 tabular-nums text-dim"><span className="font-mono">{ago((t.now - x.ts) / 60)}</span> ago</td>
                 <td className="whitespace-nowrap px-3 py-2">
                   <span className="inline-flex items-center gap-1.5 font-medium">
                     <span aria-hidden className={`size-2.5 rounded-sm ${x.side === "BUY" ? "bg-buy" : "bg-sell"}`} />

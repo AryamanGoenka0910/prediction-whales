@@ -58,9 +58,9 @@ function Chip({ text, tone }: { text: string; tone: "up" | "down" | "flat" }) {
 // Green share = money won, red share = money lost, like a statement's credits vs debits
 function WinsVsLosses({ gains, lost }: { gains: number; lost: number }) {
   const total = gains + lost;
-  if (!total) return <span className="text-dim">—</span>;
+  if (!total) return <span className="text-dim">n/a</span>;
   return (
-    <div className="min-w-44" title={`Won ${short(gains)} · lost ${short(lost)} on recent closed positions`}>
+    <div className="min-w-44" title={`Won ${short(gains)}, lost ${short(lost)} on recent closed positions`}>
       <div aria-hidden className="flex h-2 gap-0.5 overflow-hidden rounded-full">
         {gains > 0 && <div className="bg-yes" style={{ width: `${(gains / total) * 100}%` }} />}
         {lost > 0 && <div className="bg-no" style={{ width: `${(lost / total) * 100}%` }} />}
@@ -153,7 +153,7 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
             {shown.length === 0 && (
               <tr><td colSpan={COLUMNS.length + 2} className="px-3 py-12 text-center text-dim">No traders match.</td></tr>
             )}
-            {shown.map((r) => {
+            {shown.map((r, idx) => {
               const edge = edgeOf(r);
               const win = r.stats?.winRate ?? null;
               return (
@@ -161,7 +161,7 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
                   <td className="px-3 py-3.5 text-right font-mono tabular-nums text-dim">{r.rank}</td>
                   <td className="px-3 py-3.5">
                     <Link href={`/whales/${r.proxyWallet}`} className="flex items-center gap-3">
-                      <Avatar wallet={r.proxyWallet} image={r.profileImage} size={34} />
+                      <Avatar wallet={r.proxyWallet} image={r.profileImage} size={34} priority={idx === 0} />
                       <span className="min-w-0">
                         <span className="block truncate font-semibold hover:underline">{traderName(r.userName, r.proxyWallet)}</span>
                         {r.xUsername && <span className="block text-xs text-dim">@{r.xUsername}</span>}
@@ -170,16 +170,16 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
                   </td>
                   <td className="px-3 py-3.5 text-right font-mono tabular-nums">{short(r.vol)}</td>
                   <td className="px-3 py-3.5 text-right" title={r.stats ? `${r.stats.wins} won, ${r.stats.losses} lost of ${r.stats.closed} closed` : undefined}>
-                    {win == null ? <span className="text-dim">—</span> : <Chip text={`${(win * 100).toFixed(1)}%`} tone={win >= 0.5 ? "up" : "down"} />}
+                    {win == null ? <span className="text-dim">n/a</span> : <Chip text={`${(win * 100).toFixed(1)}%`} tone={win >= 0.5 ? "up" : "down"} />}
                   </td>
                   <td className="hidden px-3 py-3.5 lg:table-cell">
-                    {r.stats ? <WinsVsLosses gains={r.stats.gains} lost={r.stats.lost} /> : <span className="text-dim">—</span>}
+                    {r.stats ? <WinsVsLosses gains={r.stats.gains} lost={r.stats.lost} /> : <span className="text-dim">n/a</span>}
                   </td>
                   <td className="hidden px-3 py-3.5 text-right font-mono tabular-nums xl:table-cell">
-                    {edge == null ? <span className="text-dim">—</span> : perDollar(edge)}
+                    {edge == null ? <span className="text-dim">n/a</span> : perDollar(edge)}
                   </td>
                   <td className="hidden px-3 py-3.5 text-right font-mono tabular-nums sm:table-cell">
-                    {r.signals > 0 ? r.signals : <span className="text-dim">—</span>}
+                    {r.signals > 0 ? r.signals : <span className="text-dim">0</span>}
                   </td>
                   <td className="px-3 py-3.5 text-right">
                     <Chip text={dollars(r.pnl)} tone={r.pnl > 0 ? "up" : r.pnl < 0 ? "down" : "flat"} />
@@ -191,7 +191,7 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
         </table>
       </div>
       <p className="text-xs text-dim">
-        {shown.length} of {rows.length} traders · {label(category)} · ranked by {sort === "pnl" ? "profit" : "volume"}. Win % and wins vs losses
+        {shown.length} of {rows.length} traders in {label(category)}, ranked by {sort === "pnl" ? "profit" : "volume"}. Win % and wins vs losses
         come from each trader&rsquo;s last 50 closed positions.
       </p>
     </div>

@@ -37,11 +37,11 @@ export function ApiKeys({ keys, baseUrl }: { keys: KeyRow[]; baseUrl: string }) 
         <ul className="divide-y divide-line/70 text-sm">
           {keys.map((k) => (
             <li key={k.prefix} className="flex flex-wrap items-center justify-between gap-3 py-2">
-              <span>
+              <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                 <code className="font-mono">{k.prefix}…</code>
-                <span className="ml-3 text-xs text-dim">
-                  created {day(k.createdAt)} · last used {day(k.lastUsedAt)} · {k.requests.toLocaleString("en-US")} requests
-                </span>
+                <span className="text-xs text-dim">created {day(k.createdAt)}</span>
+                <span className="text-xs text-dim">last used {day(k.lastUsedAt)}</span>
+                <span className="text-xs text-dim">{k.requests.toLocaleString("en-US")} requests</span>
               </span>
               <form action={revokeKey}>
                 <input type="hidden" name="prefix" value={k.prefix} />

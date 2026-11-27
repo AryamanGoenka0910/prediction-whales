@@ -1,11 +1,15 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { loadSignals } from "@/lib/signals";
 import { gateSignals, getViewer } from "@/lib/plan";
 import { usd } from "@/lib/format";
 import { TopBoard } from "./top-board";
-import { Waitlist } from "./waitlist";
 import { Skeleton, Unavailable, container } from "./ui";
+import market from "@/public/screens/market.jpg";
+import signalsShot from "@/public/screens/signals.jpg";
+import whaleShot from "@/public/screens/whale.jpg";
+import methodologyShot from "@/public/screens/methodology.jpg";
 
 async function Board() {
   const [data, viewer] = await Promise.all([loadSignals(), getViewer()]);
@@ -13,24 +17,25 @@ async function Board() {
   return <TopBoard signals={gateSignals(data.signals, viewer.pro).visible} total={data.signals.length} pro={viewer.pro} minutesAgo={data.minutesAgo} />;
 }
 
-const STAT_NAMES = ["Live signals", "Whales in play", "Whale capital behind them", "Market categories covered"];
+const STAT_NAMES = ["Live signals", "Whales in play", "Whale capital", "Market categories covered"];
 
 async function LiveStats() {
   const data = await loadSignals();
-  if (!data) return <StatBand values={["—", "—", "—", "7"]} />;
+  if (!data) return <StatBand values={["n/a", "n/a", "n/a", "7"]} />;
   const { signals } = data;
   const wallets = new Set(signals.flatMap((s) => s.traders.map((t) => t.wallet)));
   const capital = signals.reduce((a, s) => a + s.traders.reduce((b, t) => b + t.size, 0) * s.curPrice, 0);
   return <StatBand values={[String(signals.length), String(wallets.size), usd(capital), "7"]} />;
 }
 
+// Figures: the live counts set in type, parted by vertical hairlines
 function StatBand({ values }: { values: string[] }) {
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-y-10 lg:grid-cols-4">
       {STAT_NAMES.map((name, i) => (
-        <div key={name} className="flex flex-col-reverse bg-panel px-5 py-4">
+        <div key={name} className="flex flex-col-reverse gap-2 border-line px-6 first:pl-0 max-lg:odd:pl-0 lg:border-l lg:first:border-l-0">
           <dt className="text-sm text-dim">{name}</dt>
-          <dd className="font-mono text-2xl font-semibold tabular-nums">{values[i]}</dd>
+          <dd className="font-mono text-display-s font-semibold tabular-nums">{values[i]}</dd>
         </div>
       ))}
     </dl>
@@ -43,138 +48,139 @@ const PRODUCTS = [
     title: "Signals",
     body: "Every market where three or more top traders hold the same side, ranked by conviction, with price, whale entry and capital in one row.",
     cta: "Open the feed",
-    icon: "M3 17l5-5 4 4 8-9M15 7h5v5",
+    shot: signalsShot,
+    alt: "The signals table: markets ranked by conviction with price, whale entry and capital",
   },
   {
     href: "/whales",
     title: "Whales",
     body: "The traders behind the signals: monthly PnL, win rate, quality score, and where each one has the most money right now.",
     cta: "See who is in play",
-    icon: "M15 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-4A3.5 3.5 0 0 0 4 17.5V19M9.5 10.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM20 19v-1.5a3.5 3.5 0 0 0-2.5-3.350M15 4.650a3 3 0 0 1 0 5.700",
+    shot: whaleShot,
+    alt: "A trader profile with all-time P&L, a 30-day P&L chart and the live signals they are in",
   },
   {
     href: "/methodology",
     title: "Methodology",
     body: "Exactly how traders are scored and how a signal is built. No black box: every number on the site is explained.",
     cta: "Read how it works",
-    icon: "M9 4h6M10 4v5.5L5 18a1.5 1.5 0 0 0 1.300 2.250h11.400A1.5 1.5 0 0 0 19 18l-5-8.5V4M7.5 14.5h9",
+    shot: methodologyShot,
+    alt: "The methodology page: four steps from leaderboard to conviction, and the quality score's three parts",
   },
 ];
 
 const STEPS = [
-  { n: "01", title: "Rank", body: "Take the 100 most profitable Polymarket traders of the month in each category." },
-  { n: "02", title: "Score", body: "Grade each on recent win rate, win size against loss size, and category focus." },
-  { n: "03", title: "Agree", body: "Flag every market where three or more of the qualifiers hold the same side." },
+  { title: "Rank", body: "Take the 100 most profitable Polymarket traders of the month in each category." },
+  { title: "Score", body: "Grade each on recent win rate, win size against loss size, and category focus." },
+  { title: "Agree", body: "Flag every market where three or more of the qualifiers hold the same side." },
 ];
 
 const primaryCta =
-  "inline-flex h-11 items-center rounded-md bg-brand px-5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-brand/85";
+  "inline-flex h-12 items-center whitespace-nowrap rounded-md bg-brand px-6 text-sm font-semibold text-white transition-colors duration-150 hover:bg-brand/85 active:bg-brand/75";
+const secondaryCta =
+  "inline-flex h-12 items-center whitespace-nowrap rounded-md border border-dim/55 px-6 text-sm font-semibold transition-colors duration-150 hover:bg-raised active:bg-panel";
+
+// A product capture, unframed: the theme's radius and a hairline inset outline
+const shotClass = "w-full rounded-lg object-cover object-top outline outline-1 -outline-offset-1 outline-line";
 
 export default function Home() {
   return (
     <>
-      {/* Hero, with the live board as its visual */}
+      {/* Hero, Stage: the head on five columns, the live board on seven */}
       <section className="border-b border-line">
-        <div className={`${container} grid grid-cols-1 items-center gap-10 py-12 md:py-20 lg:grid-cols-[1fr_minmax(0,520px)]`}>
+        <div className={`${container} grid grid-cols-1 items-center gap-12 py-14 lg:min-h-[calc(100svh-3.5rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:py-16`}>
           <div>
-            <p className="inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3 py-1 text-xs font-medium text-dim">
-              <span aria-hidden className="size-1.5 rounded-full bg-yes" />
-              Live Polymarket data
-            </p>
-            <h1 className="mt-5 max-w-xl text-4xl font-semibold leading-[1.1] tracking-tight md:text-5xl">
-              See where the best prediction traders <span className="text-accent">agree</span>.
-            </h1>
-            <p className="mt-4 max-w-lg text-base leading-relaxed text-dim md:text-lg">
-              Prediction Whales tracks Polymarket&rsquo;s most profitable traders and flags every market where
-              several of them hold the same side. Signals you can check, down to each trader&rsquo;s entry.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3">
+            <h1 className="max-w-[12ch] text-display font-semibold">See where the best prediction traders agree.</h1>
+            <p className="mt-6 max-w-[36ch] text-lead text-dim">Every Polymarket market where several top traders hold the same side.</p>
+            <div className="mt-10 flex flex-wrap gap-3">
               <Link href="/signals" className={primaryCta}>
                 View live signals
               </Link>
-              <Link
-                href="/methodology"
-                className="inline-flex h-11 items-center rounded-md border border-line bg-panel px-5 text-sm font-semibold transition-colors duration-150 hover:bg-raised"
-              >
+              <Link href="/methodology" className={secondaryCta}>
                 How scoring works
               </Link>
             </div>
           </div>
-          <Suspense fallback={<Skeleton className="h-[460px] rounded-lg" />}>
+          <Suspense fallback={<Skeleton className="h-[520px] rounded-lg" />}>
             <Board />
           </Suspense>
         </div>
       </section>
 
-      <div className={`${container} space-y-16 py-12 md:space-y-24 md:py-16`}>
-        <section aria-label="Live numbers" className="reveal">
-          <Suspense fallback={<StatBand values={["—", "—", "—", "7"]} />}>
+      {/* Figures */}
+      <section aria-label="Live numbers" className="py-24 lg:py-30">
+        <div className={container}>
+          <Suspense fallback={<StatBand values={["n/a", "n/a", "n/a", "7"]} />}>
             <LiveStats />
           </Suspense>
-        </section>
+        </div>
+      </section>
 
-        <section aria-labelledby="products" className="reveal">
-          <h2 id="products" className="text-2xl font-semibold tracking-tight">
-            One dataset, three ways in
-          </h2>
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            {PRODUCTS.map((p) => (
-              <Link
-                key={p.href}
-                href={p.href}
-                className="group flex flex-col rounded-lg border border-line bg-panel p-5 transition duration-200 hover:-translate-y-1 hover:border-accent/50 hover:bg-raised"
-              >
-                <svg aria-hidden viewBox="0 0 24 24" className="size-9 rounded-lg bg-accent/15 p-2 text-accent">
-                  <path d={p.icon} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                <h3 className="mt-4 text-lg font-semibold">{p.title}</h3>
-                <p className="mt-1.5 flex-1 text-sm leading-relaxed text-dim">{p.body}</p>
-                <span className="mt-4 text-sm font-semibold text-accent">
-                  {p.cta}{" "}
-                  <span aria-hidden className="inline-block transition-transform duration-200 group-hover:translate-x-1">
-                    →
-                  </span>
-                </span>
-              </Link>
-            ))}
+      {/* Showcase: one captured market page across the width */}
+      <section aria-labelledby="traders" className="border-t border-line bg-panel/50 py-24 lg:py-36">
+        <div className={container}>
+          <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
+            <h2 id="traders" className="text-section font-semibold lg:col-span-6">
+              The traders behind every signal
+            </h2>
+            <p className="max-w-[44ch] text-lead text-dim lg:col-span-5 lg:col-start-8">
+              Who they are, what they paid and how much they hold.
+            </p>
           </div>
-        </section>
+          <figure className="mt-16">
+            <Image src={market} alt="A live market page: the Yes price over 30 days with whale trades marked, then each whale in the signal with size and entry" sizes="(min-width: 1400px) 1352px, 100vw" className={shotClass} />
+            <figcaption className="mt-5 flex flex-wrap items-center justify-between gap-4 text-sm text-dim">
+              <span>A market page, captured from the live site: every whale on one side, with size and entry price.</span>
+              <Link href="/signals" className={primaryCta}>
+                View live signals
+              </Link>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
 
-        <section aria-labelledby="how" className="reveal">
-          <h2 id="how" className="text-2xl font-semibold tracking-tight">
+      {/* Rows: the method, head beside an ordered list */}
+      <section aria-labelledby="how" className="py-24 lg:py-44">
+        <div className={`${container} grid gap-12 lg:grid-cols-12`}>
+          <h2 id="how" className="text-section font-semibold lg:col-span-4">
             How a signal is made
           </h2>
-          <ol className="mt-6 grid gap-4 md:grid-cols-3">
+          <ol className="border-t border-line lg:col-span-8">
             {STEPS.map((s) => (
-              <li key={s.n} className="border-t-2 border-accent/60 pt-4">
-                <span className="font-mono text-sm text-accent">{s.n}</span>
-                <h3 className="mt-1 text-lg font-semibold">{s.title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-dim">{s.body}</p>
+              <li key={s.title} className="grid gap-2 border-b border-line py-8 sm:grid-cols-[minmax(0,2fr)_minmax(0,5fr)] sm:gap-8">
+                <h3 className="text-title font-semibold">{s.title}</h3>
+                <p className="max-w-[52ch] text-dim">{s.body}</p>
               </li>
             ))}
           </ol>
-        </section>
+        </div>
+      </section>
 
-        <section className="reveal rounded-lg border border-line bg-panel px-6 py-10 text-center md:py-14">
-          <p className="mx-auto max-w-2xl text-xl font-medium leading-snug tracking-tight md:text-2xl">
-            Every signal shows the traders behind it: who they are, what they paid and how much they hold.
-          </p>
-          <Link href="/signals" className={`${primaryCta} mt-6`}>
-            View live signals
-          </Link>
-        </section>
-
-        <section aria-labelledby="pro" className="reveal text-center">
-          <h2 id="pro" className="text-2xl font-semibold tracking-tight">
-            Alerts are coming with Pro
+      {/* Grid: three ways in, each led by its own screen */}
+      <section aria-labelledby="products" className="border-t border-line py-24 lg:py-36">
+        <div className={container}>
+          <h2 id="products" className="text-section font-semibold">
+            One dataset, three ways in
           </h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-dim">
-            Get a message the moment a new signal forms or a whale exits. Leave your email and we will tell you when
-            it launches. No other email.
-          </p>
-          <Waitlist />
-        </section>
-      </div>
+          <ul className="mt-16 grid gap-x-8 gap-y-14 md:grid-cols-3">
+            {PRODUCTS.map((p) => (
+              <li key={p.href} className="flex flex-col">
+                <Link href={p.href} className="group flex flex-1 flex-col rounded-lg">
+                  <Image src={p.shot} alt={p.alt} sizes="(min-width: 768px) 33vw, 100vw" className={`${shotClass} aspect-[16/10] transition-opacity duration-150 group-hover:opacity-85`} />
+                  <h3 className="mt-6 text-title font-semibold">{p.title}</h3>
+                  <p className="mt-2 flex-1 text-dim">{p.body}</p>
+                  <span className="mt-5 text-sm font-semibold text-accent underline-offset-4 group-hover:underline">{p.cta}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-16">
+            <Link href="/signals" className={primaryCta}>
+              View live signals
+            </Link>
+          </div>
+        </div>
+      </section>
     </>
   );
 }

@@ -73,7 +73,7 @@ function FlowList({ flows, tone, empty }: { flows: Flow[]; tone: "bg-buy" | "bg-
               <div className={`h-1.5 rounded-full ${tone}`} style={{ width: `${Math.max(2, (Math.abs(f.net) / max) * 100)}%` }} />
             </div>
             <span className="w-28 shrink-0 text-right text-xs text-dim">
-              {f.traders} trader{f.traders === 1 ? "" : "s"} · {f.trades} trade{f.trades === 1 ? "" : "s"}
+              {f.traders} trader{f.traders === 1 ? "" : "s"}, {f.trades} trade{f.trades === 1 ? "" : "s"}
             </span>
           </div>
         </li>

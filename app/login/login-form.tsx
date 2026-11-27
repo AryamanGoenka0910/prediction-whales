@@ -22,7 +22,7 @@ export function LoginForm({ next }: { next: string }) {
           autoComplete="email"
           placeholder="you@example.com"
           aria-describedby={state ? "login-error" : undefined}
-          className="mt-1 h-11 w-full rounded-md border border-line bg-bg px-3 text-sm placeholder:text-dim"
+          className="mt-1 h-11 w-full rounded-md border border-dim/55 bg-bg px-3 text-sm placeholder:text-dim"
         />
       </label>
       {state && <p id="login-error" role="alert" className="text-sm text-no">{state.message}</p>}

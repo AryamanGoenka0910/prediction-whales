@@ -6,7 +6,7 @@ import { PageHeader, Side, Skeleton, Stat, Unavailable, container } from "../ui"
 
 export const metadata: Metadata = { title: "Track record", description: "How past Prediction Whales signals actually performed, resolved and unresolved." };
 
-const ret = (x: number | null) => (x == null ? "—" : pct(x));
+const ret = (x: number | null) => (x == null ? "n/a" : pct(x));
 const tone = (x: number | null) => (x == null ? "" : Math.round(x * 100) > 0 ? "text-yes" : Math.round(x * 100) < 0 ? "text-no" : "text-dim");
 
 function Breakdown({ title, first, rows, format }: { title: string; first: string; rows: Performance[]; format: (name: string) => string }) {
@@ -29,7 +29,7 @@ function Breakdown({ title, first, rows, format }: { title: string; first: strin
               <th scope="row" className="px-3 py-2 text-left font-sans font-medium">{format(r.name)}</th>
               <td className="px-3 py-2 text-right">{r.signals}</td>
               <td className="px-3 py-2 text-right">{r.resolved}</td>
-              <td className="px-3 py-2 text-right">{r.hitRate == null ? "—" : `${(r.hitRate * 100).toFixed(0)}%`}</td>
+              <td className="px-3 py-2 text-right">{r.hitRate == null ? "n/a" : `${(r.hitRate * 100).toFixed(0)}%`}</td>
               <td className={`px-3 py-2 text-right ${tone(r.avgReturn)}`}>{ret(r.avgReturn)}</td>
             </tr>
           ))}
@@ -68,7 +68,7 @@ async function Record() {
         <Stat name="Resolved" value={String(overall.resolved)} sub={`${overall.signals - overall.resolved} still open`} />
         <Stat
           name="Hit rate"
-          value={overall.hitRate == null ? "—" : `${(overall.hitRate * 100).toFixed(0)}%`}
+          value={overall.hitRate == null ? "n/a" : `${(overall.hitRate * 100).toFixed(0)}%`}
           sub={overall.resolved ? `${overall.wins} of ${overall.resolved} resolved signals won` : "Needs a resolved signal"}
         />
         <Stat name="Avg return" value={ret(overall.avgReturn)} sub="From first-flagged price, equal weight" tone={tone(overall.avgReturn)} />

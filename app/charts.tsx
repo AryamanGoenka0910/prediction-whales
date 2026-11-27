@@ -20,7 +20,7 @@ export function SplitBar({ buy, sell, className = "h-2" }: { buy: number; sell: 
     <div
       role="img"
       aria-label={`${usd(buy)} bought, ${usd(sell)} sold`}
-      title={`${usd(buy)} bought · ${usd(sell)} sold`}
+      title={`${usd(buy)} bought, ${usd(sell)} sold`}
       className={`flex gap-0.5 overflow-hidden rounded-full ${className}`}
     >
       {buy > 0 && <div className="bg-buy" style={{ width: `${(buy / total) * 100}%` }} />}
@@ -62,7 +62,7 @@ export function FlowColumns({ buckets }: { buckets: { label: string; tick: strin
   return (
     <div>
       <div className="mb-1 flex justify-between text-xs text-dim">
-        <span className="font-mono tabular-nums">{usd(max)} bought</span>
+        <span><span className="font-mono tabular-nums">{usd(max)}</span> bought</span>
       </div>
       <div className="flex h-44 items-stretch gap-px border-y border-line/60">
         {buckets.map((b) => (
@@ -81,7 +81,7 @@ export function FlowColumns({ buckets }: { buckets: { label: string; tick: strin
         ))}
       </div>
       <div className="mt-1 flex justify-between text-xs text-dim">
-        <span className="font-mono tabular-nums">{usd(max)} sold</span>
+        <span><span className="font-mono tabular-nums">{usd(max)}</span> sold</span>
       </div>
       <div aria-hidden className="mt-1 flex gap-px text-xs text-dim">
         {buckets.map((b) => (

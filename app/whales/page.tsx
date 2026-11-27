@@ -73,14 +73,14 @@ async function Whales() {
                     <Avatar wallet={w.wallet} size={30} />
                     <span>
                       <span className="block font-semibold hover:underline">{name}</span>
-                      <span className="block text-xs text-dim">{[...w.markets].map(label).join(" · ")}</span>
+                      <span className="block text-xs text-dim">{[...w.markets].map(label).join(", ")}</span>
                     </span>
                   </Link>
                 </td>
                 <td className="px-3 py-2 text-right font-mono tabular-nums text-dim">#{w.rank}</td>
                 <td className={`px-3 py-2 text-right font-mono tabular-nums ${w.pnl >= 0 ? "text-yes" : "text-no"}`}>{usd(w.pnl)}</td>
                 <td className="px-3 py-2 text-right font-mono tabular-nums">{w.accuracy.toFixed(0)}%</td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">{w.quality != null ? w.quality.toFixed(2) : "—"}</td>
+                <td className="px-3 py-2 text-right font-mono tabular-nums">{w.quality != null ? w.quality.toFixed(2) : "n/a"}</td>
                 <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums">{w.signals}</td>
                 <td className="px-3 py-2 text-right font-mono tabular-nums">{usd(w.capital)}</td>
                 <td className="max-w-0 w-[32%] px-3 py-2">
@@ -98,7 +98,8 @@ async function Whales() {
                   </div>
                   <div className="flex items-center gap-2 text-xs text-dim">
                     <Side outcome={w.top.outcome} />
-                    <span className="font-mono tabular-nums">{usd(w.top.value)} · entry {cents(w.top.entry)}</span>
+                    <span className="font-mono tabular-nums">{usd(w.top.value)}</span>
+                    <span>entry <span className="font-mono tabular-nums">{cents(w.top.entry)}</span></span>
                   </div>
                     </div>
                   </div>

@@ -31,7 +31,7 @@ function Bar({ value, max, className }: { value: number; max: number; className:
 }
 
 const Chevron = ({ open }: { open: boolean }) => (
-  <svg aria-hidden viewBox="0 0 16 16" className={`size-4 shrink-0 text-dim transition-transform duration-150 ${open ? "rotate-90" : ""}`}>
+  <svg aria-hidden viewBox="0 0 16 16" className={`size-4 shrink-0 text-dim motion-safe:transition-transform duration-150 ${open ? "rotate-90" : ""}`}>
     <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
@@ -73,7 +73,7 @@ function Traders({ row }: { row: Row }) {
               <td className="px-3 py-1.5 text-right text-dim">#{t.rank}</td>
               <td className={`px-3 py-1.5 text-right ${t.pnl >= 0 ? "text-yes" : "text-no"}`}>{usd(t.pnl)}</td>
               <td className="px-3 py-1.5 text-right">{t.accuracy.toFixed(0)}%</td>
-              <td className="px-3 py-1.5 text-right">{t.compositeScore != null ? t.compositeScore.toFixed(2) : "—"}</td>
+              <td className="px-3 py-1.5 text-right">{t.compositeScore != null ? t.compositeScore.toFixed(2) : "n/a"}</td>
               <td className="px-3 py-1.5 text-right">{cents(t.avgPrice)}</td>
               <td className="px-3 py-1.5 text-right">{compact(t.size)}</td>
               <td className="py-1.5 pl-3 text-right">{usd(t.size * row.curPrice)}</td>
@@ -154,8 +154,8 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat name="Signals" value={String(rows.length)} sub={minutesAgo == null ? "No refresh yet" : `Updated ${minutesAgo} min ago`} />
         <Stat name="Whales in play" value={String(wallets.size)} sub="Unique top-ranked traders" />
-        <Stat name="Whale capital" value={usd(totalValue)} sub={biggest ? `Largest: ${biggest.title}` : "—"} />
-        <Stat name="Top conviction" value={top ? top.score.toFixed(2) : "—"} sub={top ? `${top.outcome} · ${top.title}` : "—"} />
+        <Stat name="Whale capital" value={usd(totalValue)} sub={biggest ? `Largest: ${biggest.title}` : "n/a"} />
+        <Stat name="Top conviction" value={top ? top.score.toFixed(2) : "n/a"} sub={top ? `${top.outcome}, ${top.title}` : "n/a"} />
       </div>
 
       {/* Filters */}
@@ -175,7 +175,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
             onChange={setSide}
             options={[{ value: "all", label: "Any side" }, { value: "Yes", label: "Yes" }, { value: "No", label: "No" }]}
           />
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center gap-3">
             <CsvButton pro={pro} onClick={exportCsv} />
             <SearchBox value={query} onChange={setQuery} placeholder="Search markets" className="w-56" />
           </div>
@@ -209,7 +209,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
                       setSortKey(c.key);
                       setDir(desc ? "desc" : "asc");
                     }}
-                    className={`cursor-pointer transition-colors duration-150 hover:text-fg ${sort.key === c.key ? "text-fg" : ""}`}
+                    className={`cursor-pointer whitespace-nowrap transition-colors duration-150 hover:text-fg ${sort.key === c.key ? "text-fg" : ""}`}
                   >
                     {c.label}
                     <span aria-hidden className="ml-1 inline-block w-2">{sort.key === c.key ? (sort.desc ? "↓" : "↑") : ""}</span>
@@ -229,7 +229,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
                 </td>
               </tr>
             )}
-            {rows.map((r) => {
+            {rows.map((r, idx) => {
               const isOpen = open === r.key;
               return (
                 <Fragment key={r.key}>
@@ -247,7 +247,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
                         </button>
                         {r.icon ? (
                           // eslint-disable-next-line @next/next/no-img-element -- icon hosts vary; 28px thumbnails need no optimizer
-                          <img src={r.icon} alt="" width={28} height={28} loading="lazy" className="size-7 shrink-0 rounded bg-raised object-cover" />
+                          <img src={r.icon} alt="" width={28} height={28} loading={idx === 0 ? undefined : "lazy"} fetchPriority={idx === 0 ? "high" : undefined} className="size-7 shrink-0 rounded bg-raised object-cover" />
                         ) : (
                           <span aria-hidden className="size-7 shrink-0 rounded bg-raised" />
                         )}
@@ -259,12 +259,12 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
                           >
                             {r.title}
                           </Link>
-                          <span className="flex items-center gap-2 text-xs text-dim">
+                          <span className="flex items-center gap-x-2 text-xs text-dim">
                             <Side outcome={r.outcome} />
                             {label(r.market)}
                             {r.flaggedHoursAgo != null && r.firstPrice != null && (
                               <span className="truncate">
-                                · flagged {r.flaggedHoursAgo < 1 ? "just now" : r.flaggedHoursAgo < 48 ? `${r.flaggedHoursAgo}h ago` : `${Math.floor(r.flaggedHoursAgo / 24)}d ago`} at {cents(r.firstPrice)}
+                                flagged {r.flaggedHoursAgo < 1 ? "just now" : r.flaggedHoursAgo < 48 ? `${r.flaggedHoursAgo}h ago` : `${Math.floor(r.flaggedHoursAgo / 24)}d ago`} at {cents(r.firstPrice)}
                               </span>
                             )}
                           </span>
@@ -272,12 +272,12 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
                         </span>
                       </div>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2 text-right font-mono tabular-nums">
+                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">
                       <div className="flex items-center justify-end gap-2.5">
                         <Sparkline values={r.priceHistory ?? []} />
                         <div>
-                          <div className="font-semibold">{cents(r.curPrice)}</div>
-                          <div className="text-xs text-dim">pays {(1 / r.curPrice).toFixed(r.curPrice < 0.5 ? 1 : 2)}x</div>
+                          <div className="font-mono font-semibold">{cents(r.curPrice)}</div>
+                          <div className="text-xs text-dim">pays <span className="font-mono">{(1 / r.curPrice).toFixed(r.curPrice < 0.5 ? 1 : 2)}</span>x</div>
                           {r.kalshi && (
                             <a
                               href={r.kalshi.url}
@@ -288,19 +288,19 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
                                 ? "The same bet on Kalshi"
                                 : "A similar Kalshi market: the deadline or price source differs slightly"}
                             >
-                              Kalshi {r.kalshi.quality === "close" && "≈"}{cents(r.kalshi.price)}
+                              Kalshi {r.kalshi.quality === "close" && "≈"}<span className="font-mono">{cents(r.kalshi.price)}</span>
                             </a>
                           )}
                         </div>
                       </div>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2 text-right font-mono tabular-nums">
-                      <div>{cents(r.entry)}</div>
-                      <div className={`text-xs ${r.move >= 0 ? "text-yes" : "text-no"}`}>{pct(r.move)} since</div>
+                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">
+                      <div className="font-mono">{cents(r.entry)}</div>
+                      <div className={`text-xs ${r.move >= 0 ? "text-yes" : "text-no"}`}><span className="font-mono">{pct(r.move)}</span> since</div>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2 text-right font-mono tabular-nums">
-                      <div className="font-semibold">{r.whales}</div>
-                      <div className="text-xs text-dim">{r.winRate.toFixed(0)}% win</div>
+                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">
+                      <div className="font-mono font-semibold">{r.whales}</div>
+                      <div className="text-xs text-dim"><span className="font-mono">{r.winRate.toFixed(0)}%</span> win</div>
                     </td>
                     <td className="w-[11%] px-3 py-2 text-right font-mono tabular-nums">
                       <div>{usd(r.value)}</div>

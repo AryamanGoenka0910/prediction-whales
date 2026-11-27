@@ -70,9 +70,9 @@ async function Market({ params, searchParams }: Props) {
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {[
-          ["Price", price == null ? "—" : cents(price), "Payout per $1 share if it wins", ""],
-          ["30-day move", price == null || !start ? "—" : pct((price - start) / start), start ? `From ${cents(start)}` : "", price != null && start ? tone(price - start) : ""],
-          ["Whale signal", signal ? `${signal.traders.length} whales` : lockedSignal ? "Pro" : "None", signal ? `Conviction ${(signal.convictionScore ?? 0).toFixed(2)} · ${label(signal.market)}` : lockedSignal ? "A live signal on this market is Pro-only for now" : "No scored traders agree on this side", ""],
+          ["Price", price == null ? "n/a" : cents(price), "Payout per $1 share if it wins", ""],
+          ["30-day move", price == null || !start ? "n/a" : pct((price - start) / start), start ? `From ${cents(start)}` : "", price != null && start ? tone(price - start) : ""],
+          ["Whale signal", signal ? `${signal.traders.length} whales` : lockedSignal ? "Pro" : "None", signal ? `Conviction ${(signal.convictionScore ?? 0).toFixed(2)}, ${label(signal.market)}` : lockedSignal ? "A live signal on this market is Pro-only for now" : "No scored traders agree on this side", ""],
           ["Whale trades here", String(movesHere.length), `On ${selected.outcome}, last 30 days`, ""],
         ].map(([name, value, sub, t]) => <Stat key={name} name={name} value={value} sub={sub} tone={t} />)}
       </div>
@@ -134,9 +134,9 @@ async function Market({ params, searchParams }: Props) {
                     <Link href={`/whales/${h.wallet}`} className="flex items-center gap-2.5 font-medium hover:underline"><Avatar wallet={h.wallet} size={24} />{traderName(h.name, h.wallet)}</Link>
                   </td>
                   <td className="px-3 py-2 text-right font-mono tabular-nums">{compact(h.shares)}</td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums">{h.avgPrice == null ? "—" : cents(h.avgPrice)}</td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums">{h.value == null ? "—" : usd(h.value)}</td>
-                  <td className={`px-3 py-2 text-right font-mono tabular-nums ${tone(h.pnl)}`}>{h.pnl == null ? "—" : usd(h.pnl)}</td>
+                  <td className="px-3 py-2 text-right font-mono tabular-nums">{h.avgPrice == null ? "n/a" : cents(h.avgPrice)}</td>
+                  <td className="px-3 py-2 text-right font-mono tabular-nums">{h.value == null ? "n/a" : usd(h.value)}</td>
+                  <td className={`px-3 py-2 text-right font-mono tabular-nums ${tone(h.pnl)}`}>{h.pnl == null ? "n/a" : usd(h.pnl)}</td>
                 </tr>
               ))}
             </tbody>
@@ -147,7 +147,7 @@ async function Market({ params, searchParams }: Props) {
         <section className="relative overflow-x-auto rounded-lg border border-line bg-panel">
           <table className="w-full min-w-[520px] border-collapse text-sm">
             <caption className="border-b border-line px-3 py-2 text-left font-semibold">
-              Whale moves on this market{!viewer.pro && <span className="font-normal text-dim"> · {FREE_DELAY_HOURS}h delay on Free</span>}
+              Whale moves on this market{!viewer.pro && <span className="ml-3 font-normal text-dim">{FREE_DELAY_HOURS}h delay on Free</span>}
             </caption>
             <thead>
               <tr className="border-b border-line text-xs text-dim">
@@ -162,7 +162,7 @@ async function Market({ params, searchParams }: Props) {
               {moves.length === 0 && <tr><td colSpan={5} className="px-3 py-8 text-center text-dim">No trades by scored whales recorded here.</td></tr>}
               {moves.map((x, i) => (
                 <tr key={`${x.tx}:${i}`} className="border-b border-line/60 last:border-0 hover:bg-raised/60">
-                  <td className="whitespace-nowrap px-3 py-2 font-mono tabular-nums text-dim">{ago((m.now - x.ts) / 60)} ago</td>
+                  <td className="whitespace-nowrap px-3 py-2 tabular-nums text-dim"><span className="font-mono">{ago((m.now - x.ts) / 60)}</span> ago</td>
                   <td className="px-3 py-2">
                     <Link href={`/whales/${x.wallet}`} className="flex items-center gap-2.5 font-medium hover:underline"><Avatar wallet={x.wallet} size={24} />{traderName(x.username, x.wallet)}</Link>
                   </td>

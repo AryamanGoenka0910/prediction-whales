@@ -1,0 +1,31 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "site",
+  "shape": "Workbench",
+  "theme": "brand",
+  "axes": "dark/grotesk-sans/cool",
+  "hero": "Stage (/), Banner (/pricing)",
+  "nav": "kept",
+  "footer": "kept",
+  "imagery": "screenshots 4 (capture.mjs)",
+  "photos": [],
+  "entry": "none",
+  "fingerprint": "stage/figures/showcase/rows/grid",
+  "sections": [
+   "Hero",
+   "Figures",
+   "Showcase",
+   "Rows",
+   "Grid"
+  ],
+  "signature": "the live top-conviction board",
+  "waived": [
+   "39b",
+   "44c"
+  ],
+  "prompt": "Polymarket whale-signal product: see where top traders agree, go Pro",
+  "date": "2026-11-27"
+ }
+]

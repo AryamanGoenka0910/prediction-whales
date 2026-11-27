@@ -12,7 +12,7 @@ import { downloadCsv, useQueryState } from "../use-query-state";
 const SHOWN = 200;
 
 export function MovesFeed({ moves, pro, hidden, truncated }: { moves: Move[]; pro: boolean; hidden: number; truncated: boolean }) {
-  const [minUsd, setMinUsd] = useQueryState("size", "1000", ["500", "1000", "5000", "10000", "50000"]);
+  const [minUsd, setMinUsd] = useQueryState("size", "1000", ["0", "500", "1000", "5000", "10000", "50000"]);
   const [window, setWindow] = useQueryState("window", pro ? "1440" : "10080", ["60", "360", "1440", "10080"]);
   const [side, setSide] = useQueryState("side", "all", ["all", "BUY", "SELL"]);
   const [market, setMarket] = useQueryState("category", "all");
@@ -60,7 +60,7 @@ export function MovesFeed({ moves, pro, hidden, truncated }: { moves: Move[]; pr
         <Stat name="Moves" value={String(rows.length)} sub={`${new Set(rows.map((m) => m.wallet)).size} traders`} />
         <Stat name="Bought" value={usd(bought)} sub={`${rows.filter((m) => m.side === "BUY").length} buys`} />
         <Stat name="Sold" value={usd(sold)} sub={`${rows.filter((m) => m.side === "SELL").length} sells`} />
-        <Stat name="Largest move" value={biggest ? usd(biggest.usd) : "—"} sub={biggest ? `${traderName(biggest.username, biggest.wallet)} · ${biggest.title ?? ""}` : "—"} />
+        <Stat name="Largest move" value={biggest ? usd(biggest.usd) : "n/a"} sub={biggest ? `${traderName(biggest.username, biggest.wallet)}, ${biggest.title ?? ""}` : "n/a"} />
       </div>
 
       {cutOff && (
@@ -105,7 +105,7 @@ export function MovesFeed({ moves, pro, hidden, truncated }: { moves: Move[]; pr
             label="Size"
             value={minUsd}
             onChange={setMinUsd}
-            options={[["500", "$500+"], ["1000", "$1K+"], ["5000", "$5K+"], ["10000", "$10K+"], ["50000", "$50K+"]].map(([v, t]) => ({ value: v, label: t }))}
+            options={[["0", "Any size"], ["500", "$500+"], ["1000", "$1K+"], ["5000", "$5K+"], ["10000", "$10K+"], ["50000", "$50K+"]].map(([v, t]) => ({ value: v, label: t }))}
           />
           <Segmented
             label="Trader category"
@@ -139,10 +139,10 @@ export function MovesFeed({ moves, pro, hidden, truncated }: { moves: Move[]; pr
             )}
             {rows.slice(0, SHOWN).map((m, i) => (
               <tr key={`${m.tx}:${m.conditionId}:${m.side}:${i}`} className="border-b border-line/60 transition-colors duration-150 last:border-0 hover:bg-raised/60">
-                <td className="whitespace-nowrap px-3 py-2 font-mono tabular-nums text-dim">{ago(m.minutesAgo)} ago</td>
+                <td className="whitespace-nowrap px-3 py-2 tabular-nums text-dim"><span className="font-mono">{ago(m.minutesAgo)}</span> ago</td>
                 <td className="px-3 py-2">
 <Link href={`/whales/${m.wallet}`} className="flex items-center gap-2.5">
-                    <Avatar wallet={m.wallet} size={26} />
+                    <Avatar wallet={m.wallet} size={26} priority={i === 0} />
                     <span className="min-w-0">
                       <span className="block truncate font-medium hover:underline">{traderName(m.username, m.wallet)}</span>
                       <span className="block text-xs text-dim">{label(m.market)}</span>

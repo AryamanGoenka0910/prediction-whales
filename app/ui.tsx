@@ -50,7 +50,7 @@ export function Skeleton({ className = "h-[480px]" }: { className?: string }) {
     <div
       aria-busy="true"
       aria-label="Loading"
-      className={`animate-pulse rounded-lg border border-line bg-panel ${className}`}
+      className={`motion-safe:animate-pulse rounded-lg border border-line bg-panel ${className}`}
     />
   );
 }
@@ -117,7 +117,7 @@ export function Select({ label, value, onChange, options, icon: Icon }: {
         <select
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className={`h-9 cursor-pointer appearance-none rounded-lg border border-line bg-panel pr-8 text-sm font-medium text-fg transition-colors duration-150 hover:border-dim/60 ${Icon ? "pl-8" : "pl-3"}`}
+          className={`h-9 cursor-pointer appearance-none rounded-lg border border-dim/55 bg-panel pr-8 text-sm font-medium text-fg transition-colors duration-150 hover:border-dim ${Icon ? "pl-8" : "pl-3"}`}
         >
           {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
         </select>
@@ -142,7 +142,7 @@ export function SearchBox({ value, onChange, placeholder, className = "w-64" }: 
   value: string; onChange: (v: string) => void; placeholder: string; className?: string;
 }) {
   return (
-    <label className="relative block">
+    <label className="relative block min-w-0 max-w-full">
       <span className="sr-only">{placeholder}</span>
       <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-dim" />
       <input
@@ -150,7 +150,7 @@ export function SearchBox({ value, onChange, placeholder, className = "w-64" }: 
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={`h-9 rounded-lg border border-line bg-panel pl-9 pr-3 text-sm placeholder:text-dim focus:border-accent ${className}`}
+        className={`h-9 max-w-full rounded-lg border border-dim/55 bg-panel pl-9 pr-3 text-sm placeholder:text-dim focus:border-accent ${className}`}
       />
     </label>
   );
@@ -193,7 +193,7 @@ export function UpsellBanner({ children }: { children: React.ReactNode }) {
 
 export function CsvButton({ pro, onClick }: { pro: boolean; onClick: () => void }) {
   const cls = "flex h-10 shrink-0 items-center rounded-md border border-line px-3 text-sm font-medium transition-colors duration-150 hover:bg-raised md:h-8";
-  if (!pro) return <Link href="/pricing" className={`${cls} text-dim`} title="CSV export is a Pro feature">CSV · Pro</Link>;
+  if (!pro) return <Link href="/pricing" className={`${cls} text-dim`} title="CSV export is a Pro feature">CSV (Pro)</Link>;
   return <button type="button" onClick={onClick} className={`${cls} cursor-pointer`}>Export CSV</button>;
 }
 
@@ -220,10 +220,10 @@ export function More({ hidden, what }: { hidden: number; what: string }) {
 }
 
 // Trader picture, or a muted two-tone circle derived from the wallet so each trader looks distinct
-export function Avatar({ wallet, image, size = 32 }: { wallet: string; image?: string | null; size?: number }) {
+export function Avatar({ wallet, image, size = 32, priority = false }: { wallet: string; image?: string | null; size?: number; priority?: boolean }) {
   if (image) {
     // eslint-disable-next-line @next/next/no-img-element -- Polymarket-hosted avatars; small and already sized
-    return <img src={image} alt="" width={size} height={size} loading="lazy" className="shrink-0 rounded-full bg-raised object-cover" style={{ width: size, height: size }} />;
+    return <img src={image} alt="" width={size} height={size} loading={priority ? undefined : "lazy"} fetchPriority={priority ? "high" : undefined} className="shrink-0 rounded-full bg-raised object-cover" style={{ width: size, height: size }} />;
   }
   const h1 = parseInt(wallet.slice(2, 6), 16) % 360;
   const h2 = (h1 + 40 + (parseInt(wallet.slice(6, 8), 16) % 80)) % 360;
