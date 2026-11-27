@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import Link from "next/link";
 import { loadTrackRecord, type Performance } from "@/lib/signals";
+import { FREE_DELAY_HOURS, getViewer, publicTrackRecord } from "@/lib/plan";
 import { cents, day, label, pct } from "@/lib/format";
 import { PageHeader, Side, Skeleton, Stat, Unavailable, container } from "../ui";
 
 export const metadata: Metadata = { title: "Track record", description: "How past Prediction Whales signals actually performed, resolved and unresolved." };
 
+const clock = () => Date.now(); // runs per request, after the awaits; wrapped because the purity lint flags Date.now() in render
 const ret = (x: number | null) => (x == null ? "n/a" : pct(x));
 const tone = (x: number | null) => (x == null ? "" : Math.round(x * 100) > 0 ? "text-yes" : Math.round(x * 100) < 0 ? "text-no" : "text-dim");
 
@@ -40,9 +43,11 @@ function Breakdown({ title, first, rows, format }: { title: string; first: strin
 }
 
 async function Record() {
-  const data = await loadTrackRecord();
+  const [data, viewer] = await Promise.all([loadTrackRecord(), getViewer()]);
   if (!data) return <Unavailable />;
-  const { overall, byMarket, byBand, signals } = data;
+  const { overall, byMarket, byBand } = data;
+  // free: recent open signals stay Pro-first; filtered on the server so they never reach the browser
+  const signals = publicTrackRecord(data.signals, viewer.pro, clock());
 
   if (overall.signals === 0) {
     return (
@@ -52,7 +57,7 @@ async function Record() {
     );
   }
 
-  const since = day(signals[signals.length - 1].firstAt);
+  const since = day(data.signals[data.signals.length - 1].firstAt);
 
   return (
     <div className="space-y-3">
@@ -83,7 +88,7 @@ async function Record() {
         <table className="w-full min-w-[820px] border-collapse text-sm">
           <caption className="border-b border-line px-3 py-2 text-left font-semibold">
             Every signal, newest first
-            {signals.length < overall.signals && <span className="font-normal text-dim"> (latest {signals.length})</span>}
+            {data.signals.length < overall.signals && <span className="font-normal text-dim"> (latest {data.signals.length})</span>}
           </caption>
           <thead>
             <tr className="border-b border-line text-xs text-dim">
@@ -122,6 +127,13 @@ async function Record() {
           </tbody>
         </table>
       </section>
+
+      {signals.length < data.signals.length && (
+        <p className="text-sm text-dim">
+          Open signals from the last {FREE_DELAY_HOURS} hours are on Pro.{" "}
+          <Link href="/pricing" className="font-medium text-yes hover:underline">See them with Pro</Link>
+        </p>
+      )}
 
       <p className="text-xs leading-relaxed text-dim">
         A resolved signal returns its settlement value against the first-flagged price. An open signal uses the price

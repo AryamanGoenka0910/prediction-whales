@@ -29,3 +29,44 @@ export function planOf(subs: { status: string; items: { data: { price: { id: str
     ? "api"
     : "pro";
 }
+
+export interface SyncDeps {
+  listSubscriptions(customerId: string): Promise<(Stripe.Subscription)[]>;
+  customerUserId(customerId: string): Promise<string | undefined>;
+  upsert(row: Record<string, string>): Promise<{ error: unknown }>;
+  revokeKeys(userId: string): Promise<unknown>;
+  revokeAlerts(userId: string): Promise<unknown>;
+}
+
+// Stripe → subscriptions table for one customer. Returns the HTTP status for the webhook (500 makes Stripe retry).
+export async function syncCustomer(customerId: string, d: SyncDeps): Promise<200 | 500> {
+  const subs = await d.listSubscriptions(customerId);
+  // checkout tags the subscription; one made in the Stripe dashboard only has the customer's tag
+  let userId = subs.find((s) => s.metadata?.user_id)?.metadata.user_id;
+  if (!userId) {
+    userId = await d.customerUserId(customerId);
+    if (!userId) console.error(`[stripe] customer ${customerId} has no user_id; subscription not saved`);
+  }
+  const best = pickSubscription(subs);
+  if (!userId || !best) return 200;
+  const plan = planOf(subs);
+  const { error } = await d.upsert({
+    user_id: userId,
+    stripe_customer_id: customerId,
+    stripe_subscription_id: best.id,
+    status: best.status,
+    plan,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) return 500;
+  // Off the API plan (cancelled, unpaid, or moved back to Pro): their keys stop working now.
+  // A failure returns 5xx so Stripe retries rather than leaving a non-payer with live keys.
+  // Same for Pro's Telegram alerts once they are no longer paying (their follows are kept for if they return).
+  try {
+    if (plan !== "api") await d.revokeKeys(userId);
+    if (!GRANTS_PRO.has(best.status)) await d.revokeAlerts(userId);
+  } catch {
+    return 500;
+  }
+  return 200;
+}

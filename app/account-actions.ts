@@ -61,11 +61,19 @@ async function checkout(user: { id: string; email: string | null }, price: strin
   redirect(session.url!);
 }
 
+// A failed card leaves past_due/unpaid (treated as Free), but the old subscription still retries:
+// a second checkout would charge them twice, so they fix the card in the portal instead
+async function sendToPortalIfPastDue(userId: string) {
+  const { data } = await supabaseAdmin().from("subscriptions").select("status").eq("user_id", userId).maybeSingle();
+  if (data && ["past_due", "unpaid"].includes(data.status)) await openBillingPortal();
+}
+
 export async function startCheckout() {
   if (!billingEnabled) redirect("/pricing");
   const viewer = await getViewer();
   if (!viewer.user) redirect("/login?next=/pricing");
   if (viewer.pro) redirect("/account");
+  await sendToPortalIfPastDue(viewer.user.id);
   await checkout(viewer.user, process.env.STRIPE_PRICE_ID!);
 }
 
@@ -76,16 +84,20 @@ export async function startApiCheckout() {
   const viewer = await getViewer();
   if (!viewer.user) redirect("/login?next=/pricing");
   if (viewer.api) redirect("/account");
+  await sendToPortalIfPastDue(viewer.user.id);
 
   const { data } = await supabaseAdmin().from("subscriptions").select("stripe_subscription_id, status").eq("user_id", viewer.user.id).maybeSingle();
-  const current = data && ["active", "trialing"].includes(data.status) && data.stripe_subscription_id
+  const found = data && ["active", "trialing"].includes(data.status) && data.stripe_subscription_id
     ? await stripe().subscriptions.retrieve(data.stripe_subscription_id)
     : null;
-  if (!current) await checkout(viewer.user, process.env.STRIPE_API_PRICE_ID!);
+  // the DB can lag Stripe (webhook delay): a subscription already cancelled there can't be updated
+  const current = found && ["active", "trialing"].includes(found.status) ? found : null;
+  if (!current) return checkout(viewer.user, process.env.STRIPE_API_PRICE_ID!);
 
-  await stripe().subscriptions.update(current!.id, {
-    items: [{ id: current!.items.data[0].id, price: process.env.STRIPE_API_PRICE_ID! }],
+  await stripe().subscriptions.update(current.id, {
+    items: [{ id: current.items.data[0].id, price: process.env.STRIPE_API_PRICE_ID! }],
     proration_behavior: "always_invoice",
+    payment_behavior: "pending_if_incomplete", // a declined upgrade charge leaves Pro untouched, not past_due
   });
   redirect("/account?upgraded=1"); // the webhook flips the plan within seconds
 }

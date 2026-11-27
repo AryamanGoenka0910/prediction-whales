@@ -85,3 +85,7 @@ export function gateSignals<T extends { flaggedHoursAgo?: number | null; convict
     .slice(0, FREE_SIGNAL_LIMIT);
   return { visible, hidden: signals.length - visible.length };
 }
+
+// Free viewers don't get open signals flagged within the delay window; resolved and older ones stay public
+export const publicTrackRecord = <T extends { finalPrice: number | null; firstAt: string }>(signals: T[], pro: boolean, nowMs: number): T[] =>
+  pro ? signals : signals.filter((s) => s.finalPrice != null || nowMs - Date.parse(s.firstAt) >= FREE_DELAY_HOURS * 3600_000);

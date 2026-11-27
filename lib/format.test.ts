@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { badgesFor, toCsv } from "./format";
-import { gateSignals } from "./plan";
+import { badgesFor, compact, day, toCsv } from "./format";
+import { gateSignals, publicTrackRecord } from "./plan";
 import type { Signal } from "./signals";
 
 const sig = (over: Partial<Signal>): Signal => ({
@@ -36,4 +36,24 @@ test("free users get the strongest delayed signals only", () => {
   assert.ok(free.visible.every((s) => s.conditionId.startsWith("old")));
   assert.equal(free.visible[0].convictionScore, 11);
   assert.equal(gateSignals(all, true).visible.length, 14);
+});
+
+test("compact rounds up into the next unit", () => {
+  assert.equal(compact(999_600), "1.0M");
+  assert.equal(compact(999_960_000), "1.0B");
+  assert.equal(compact(999_400), "999K");
+  assert.equal(compact(1500), "1.5K");
+  assert.equal(day(null), "n/a");
+});
+
+test("free track record hides recent open signals only", () => {
+  const now = Date.parse("2026-01-02T00:00:00Z");
+  const at = (h: number) => new Date(now - h * 3600_000).toISOString();
+  const all = [
+    { id: "freshOpen", finalPrice: null, firstAt: at(1) },
+    { id: "freshDone", finalPrice: 1, firstAt: at(1) },
+    { id: "oldOpen", finalPrice: null, firstAt: at(5) },
+  ];
+  assert.deepEqual(publicTrackRecord(all, false, now).map((s) => s.id), ["freshDone", "oldOpen"]);
+  assert.equal(publicTrackRecord(all, true, now).length, 3);
 });

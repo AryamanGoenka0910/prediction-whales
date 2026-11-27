@@ -35,6 +35,25 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
     ? await api<{ enabled: boolean; follows: { wallet: string }[] }>(`/api/alerts?${new URLSearchParams({ userId: viewer.user.id })}`).catch(() => null)
     : null;
   const following = !!alerts?.follows.some((f) => f.wallet === t.wallet.toLowerCase());
+  const SHOWN = 25;
+  const posRow = (p: (typeof positions)[number]) => (
+              <tr key={`${p.conditionId}:${p.outcome}`} className="border-b border-line/60 last:border-0 hover:bg-raised/60">
+      <td className="max-w-0 w-[44%] px-3 py-2">
+        <Link href={`/markets/${p.conditionId}?outcome=${encodeURIComponent(p.outcome)}`} className="flex items-center gap-2.5" title={p.title ?? ""}>
+          <MarketImage src={p.icon} size={30} />
+          <span className="min-w-0">
+            <span className="block truncate hover:underline">{p.title ?? "Unknown market"}</span>
+            <Side outcome={p.outcome} />
+          </span>
+        </Link>
+      </td>
+      <td className="px-3 py-2 text-right font-mono tabular-nums">{cents(p.avgPrice)}</td>
+      <td className="px-3 py-2 text-right font-mono tabular-nums">{cents(p.curPrice)}</td>
+      <td className="px-3 py-2 text-right font-mono tabular-nums">{compact(p.size)}</td>
+      <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums">{usd(p.value)}</td>
+      <td className={`px-3 py-2 text-right font-mono tabular-nums ${tone(p.pnl)}`}>{usd(p.pnl)}</td>
+    </tr>
+  );
   const pill = "inline-flex h-8 cursor-pointer items-center rounded-md border px-3 text-sm font-medium";
 
   return (
@@ -139,26 +158,17 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
             {positions.length === 0 && (
               <tr><td colSpan={6} className="px-3 py-8 text-center text-dim">No open positions.</td></tr>
             )}
-            {positions.map((p) => (
-              <tr key={`${p.conditionId}:${p.outcome}`} className="border-b border-line/60 last:border-0 hover:bg-raised/60">
-                <td className="max-w-0 w-[44%] px-3 py-2">
-                  <Link href={`/markets/${p.conditionId}?outcome=${encodeURIComponent(p.outcome)}`} className="flex items-center gap-2.5" title={p.title ?? ""}>
-                    <MarketImage src={p.icon} size={30} />
-                    <span className="min-w-0">
-                      <span className="block truncate hover:underline">{p.title ?? "Unknown market"}</span>
-                      <Side outcome={p.outcome} />
-                    </span>
-                  </Link>
-                </td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">{cents(p.avgPrice)}</td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">{cents(p.curPrice)}</td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">{compact(p.size)}</td>
-                <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums">{usd(p.value)}</td>
-                <td className={`px-3 py-2 text-right font-mono tabular-nums ${tone(p.pnl)}`}>{usd(p.pnl)}</td>
-              </tr>
-            ))}
+            {positions.slice(0, SHOWN).map(posRow)}
           </tbody>
         </table>
+        {positions.length > SHOWN && (
+          <details className="border-t border-line">
+            <summary className="cursor-pointer px-3 py-2 text-sm text-dim hover:text-fg">Show all {positions.length} positions</summary>
+            <table className="w-full min-w-[760px] border-collapse text-sm">
+              <tbody>{positions.slice(SHOWN).map(posRow)}</tbody>
+            </table>
+          </details>
+        )}
         <More hidden={t.positions.length - positions.length} what="positions" />
       </section>
 

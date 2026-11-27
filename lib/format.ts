@@ -3,9 +3,11 @@ import type { Signal } from "./signals";
 // Hand-rolled: Intl compact notation differs between Node and browsers ("$39.0K" vs "$39K"), which breaks hydration
 export function compact(n: number): string {
   const a = Math.abs(n);
-  const [div, unit] = a >= 1e9 ? [1e9, "B"] : a >= 1e6 ? [1e6, "M"] : a >= 1e3 ? [1e3, "K"] : [1, ""];
-  const v = a / div;
-  return `${n < 0 ? "-" : ""}${unit === "" || v >= 100 ? v.toFixed(0) : v.toFixed(1)}${unit}`;
+  const units: [number, string][] = [[1, ""], [1e3, "K"], [1e6, "M"], [1e9, "B"]];
+  let i = a >= 1e9 ? 3 : a >= 1e6 ? 2 : a >= 1e3 ? 1 : 0;
+  const text = (k: number) => { const v = a / units[k][0]; return k === 0 || v >= 100 ? v.toFixed(0) : v.toFixed(1); };
+  if (i < 3 && parseFloat(text(i)) >= 1000) i++; // rounds up to the next unit: 999_600 is "1.0M", not "1000K"
+  return `${n < 0 ? "-" : ""}${text(i)}${units[i][1]}`;
 }
 // timeZone fixed so server and browser render the same string
 const dayFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -17,7 +19,7 @@ export const pct = (x: number) => {
   const r = Math.round(x * 100);
   return `${r >= 0 ? "+" : ""}${r}%`;
 };
-export const day = (d?: string | null) => (d && !Number.isNaN(Date.parse(d)) ? dayFmt.format(new Date(d)) : "—");
+export const day = (d?: string | null) => (d && !Number.isNaN(Date.parse(d)) ? dayFmt.format(new Date(d)) : "n/a");
 // "5m", "3h", "2d": time since something happened
 export const ago = (minutes: number) => {
   const m = Math.max(0, Math.floor(minutes));
@@ -71,3 +73,4 @@ export function toCsv(header: string[], rows: (string | number | null | undefine
   };
   return [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
 }
+
