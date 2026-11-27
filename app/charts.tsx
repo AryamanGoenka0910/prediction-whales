@@ -100,7 +100,7 @@ export function ActivityGrid({ cells }: { cells: { dow: number; hour: number; tr
   const max = Math.max(1, ...cells.map((c) => c.trades));
   const at = new Map(cells.map((c) => [`${c.dow}:${c.hour}`, c]));
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <div className="grid min-w-[640px] gap-0.5" style={{ gridTemplateColumns: "2.5rem repeat(24, minmax(0, 1fr))" }}>
         <span />
         {Array.from({ length: 24 }, (_, h) => (

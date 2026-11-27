@@ -5,7 +5,7 @@ import { FREE_DELAY_HOURS, getViewer } from "@/lib/plan";
 import { MovesFeed } from "./moves-feed";
 import { PageHeader, Skeleton, Unavailable, container } from "../ui";
 
-export const metadata: Metadata = { title: "Whale moves" };
+export const metadata: Metadata = { title: "Whale moves", description: "Recent buys and sells by top Polymarket traders, as they happen." };
 
 async function Moves() {
   const [moves, viewer] = await Promise.all([loadMoves(), getViewer()]);

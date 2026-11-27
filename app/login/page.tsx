@@ -4,7 +4,7 @@ import { authEnabled, safePath } from "@/lib/plan";
 import { LoginForm } from "./login-form";
 import { container } from "../ui";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = { title: "Sign in", description: "Sign in to manage your Prediction Whales account and alerts." };
 
 async function Form({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const { next, error } = await searchParams;

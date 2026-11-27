@@ -189,7 +189,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-lg border border-line bg-panel">
+      <div className="relative overflow-x-auto rounded-lg border border-line bg-panel">
         <table className="w-full min-w-[860px] border-collapse text-sm">
           <thead>
             <tr className="border-b border-line text-xs text-dim">
@@ -278,6 +278,19 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
                         <div>
                           <div className="font-semibold">{cents(r.curPrice)}</div>
                           <div className="text-xs text-dim">pays {(1 / r.curPrice).toFixed(r.curPrice < 0.5 ? 1 : 2)}x</div>
+                          {r.kalshi && (
+                            <a
+                              href={r.kalshi.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="block text-xs text-dim underline-offset-2 hover:text-fg hover:underline"
+                              title={r.kalshi.quality === "exact"
+                                ? "The same bet on Kalshi"
+                                : "A similar Kalshi market: the deadline or price source differs slightly"}
+                            >
+                              Kalshi {r.kalshi.quality === "close" && "≈"}{cents(r.kalshi.price)}
+                            </a>
+                          )}
                         </div>
                       </div>
                     </td>

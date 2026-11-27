@@ -140,7 +140,7 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[640px] border-collapse text-[15px]">
           <thead>
             <tr className="border-b border-line text-sm text-dim">

@@ -5,7 +5,7 @@ import { gateSignals, getViewer } from "@/lib/plan";
 import { SignalsTable } from "../signals-table";
 import { PageHeader, Skeleton, Unavailable, container } from "../ui";
 
-export const metadata: Metadata = { title: "Signals" };
+export const metadata: Metadata = { title: "Signals", description: "Live Polymarket positions where the highest-ranked traders agree, scored by conviction." };
 
 async function Signals() {
   const [data, viewer] = await Promise.all([loadSignals(), getViewer()]);

@@ -7,7 +7,7 @@ import { label, usd } from "@/lib/format";
 import { ActivityGrid, FlowColumns, Legend, SplitBar } from "../charts";
 import { MarketImage, PageHeader, Pills, Side, Skeleton, Stat, Unavailable, container } from "../ui";
 
-export const metadata: Metadata = { title: "Analytics" };
+export const metadata: Metadata = { title: "Analytics", description: "Whale flow by category and market over the last 24 hours, 7 days or 30 days." };
 
 const WINDOWS: [string, string][] = [["24h", "24 hours"], ["7d", "7 days"], ["30d", "30 days"]];
 const HOURS: Record<string, number> = { "24h": 24, "7d": 168, "30d": 720 };
@@ -128,7 +128,7 @@ async function Analytics({ searchParams }: { searchParams: Promise<{ window?: st
             <FlowColumns buckets={buckets(hourly, HOURS[window], end)} />
           </Panel>
 
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-2">
             <Panel title="Biggest net buying" sub="Bought minus sold, per market side">
               <FlowList flows={inflows} tone="bg-buy" empty="No market saw net buying in this window." />
             </Panel>

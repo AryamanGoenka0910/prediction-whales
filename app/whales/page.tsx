@@ -6,7 +6,7 @@ import { gateSignals, getViewer } from "@/lib/plan";
 import { cents, label, usd } from "@/lib/format";
 import { Avatar, MarketImage, PageHeader, Side, Skeleton, Unavailable, container, traderName } from "../ui";
 
-export const metadata: Metadata = { title: "Whales" };
+export const metadata: Metadata = { title: "Whales", description: "Every wallet behind the current signals, with its positions and stats." };
 
 // One row per wallet, built from the traders behind the current signals
 function aggregate(signals: Signal[]) {

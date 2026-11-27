@@ -6,7 +6,7 @@ import { LeaderboardTable } from "./leaderboard-table";
 import { CATEGORIES, PERIODS, SORTS } from "./options";
 import { PageHeader, Skeleton, Tabs, Unavailable, container } from "../ui";
 
-export const metadata: Metadata = { title: "Leaderboard" };
+export const metadata: Metadata = { title: "Leaderboard", description: "Top Polymarket traders ranked by profit, volume and recent win rate." };
 
 type Params = { period?: string; category?: string; sort?: string };
 const pick = (options: [string, string][], value: string | undefined, fallback: string) =>

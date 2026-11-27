@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeader, container } from "../ui";
 
-export const metadata: Metadata = { title: "Disclaimer" };
+export const metadata: Metadata = { title: "Disclaimer", description: "Prediction Whales is information, not financial advice." };
 
 const POINTS = [
   ["Not financial advice", "Prediction Whales publishes information about what other traders hold. It is not a recommendation to buy or sell anything, and it does not take your circumstances into account."],

@@ -4,14 +4,14 @@ import { loadTrackRecord, type Performance } from "@/lib/signals";
 import { cents, day, label, pct } from "@/lib/format";
 import { PageHeader, Side, Skeleton, Stat, Unavailable, container } from "../ui";
 
-export const metadata: Metadata = { title: "Track record" };
+export const metadata: Metadata = { title: "Track record", description: "How past Prediction Whales signals actually performed, resolved and unresolved." };
 
 const ret = (x: number | null) => (x == null ? "—" : pct(x));
 const tone = (x: number | null) => (x == null ? "" : Math.round(x * 100) > 0 ? "text-yes" : Math.round(x * 100) < 0 ? "text-no" : "text-dim");
 
 function Breakdown({ title, first, rows, format }: { title: string; first: string; rows: Performance[]; format: (name: string) => string }) {
   return (
-    <section className="overflow-x-auto rounded-lg border border-line bg-panel">
+    <section className="relative overflow-x-auto rounded-lg border border-line bg-panel">
       <table className="w-full border-collapse text-sm">
         <caption className="border-b border-line px-3 py-2 text-left font-semibold">{title}</caption>
         <thead>
@@ -79,7 +79,7 @@ async function Record() {
         <Breakdown title="By conviction when first flagged" first="Conviction" rows={byBand} format={(n) => n} />
       </div>
 
-      <section className="overflow-x-auto rounded-lg border border-line bg-panel">
+      <section className="relative overflow-x-auto rounded-lg border border-line bg-panel">
         <table className="w-full min-w-[820px] border-collapse text-sm">
           <caption className="border-b border-line px-3 py-2 text-left font-semibold">
             Every signal, newest first

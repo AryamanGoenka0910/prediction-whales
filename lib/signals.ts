@@ -30,6 +30,8 @@ export interface Signal {
   tradersDayAgo?: number | null;  // whales holding it 24h ago (or when first flagged, if newer)
   whaleBuyUsd24h?: number;        // this signal's whales, this side, last 24h
   whaleSellUsd24h?: number;
+  // the same bet on Kalshi; "close" = same event and level, deadline or price source differs slightly
+  kalshi?: { ticker: string; quality: "exact" | "close"; price: number; url: string } | null;
   traders: Trader[];
 }
 
@@ -46,9 +48,9 @@ export class ApiError extends Error {
 
 // The one place that talks to the signals API. The timeout keeps a slow Polymarket from freezing pages:
 // the page shows its "unavailable" state instead, and the API's own cache makes the retry fast.
-export async function api<T>(path: string, body?: unknown): Promise<T> {
+export async function api<T>(path: string, body?: unknown, method?: "DELETE"): Promise<T> {
   const res = await fetch(`${process.env.SIGNALS_API_URL ?? "http://localhost:8080"}${path}`, {
-    method: body === undefined ? "GET" : "POST",
+    method: method ?? (body === undefined ? "GET" : "POST"),
     headers: {
       "x-api-key": process.env.SIGNALS_API_KEY ?? "",
       ...(body === undefined ? {} : { "content-type": "application/json" }),

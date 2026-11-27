@@ -116,7 +116,7 @@ export function MovesFeed({ moves, pro, hidden, truncated }: { moves: Move[]; pr
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-line bg-panel">
+      <div className="relative overflow-x-auto rounded-lg border border-line bg-panel">
         <table className="w-full min-w-[860px] border-collapse text-sm">
           <thead>
             <tr className="border-b border-line text-xs text-dim">

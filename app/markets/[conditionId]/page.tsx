@@ -9,7 +9,7 @@ import { LineChart } from "../../line-chart";
 import { Legend } from "../../charts";
 import { Avatar, MarketImage, More, Pills, Side, Skeleton, Stat, Unavailable, container, traderName } from "../../ui";
 
-export const metadata: Metadata = { title: "Market" };
+export const metadata: Metadata = { title: "Market", description: "Which top Polymarket traders hold this market and on which side." };
 
 type Props = { params: Promise<{ conditionId: string }>; searchParams: Promise<{ outcome?: string }> };
 
@@ -102,9 +102,9 @@ async function Market({ params, searchParams }: Props) {
           <ul className="flex flex-wrap gap-2">
             {signal.traders.map((t) => (
               <li key={t.wallet}>
-                <Link href={`/whales/${t.wallet}`} className="inline-flex items-center gap-2 rounded-md border border-line px-2.5 py-1 text-sm hover:bg-raised">
+                <Link href={`/whales/${t.wallet}`} className="inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-md border border-line px-2.5 py-1 text-sm hover:bg-raised">
                   <Avatar wallet={t.wallet} size={20} />
-                  <span className="text-accent">{traderName(t.username, t.wallet)}</span>
+                  <span className="break-all text-accent">{traderName(t.username, t.wallet)}</span>
                   <span className="font-mono text-xs text-dim">{usd(t.size * (price ?? 0))} @ {cents(t.avgPrice)}</span>
                 </Link>
               </li>
@@ -114,7 +114,7 @@ async function Market({ params, searchParams }: Props) {
       )}
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <section className="overflow-x-auto rounded-lg border border-line bg-panel">
+        <section className="relative overflow-x-auto rounded-lg border border-line bg-panel">
           <table className="w-full min-w-[520px] border-collapse text-sm">
             <caption className="border-b border-line px-3 py-2 text-left font-semibold">Top {selected.outcome} holders</caption>
             <thead>
@@ -144,7 +144,7 @@ async function Market({ params, searchParams }: Props) {
           <More hidden={selected.holders.length - holders.length} what="holders" />
         </section>
 
-        <section className="overflow-x-auto rounded-lg border border-line bg-panel">
+        <section className="relative overflow-x-auto rounded-lg border border-line bg-panel">
           <table className="w-full min-w-[520px] border-collapse text-sm">
             <caption className="border-b border-line px-3 py-2 text-left font-semibold">
               Whale moves on this market{!viewer.pro && <span className="font-normal text-dim"> · {FREE_DELAY_HOURS}h delay on Free</span>}

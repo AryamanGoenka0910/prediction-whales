@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowDownUp, ChartColumn, ListChecks, Radar, Trophy, Users, type LucideIcon } from "lucide-react";
+import { ArrowDownUp, ChartColumn, Gem, ListChecks, Radar, Trophy, Users, type LucideIcon } from "lucide-react";
 import { LINKS } from "./ui";
 
 const ICONS: Record<string, LucideIcon> = {
   "/signals": Radar, "/moves": ArrowDownUp, "/analytics": ChartColumn,
-  "/leaderboard": Trophy, "/whales": Users, "/track-record": ListChecks,
+  "/leaderboard": Trophy, "/whales": Users, "/track-record": ListChecks, "/pricing": Gem,
 };
 
 export function Nav() {
@@ -18,7 +18,7 @@ export function Nav() {
 export function NavLinks({ path }: { path: string }) {
   return (
     <nav aria-label="Primary" className="flex min-w-0 gap-1 overflow-x-auto">
-      {LINKS.map((l) => {
+      {[...LINKS, { href: "/pricing", label: "Pricing" }].map((l) => {
         const active = path === l.href || path.startsWith(`${l.href}/`);
         const Icon = ICONS[l.href];
         return (

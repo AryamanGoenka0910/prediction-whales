@@ -25,6 +25,9 @@ export function safePath(next: unknown, fallback = "/signals"): string {
 }
 
 export const siteUrl = () => (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+// Where API customers send requests: the signals API's public address
+export const publicApiUrl = () =>
+  (process.env.PUBLIC_API_URL ?? process.env.SIGNALS_API_URL ?? "http://localhost:8080").replace(/\/$/, "");
 
 export async function supabaseServer() {
   const store = await cookies();
@@ -50,6 +53,7 @@ export function supabaseAdmin() {
 export interface Viewer {
   user: { id: string; email: string | null } | null;
   pro: boolean;
+  api: boolean; // on the API plan: Pro plus API keys
 }
 
 const ACTIVE = new Set(["active", "trialing"]);
@@ -58,14 +62,16 @@ const ACTIVE = new Set(["active", "trialing"]);
 export const getViewer = cache(async (): Promise<Viewer> => {
   // local development without Stripe: DEV_UNLOCK_PRO=1 shows everything; never honoured in production
   const devPro = process.env.NODE_ENV !== "production" && process.env.DEV_UNLOCK_PRO === "1";
-  if (!authEnabled) return { user: null, pro: devPro };
+  if (!authEnabled) return { user: null, pro: devPro, api: false };
   const supabase = await supabaseServer();
   // getClaims verifies the session token's signature locally; proxy.ts already made the network call that refreshes it
   const { data } = await supabase.auth.getClaims();
   const id = data?.claims.sub;
-  if (!id) return { user: null, pro: devPro };
-  const { data: sub } = await supabase.from("subscriptions").select("status").eq("user_id", id).maybeSingle();
-  return { user: { id, email: data.claims.email ?? null }, pro: devPro || ACTIVE.has(sub?.status ?? "") };
+  if (!id) return { user: null, pro: devPro, api: false };
+  const { data: sub } = await supabase.from("subscriptions").select("status, plan").eq("user_id", id).maybeSingle();
+  const active = ACTIVE.has(sub?.status ?? "");
+  // DEV_UNLOCK_PRO also unlocks API keys locally, so the key flow can be tried without Stripe
+  return { user: { id, email: data.claims.email ?? null }, pro: devPro || active, api: devPro || (active && sub?.plan === "api") };
 });
 
 export const signalKey = (s: { conditionId: string; outcome: string }) => `${s.conditionId}::${s.outcome}`;
