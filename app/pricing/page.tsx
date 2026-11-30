@@ -15,8 +15,7 @@ const btn = "inline-flex h-12 w-full cursor-pointer items-center justify-center 
 const primary = `${btn} bg-brand text-white hover:bg-brand/85 active:bg-brand/75`;
 const secondary = `${btn} border border-dim/55 hover:bg-raised active:bg-panel`;
 
-// Pro's price is not in the code or env yet: a marked blank, never an invented number
-const PRO_PRICE = null as string | null;
+const PRO_PRICE = "$15" as string | null; // must match the Stripe price in STRIPE_PRICE_ID
 
 const TIERS = [
   { name: "Free", price: "$0", period: "forever", who: "For following what the whales did.", features: [`Top ${FREE_SIGNAL_LIMIT} signals, ${FREE_DELAY_HOURS} hours late`, `Whale moves feed, ${FREE_DELAY_HOURS} hours late`, "Charts, analytics and track record", `Top ${FREE_ROWS} rows per page`] },
