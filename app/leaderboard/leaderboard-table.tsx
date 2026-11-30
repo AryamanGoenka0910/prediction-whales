@@ -11,7 +11,7 @@ import { useQueryState } from "../use-query-state";
 import { CATEGORIES } from "./options";
 
 type Row = LeaderRow & { signals: number };
-type Key = "rank" | "pnl" | "vol" | "edge" | "win" | "net" | "signals";
+type Key = "rank" | "score" | "pnl" | "vol" | "edge" | "win" | "net" | "signals";
 
 const dollars = (n: number) => `${n < 0 ? "-" : ""}$${Math.round(Math.abs(n)).toLocaleString("en-US")}`;
 const short = (n: number) => `${n < 0 ? "-" : ""}$${compact(Math.abs(n))}`;
@@ -23,6 +23,7 @@ const perDollar = (e: number) =>
 const value = (r: Row, key: Key): number | null => {
   switch (key) {
     case "rank": return r.rank;
+    case "score": return r.score ?? null;
     case "pnl": return r.pnl;
     case "vol": return r.vol;
     case "edge": return edgeOf(r);
@@ -33,6 +34,7 @@ const value = (r: Row, key: Key): number | null => {
 };
 
 const COLUMNS: { key: Key; text: string; hint: string; className?: string; align?: string }[] = [
+  { key: "score",   text: "Score",            hint: "Our 0–1 quality score from accuracy, profit quality and category expertise (see Methodology). Shown for traders our signals have scored.", className: "hidden md:table-cell" },
   { key: "vol",     text: "Volume",           hint: "Dollar value traded in the period" },
   { key: "win",     text: "Win %",            hint: "Of their last 50 closed positions, the share that made money (break-even ones left out)" },
   { key: "net",     text: "Recent wins vs losses", hint: "Money made on winning positions vs lost on losing ones, last 50 closed positions. Sorts by the difference.", className: "hidden lg:table-cell", align: "text-left" },
@@ -77,7 +79,7 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
   const router = useRouter();
   const [query, setQuery] = useQueryState("q", "");
   const [onlySignals, setOnlySignals] = useQueryState("live", "0", ["0", "1"]);
-  const [key, setKey] = useQueryState("col", "rank", ["rank", "pnl", "vol", "edge", "win", "net", "signals"]);
+  const [key, setKey] = useQueryState("col", "rank", ["rank", "score", "pnl", "vol", "edge", "win", "net", "signals"]);
   const [dir, setDir] = useQueryState("dir", "asc", ["asc", "desc"]);
   const go = (over: Record<string, string>) => router.push(`/leaderboard?${new URLSearchParams({ period, category, sort, ...over })}`);
 
@@ -167,6 +169,9 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
                         {r.xUsername && <span className="block text-xs text-dim">@{r.xUsername}</span>}
                       </span>
                     </Link>
+                  </td>
+                  <td className="hidden px-3 py-3.5 text-right md:table-cell">
+                    {r.score == null ? <span className="text-dim">n/a</span> : <Chip text={r.score.toFixed(2)} tone={r.score >= 0.5 ? "up" : "flat"} />}
                   </td>
                   <td className="px-3 py-3.5 text-right font-mono tabular-nums">{short(r.vol)}</td>
                   <td className="px-3 py-3.5 text-right" title={r.stats ? `${r.stats.wins} won, ${r.stats.losses} lost of ${r.stats.closed} closed` : undefined}>

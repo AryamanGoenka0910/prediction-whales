@@ -204,6 +204,7 @@ export interface LeaderRow {
   verifiedBadge: boolean;
   // from the trader's recent closed positions (up to 50); null until the API has fetched them
   stats: { winRate: number | null; wins: number; losses: number; gains: number; lost: number; closed: number } | null;
+  score?: number | null; // our 0–1 quality score; null when the signal pipeline hasn't scored them
 }
 
 export async function loadLeaderboard(period: string, category: string, sort: string): Promise<LeaderRow[] | null> {
