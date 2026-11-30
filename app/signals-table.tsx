@@ -5,7 +5,7 @@ import { Fragment, useMemo, useState } from "react";
 import type { Signal } from "@/lib/signals";
 import { cents, compact, day, derive, label, pct, toCsv, usd, type Row } from "@/lib/format";
 import { Sparkline } from "./charts";
-import { Clock, DollarSign, Tag, Users } from "lucide-react";
+import { ArrowDownWideNarrow, Clock, DollarSign, Tag, Users } from "lucide-react";
 import { Avatar, BadgeList, CATEGORY_ICONS, CsvButton, SearchBox, Segmented, Select, Side, Stat, UpsellBanner, traderName } from "./ui";
 import { downloadCsv, useQueryState } from "./use-query-state";
 
@@ -188,8 +188,93 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
         </div>
       </div>
 
+      {/* Phones: one card per signal instead of a table that scrolls sideways */}
+      <div className="space-y-3 md:hidden">
+        <Select
+          label="Sort"
+          icon={ArrowDownWideNarrow}
+          value={sortKey}
+          onChange={(v) => { setSortKey(v); setDir(v === "ends" ? "asc" : "desc"); }}
+          options={COLUMNS.map((c) => [c.key, c.key === "ends" ? "Ends soonest" : `${c.label}, highest`])}
+        />
+        {rows.length === 0 && (
+          <p className="rounded-lg border border-line bg-panel px-3 py-10 text-center text-sm text-dim">
+            {pool.length === 0 ? "No signals yet. They appear after the next refresh." : "No signals match these filters."}
+          </p>
+        )}
+        <ul className="space-y-3">
+          {rows.map((r) => {
+            const isOpen = open === r.key;
+            return (
+              <li key={r.key} className="rounded-lg border border-line bg-panel p-3">
+                <Link href={`/markets/${r.conditionId}?outcome=${encodeURIComponent(r.outcome)}`} className="flex items-start gap-2.5">
+                  {r.icon ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- icon hosts vary; small thumbnails need no optimizer
+                    <img src={r.icon} alt="" width={32} height={32} loading="lazy" className="size-8 shrink-0 rounded bg-raised object-cover" />
+                  ) : (
+                    <span aria-hidden className="size-8 shrink-0 rounded bg-raised" />
+                  )}
+                  <span className="min-w-0">
+                    <span className="block font-medium leading-snug">{r.title}</span>
+                    <span className="flex items-center gap-x-2 text-xs text-dim">
+                      <Side outcome={r.outcome} />
+                      {label(r.market)} · ends {day(r.endDate)}
+                    </span>
+                  </span>
+                </Link>
+                <BadgeList badges={r.badges} />
+                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm tabular-nums">
+                  <div>
+                    <dt className="text-xs text-dim">Price</dt>
+                    <dd className="font-mono font-semibold">{cents(r.curPrice)} <span className="text-xs font-normal text-dim">pays {(1 / r.curPrice).toFixed(r.curPrice < 0.5 ? 1 : 2)}x</span></dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-dim">Whale entry</dt>
+                    <dd className="font-mono">{cents(r.entry)} <span className={`text-xs ${r.move >= 0 ? "text-yes" : "text-no"}`}>{pct(r.move)}</span></dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-dim">Whales</dt>
+                    <dd className="font-mono">{r.whales} <span className="text-xs text-dim">{r.winRate.toFixed(0)}% win</span> · {usd(r.value)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-dim">Conviction</dt>
+                    <dd className="font-mono font-semibold">{r.score.toFixed(2)}</dd>
+                  </div>
+                </dl>
+                <div className="mt-3 flex items-center gap-2">
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpen(isOpen ? null : r.key)}
+                    className="inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md border border-line text-sm hover:bg-raised"
+                  >
+                    <Chevron open={isOpen} /> {isOpen ? "Hide" : "Show"} whales
+                  </button>
+                  {r.tradeUrl && (
+                    <a
+                      href={r.tradeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Trade ${r.title} on Polymarket (opens in a new tab)`}
+                      className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md bg-brand text-sm font-semibold text-white hover:bg-brand/85"
+                    >
+                      Trade <External />
+                    </a>
+                  )}
+                </div>
+                {isOpen && (
+                  <div className="-mx-3 mt-3 overflow-x-auto border-t border-line px-3 pt-2">
+                    <Traders row={r} />
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
       {/* Table */}
-      <div className="relative overflow-x-auto rounded-lg border border-line bg-panel">
+      <div className="relative hidden overflow-x-auto rounded-lg border border-line bg-panel md:block">
         <table className="w-full min-w-[860px] border-collapse text-sm">
           <thead>
             <tr className="border-b border-line text-xs text-dim">
