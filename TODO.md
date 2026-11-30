@@ -23,22 +23,22 @@ Goal: a public site worth visiting daily, that also proves whether the signals w
 - [x] **API** `GET /api/track-record`: hit rate and average return, overall, by category and by conviction band.
 - [x] **UI** Track Record tab with those numbers and a table of past signals.
 - [x] **UI** "Flagged N days ago at X¢" on each signal row.
-- [ ] **API** Live price for open signals that have dropped out of the feed. Until then their return uses the last price seen.
+- [x] **API** Live price for open signals that have dropped out of the feed. Until then their return uses the last price seen.
 
 ### Ship it
 
 - [ ] **API** Deploy to a host with a persistent disk. Set `API_KEY`, `DATA_DIR`, `NODE_ENV=production`.
 - [ ] **UI** Deploy. Set `SIGNALS_API_URL` and `SIGNALS_API_KEY`.
-- [ ] **Both** Commit. Neither project's work is committed, and the API folder is not a git repo at all.
+- [x] **Both** Commit. Neither project's work is committed, and the API folder is not a git repo at all.
 - [ ] **UI** Analytics, so you know which tabs and signals people use.
 - [x] **UI** "Get alerts when Pro launches" email capture on the home page. Emails land in the `waitlist` table of the API's SQLite file. Submit one yourself to confirm the form end to end.
 
 ### Nice to have
 
-- [ ] **UI** Whale profile page (`/whales/[wallet]`): their signals and stats.
-- [ ] **UI** Card layout for the signals table on phones (it scrolls sideways today).
+- [x] **UI** Whale profile page (`/whales/[wallet]`): their signals and stats.
+- [x] **UI** Card layout for the signals table on phones (it scrolls sideways today).
 - [x] **UI** Price sparkline per signal (last 3 days of refreshes).
-- [ ] **UI** Filters saved in the URL so a view can be shared. Done for Analytics and Leaderboard; Signals and Moves filters still reset on reload.
+- [x] **UI** Filters saved in the URL so a view can be shared. Done on every filtered page.
 
 ## Match PolyTracker (polytrackerapp.com), then pass it
 
@@ -53,13 +53,13 @@ whale-move and analytics pages were showing "no data" at the time. Build order i
 - [x] **Smart money flow.** Flow over time plus biggest net buying and selling on `/analytics`.
 - [x] **Category analytics.** Leaderboard category filter and the by-category split on `/analytics`.
 - [x] **Activity heatmap.** Weekday by hour on `/analytics`.
-- [ ] **Trader scores on the leaderboard.** We already compute a quality score; theirs is win rate, ROI and consistency.
+- [x] **Trader scores on the leaderboard.** We already compute a quality score; theirs is win rate, ROI and consistency.
 - [ ] **Weekly email digest.** *Deferred by you for now.* Needs an email provider; the waitlist table already collects addresses.
 
 Already ahead of them: a public track record, per-signal trader breakdown with entries and sizes, a published
 methodology, and a noise floor on signals. Planned and not on their site: Kalshi price parity, the mentions tab.
 
-## Paid tier — later ($5–9/month)
+## Paid tier (Pro $15/month, API $29/month)
 
 Do not start until the track record shows the signals are worth paying for.
 
@@ -68,9 +68,9 @@ Do not start until the track record shows the signals are worth paying for.
 - [x] Accounts: Supabase magic-link sign-in (`/login`, `/account`), session refresh in `proxy.ts`.
 - [x] Stripe subscription: checkout, billing portal, webhook → `subscriptions` table (`supabase/migrations/0001_subscriptions.sql`).
 - [x] Free/Pro gate, enforced on the server (`lib/plan.ts`): signals and moves 4h late and top 10 on Free; profile and market tables cut to 5 rows; CSV is Pro.
-- [ ] **You:** create the Supabase project and Stripe product, fill `.env.local` from `.env.example`, run the migration, add the webhook. See README.
+- [x] **You:** Supabase project, Stripe products (Pro $15, API $29, test mode) and `.env.local` done. Still to do: the production webhook endpoint and the customer portal in the Stripe dashboard.
 - [ ] Deploy (API needs a persistent disk for its SQLite file; back it up).
-- [ ] Per-user watchlist in the API (still one global list).
+- [ ] Per-user watchlist: needs a product decision first, see `PLAN.md`.
 
 ### Shipped in Phase 1
 
@@ -83,17 +83,17 @@ Do not start until the track record shows the signals are worth paying for.
 
 ### Next
 
-- [ ] **Signals:** count a trader only on their net side when they hold both sides of a market. Market makers holding both sides currently count toward both signals.
-- [ ] **Profiles:** group both legs of a hedged market into one row with "pays $X if A / $Y if B".
+- [x] **Signals:** count a trader only on their net side when they hold both sides of a market. Market makers holding both sides currently count toward both signals.
+- [x] **Profiles:** group both legs of a hedged market into one row with "pays $X if A / $Y if B".
 
 ### Pro features, in build order
 
 1. [ ] **Alerts.** New signal formed, whale added, whale trimmed or exited. Exit and trim detection and Discord delivery already exist in `monitor.ts`; make them per user and add Telegram or email.
-2. [ ] **Follow a whale.** Alerts on one trader's moves, plus their full position history.
+2. [x] **Follow a whale.** Alerts on one trader's moves, plus their full position history.
 3. [ ] **Full track record.** Per-signal history and CSV export. The summary stays free.
-4. [ ] **Kalshi price parity.** Show the Kalshi price beside each Polymarket signal. Needs a way to match the same event across both venues. First confirm whether Kalshi exposes trader positions; the assumption is that it does not.
-5. [ ] **Mentions tab.** Earnings-call word markets priced from historical base rates, using the approach in `../python-mentions/predict_mentions.ipynb`, not the OpenAI over/underpriced script. Needs transcripts for far more than the three companies on hand.
-6. [ ] **API access** as a higher tier, once the endpoints are stable.
+4. [x] **Kalshi price parity.** Show the Kalshi price beside each Polymarket signal. Needs a way to match the same event across both venues. First confirm whether Kalshi exposes trader positions; the assumption is that it does not.
+5. [ ] **Mentions tab.** Earnings-call word markets priced from historical base rates, using the approach in `../python-mentions/predict_mentions.ipynb`, not the OpenAI over/underpriced script. Needs transcripts for far more than the three companies on hand. Plan in `PLAN.md`.
+6. [x] **API access** as a higher tier, once the endpoints are stable.
 
 ### Free vs Pro
 
