@@ -74,3 +74,10 @@ export function toCsv(header: string[], rows: (string | number | null | undefine
   return [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
 }
 
+
+// A trader's positions with both legs of one market together (hedges, market makers), first-seen order kept
+export function byMarket<T extends { conditionId: string }>(positions: T[]): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const p of positions) (groups.get(p.conditionId) ?? groups.set(p.conditionId, []).get(p.conditionId)!).push(p);
+  return [...groups.values()];
+}

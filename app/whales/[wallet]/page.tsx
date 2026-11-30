@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { api, loadSignals, loadTrader } from "@/lib/signals";
 import { followWhale, unfollowWhale } from "../../account-actions";
 import { FREE_DELAY_HOURS, FREE_ROWS, gateSignals, getViewer, signalKey } from "@/lib/plan";
-import { ago, cents, compact, label, usd } from "@/lib/format";
+import { ago, byMarket, cents, compact, label, usd } from "@/lib/format";
 import { LineChart } from "../../line-chart";
 import { Avatar, MarketImage, More, Side, Skeleton, Stat, Unavailable, container, traderName } from "../../ui";
 
@@ -28,7 +28,8 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
 
   const name = traderName(t.name, t.wallet);
   const change = t.pnl.length > 1 ? t.pnl[t.pnl.length - 1].v - t.pnl[0].v : null;
-  const positions = viewer.pro ? t.positions : t.positions.slice(0, FREE_ROWS);
+  const markets = byMarket(t.positions);
+  const positions = viewer.pro ? markets : markets.slice(0, FREE_ROWS);
   const trades = viewer.pro ? recent : recent.slice(0, FREE_ROWS);
   const tone = (n: number | null) => (n == null ? "" : n >= 0 ? "text-yes" : "text-no");
   const alerts = viewer.pro && viewer.user
@@ -36,24 +37,39 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
     : null;
   const following = !!alerts?.follows.some((f) => f.wallet === t.wallet.toLowerCase());
   const SHOWN = 25;
-  const posRow = (p: (typeof positions)[number]) => (
-              <tr key={`${p.conditionId}:${p.outcome}`} className="border-b border-line/60 last:border-0 hover:bg-raised/60">
-      <td className="max-w-0 w-[44%] px-3 py-2">
-        <Link href={`/markets/${p.conditionId}?outcome=${encodeURIComponent(p.outcome)}`} className="flex items-center gap-2.5" title={p.title ?? ""}>
-          <MarketImage src={p.icon} size={30} />
-          <span className="min-w-0">
-            <span className="block truncate hover:underline">{p.title ?? "Unknown market"}</span>
-            <Side outcome={p.outcome} />
-          </span>
-        </Link>
-      </td>
-      <td className="px-3 py-2 text-right font-mono tabular-nums">{cents(p.avgPrice)}</td>
-      <td className="px-3 py-2 text-right font-mono tabular-nums">{cents(p.curPrice)}</td>
-      <td className="px-3 py-2 text-right font-mono tabular-nums">{compact(p.size)}</td>
-      <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums">{usd(p.value)}</td>
-      <td className={`px-3 py-2 text-right font-mono tabular-nums ${tone(p.pnl)}`}>{usd(p.pnl)}</td>
-    </tr>
-  );
+  // one row per market; a hedge lists each leg, and what the whole position pays for each outcome
+  // (every share pays $1 if its outcome wins)
+  const posRow = (legs: (typeof positions)[number]) => {
+    const [p] = legs;
+    const hedged = legs.length > 1;
+    const value = legs.reduce((a, l) => a + l.value, 0), pnl = legs.reduce((a, l) => a + l.pnl, 0);
+    const perLeg = (f: (l: (typeof legs)[number]) => string) =>
+      legs.map((l) => <span key={l.outcome} className="block">{f(l)}</span>);
+    return (
+      <tr key={p.conditionId} className="border-b border-line/60 last:border-0 hover:bg-raised/60">
+        <td className="max-w-0 w-[44%] px-3 py-2">
+          <Link href={`/markets/${p.conditionId}${hedged ? "" : `?outcome=${encodeURIComponent(p.outcome)}`}`} className="flex items-center gap-2.5" title={p.title ?? ""}>
+            <MarketImage src={p.icon} size={30} />
+            <span className="min-w-0">
+              <span className="block truncate hover:underline">{p.title ?? "Unknown market"}</span>
+              {hedged ? (
+                <span className="block truncate text-xs text-dim">
+                  Hedged: pays {legs.map((l) => `${usd(l.size)} if ${l.outcome}`).join(" / ")}
+                </span>
+              ) : (
+                <Side outcome={p.outcome} />
+              )}
+            </span>
+          </Link>
+        </td>
+        <td className="px-3 py-2 text-right font-mono tabular-nums">{perLeg((l) => `${hedged ? `${l.outcome} ` : ""}${cents(l.avgPrice)}`)}</td>
+        <td className="px-3 py-2 text-right font-mono tabular-nums">{perLeg((l) => cents(l.curPrice))}</td>
+        <td className="px-3 py-2 text-right font-mono tabular-nums">{perLeg((l) => compact(l.size))}</td>
+        <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums">{usd(value)}</td>
+        <td className={`px-3 py-2 text-right font-mono tabular-nums ${tone(pnl)}`}>{usd(pnl)}</td>
+      </tr>
+    );
+  };
   const pill = "inline-flex h-8 cursor-pointer items-center rounded-md border px-3 text-sm font-medium";
 
   return (
@@ -143,7 +159,7 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
 
       <section className="overflow-x-auto rounded-lg border border-line bg-panel">
         <table className="w-full min-w-[760px] border-collapse text-sm">
-          <caption className="border-b border-line px-3 py-2 text-left font-semibold">Open positions ({t.positions.length})</caption>
+          <caption className="border-b border-line px-3 py-2 text-left font-semibold">Open positions ({markets.length})</caption>
           <thead>
             <tr className="border-b border-line text-xs text-dim">
               <th scope="col" className={`${th} text-left`}>Market</th>
@@ -169,7 +185,7 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
             </table>
           </details>
         )}
-        <More hidden={t.positions.length - positions.length} what="positions" />
+        <More hidden={markets.length - positions.length} what="positions" />
       </section>
 
       <section className="overflow-x-auto rounded-lg border border-line bg-panel">
