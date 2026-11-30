@@ -45,3 +45,10 @@ test("upsert error returns 500 so Stripe retries", async () => {
   assert.equal(await syncCustomer("cus_1", deps), 500);
   assert.deepEqual(calls.keys, []);
 });
+
+test("cancellation of a deleted account acks instead of retrying; other save errors still retry", async () => {
+  const gone = setup([sub({ status: "canceled", user: "u1" })], { upsert: async () => ({ error: { code: "23503" } }) });
+  assert.equal(await syncCustomer("cus_1", gone.deps), 200);
+  const down = setup([sub({ status: "canceled", user: "u1" })], { upsert: async () => ({ error: { code: "08006" } }) });
+  assert.equal(await syncCustomer("cus_1", down.deps), 500);
+});

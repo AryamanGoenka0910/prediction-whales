@@ -24,6 +24,33 @@ export async function sendMagicLink(_prev: FormState, formData: FormData): Promi
 
 export async function signOut() {
   if (authEnabled) await (await supabaseServer()).auth.signOut();
+  revalidatePath("/", "layout"); // drop pages the browser cached while signed in
+  redirect("/");
+}
+
+// Cancels any subscription immediately (no refund for the rest of the period), then deletes the user's
+// data on the API server and the Supabase user. Deleting the user ends their sessions on every device,
+// and the subscriptions row goes with it (on delete cascade). Stripe keeps its own payment records.
+export async function deleteAccount(formData: FormData) {
+  const viewer = await getViewer();
+  if (!viewer.user) redirect("/login?next=/account");
+  if (formData.get("confirm") !== "DELETE") redirect("/account?delete=confirm");
+  const { id } = viewer.user;
+
+  // Billing stops first: if any step fails, nothing is deleted and they can retry
+  const customer = billingEnabled ? await customerIdFor(id) : null;
+  if (customer) {
+    const { data: subs } = await stripe().subscriptions.list({ customer, status: "all", limit: 100 });
+    for (const s of subs) {
+      if (s.status !== "canceled" && s.status !== "incomplete_expired") await stripe().subscriptions.cancel(s.id);
+    }
+  }
+  await api(`/api/users?${new URLSearchParams({ userId: id })}`, undefined, "DELETE");
+  const { error } = await supabaseAdmin().auth.admin.deleteUser(id);
+  if (error) throw error;
+
+  await (await supabaseServer()).auth.signOut({ scope: "local" }); // the user is gone; just clear this browser's cookies
+  revalidatePath("/", "layout");
   redirect("/");
 }
 

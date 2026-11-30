@@ -58,7 +58,8 @@ export async function syncCustomer(customerId: string, d: SyncDeps): Promise<200
     plan,
     updated_at: new Date().toISOString(),
   });
-  if (error) return 500;
+  // 23503 (foreign key): the user deleted their account, and this is the cancellation that deletion caused
+  if (error) return (error as { code?: string }).code === "23503" ? 200 : 500;
   // Off the API plan (cancelled, unpaid, or moved back to Pro): their keys stop working now.
   // A failure returns 5xx so Stripe retries rather than leaving a non-payer with live keys.
   // Same for Pro's Telegram alerts once they are no longer paying (their follows are kept for if they return).

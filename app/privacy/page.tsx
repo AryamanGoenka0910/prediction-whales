@@ -12,7 +12,7 @@ const SECTIONS: [string, string][] = [
   ["How we use it", "To sign you in, take payment, send the alerts and emails you asked for, run the API, keep the service secure, and fix problems. We do not sell your data."],
   ["Who processes it", "Supabase (accounts and database), Stripe (payments), Telegram (alerts), and our hosting provider. We also use Anthropic to match markets; no personal data is sent to it."],
   ["Retention", "We keep account data while your account is active and for a reasonable period after, as needed for billing records and legal duties. Server logs are kept for a short period. Waitlist emails are kept until you ask us to remove them."],
-  ["Deletion requests", `Email ${E} to delete your account and data. We will act within a reasonable time, keeping only what the law requires, such as payment records.`],
+  ["Deletion requests", `Delete your account and data from your account page at any time, or email ${E}. Deleting cancels any subscription immediately. We keep only what the law requires, such as payment records.`],
   ["Your rights", "Depending on where you live (for example under GDPR or CCPA) you may have the right to access, correct, delete or export your data, to object to or restrict processing, and to opt out of the sale or sharing of personal data (we do neither). Email us to use these rights, and you may also complain to your local data protection authority."],
   ["Children", "The service is not for anyone under 18, and we do not knowingly collect data from children."],
   ["Changes", "We will post updates here with a new date."],
