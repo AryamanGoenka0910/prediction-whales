@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { badgesFor, compact, day, toCsv } from "./format";
+import { badgesFor, byMarket, compact, day, toCsv } from "./format";
 import { gateSignals, publicTrackRecord } from "./plan";
 import type { Signal } from "./signals";
 
@@ -57,4 +57,9 @@ test("free track record hides recent open signals only", () => {
   ];
   assert.deepEqual(publicTrackRecord(all, false, now).map((s) => s.id), ["freshDone", "oldOpen"]);
   assert.equal(publicTrackRecord(all, true, now).length, 3);
+});
+
+test("byMarket puts both legs of a market together in first-seen order", () => {
+  const g = byMarket([{ conditionId: "a", o: "Yes" }, { conditionId: "b", o: "No" }, { conditionId: "a", o: "No" }]);
+  assert.deepEqual(g.map((legs) => legs.map((p) => `${p.conditionId}${p.o}`)), [["aYes", "aNo"], ["bNo"]]);
 });
