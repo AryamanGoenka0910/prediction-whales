@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowDownUp, ChartColumn, Gem, ListChecks, Radar, Trophy, Users, type LucideIcon } from "lucide-react";
+import { ArrowDownUp, ChartColumn, Gem, LayoutDashboard, ListChecks, Radar, Trophy, Users, type LucideIcon } from "lucide-react";
 import { LINKS } from "./ui";
 
 const ICONS: Record<string, LucideIcon> = {
-  "/signals": Radar, "/moves": ArrowDownUp, "/analytics": ChartColumn,
+  "/dashboard": LayoutDashboard, "/signals": Radar, "/moves": ArrowDownUp, "/analytics": ChartColumn,
   "/leaderboard": Trophy, "/whales": Users, "/track-record": ListChecks, "/pricing": Gem,
 };
 

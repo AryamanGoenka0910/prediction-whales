@@ -9,7 +9,7 @@ export interface AlertSettings {
 const button = "inline-flex h-9 cursor-pointer items-center rounded-md px-3 text-sm font-semibold transition-colors duration-150";
 const short = (w: string) => `${w.slice(0, 6)}…${w.slice(-4)}`;
 
-export function TelegramAlerts({ settings, full }: { settings: AlertSettings; full: boolean }) {
+export function TelegramAlerts({ settings }: { settings: AlertSettings }) {
   return (
     <section aria-labelledby="tg-alerts" className="space-y-3 rounded-lg border border-line bg-panel p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -48,7 +48,6 @@ export function TelegramAlerts({ settings, full }: { settings: AlertSettings; fu
 
       <div className="text-sm">
         <h3 className="font-medium">Whales you follow</h3>
-        {full && <p role="alert" className="mt-1 text-no">You follow 20 whales already. Unfollow one first.</p>}
         {settings.follows.length === 0 ? (
           <p className="mt-1 text-dim">
             None yet. Open any trader from the <Link href="/leaderboard" className="underline">leaderboard</Link> and press Follow

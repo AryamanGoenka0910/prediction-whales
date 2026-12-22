@@ -1,11 +1,14 @@
 // Who is viewing, and whether they get Pro. Server-only: reads the session cookie.
 import { cache } from "react";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 
 export const FREE_DELAY_HOURS = 4;  // free users see a signal or move this long after it happens
 export const FREE_SIGNAL_LIMIT = 10;
+export const FREE_FOLLOWS = 5;      // traders, and separately markets, a free user can follow
+export const PRO_FOLLOWS = 20;      // the API's MAX_FOLLOWS caps this too
 export const FREE_ROWS = 5;         // rows shown per table on trader and market pages
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -18,7 +21,8 @@ export function safePath(next: unknown, fallback = "/signals"): string {
   if (typeof next !== "string" || next === "") return fallback;
   try {
     const url = new URL(next, "http://site.invalid");
-    return url.origin === "http://site.invalid" ? url.pathname + url.search + url.hash : fallback;
+    // "/.//x.com" stays on the origin but its path normalizes to "//x.com"
+    return url.origin === "http://site.invalid" && !url.pathname.startsWith("//") ? url.pathname + url.search + url.hash : fallback;
   } catch {
     return fallback;
   }
@@ -54,6 +58,9 @@ export interface Viewer {
   user: { id: string; email: string | null } | null;
   pro: boolean;
   api: boolean; // on the API plan: Pro plus API keys
+  interval: string | null; // 'month' or 'year' while subscribed
+  // No access, but still has a subscription to sort out in the billing portal: a declined renewal, or a pause
+  stopped: "failed" | "paused" | null;
 }
 
 const ACTIVE = new Set(["active", "trialing"]);
@@ -62,17 +69,26 @@ const ACTIVE = new Set(["active", "trialing"]);
 export const getViewer = cache(async (): Promise<Viewer> => {
   // local development without Stripe: DEV_UNLOCK_PRO=1 shows everything; never honoured in production
   const devPro = process.env.NODE_ENV !== "production" && process.env.DEV_UNLOCK_PRO === "1";
-  if (!authEnabled) return { user: null, pro: devPro, api: false };
+  if (!authEnabled) return { user: null, pro: devPro, api: false, interval: null, stopped: null };
+  await connection(); // Supabase reads the clock, which Next refuses while prefetching a signed-in page
   const supabase = await supabaseServer();
   // getClaims verifies the session token's signature locally; proxy.ts already made the network call that refreshes it
   const { data } = await supabase.auth.getClaims();
   const id = data?.claims.sub;
-  if (!id) return { user: null, pro: devPro, api: false };
-  const { data: sub } = await supabase.from("subscriptions").select("status, plan").eq("user_id", id).maybeSingle();
+  if (!id) return { user: null, pro: devPro, api: false, interval: null, stopped: null };
+  const { data: sub } = await supabase.from("subscriptions").select("status, plan, billing_interval").eq("user_id", id).maybeSingle();
   const active = ACTIVE.has(sub?.status ?? "");
   // DEV_UNLOCK_PRO also unlocks API keys locally, so the key flow can be tried without Stripe
-  return { user: { id, email: data.claims.email ?? null }, pro: devPro || active, api: devPro || (active && sub?.plan === "api") };
+  return {
+    user: { id, email: data.claims.email ?? null },
+    pro: devPro || active,
+    api: devPro || (active && sub?.plan === "api"),
+    interval: active ? (sub?.billing_interval ?? null) : null,
+    stopped: ["past_due", "unpaid"].includes(sub?.status ?? "") ? "failed" : sub?.status === "paused" ? "paused" : null,
+  };
 });
+
+export const followLimit = (pro: boolean) => (pro ? PRO_FOLLOWS : FREE_FOLLOWS);
 
 export const signalKey = (s: { conditionId: string; outcome: string }) => `${s.conditionId}::${s.outcome}`;
 

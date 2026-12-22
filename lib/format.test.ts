@@ -22,6 +22,7 @@ test("badges", () => {
 
 test("csv quotes and defuses formulas", () => {
   assert.equal(toCsv(["a", "b"], [["x,y", '=HYPERLINK("evil")'], [null, 3]]), 'a,b\r\n"x,y","\'=HYPERLINK(""evil"")"\r\n,3');
+  assert.equal(toCsv(["a"], [["\t=1+1"]]), "a\r\n'\t=1+1");
 });
 
 test("free users get the strongest delayed signals only", () => {

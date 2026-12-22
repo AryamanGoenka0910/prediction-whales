@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { api, loadSignals, loadTrader } from "@/lib/signals";
-import { followWhale, unfollowWhale } from "../../account-actions";
+import { loadFollows, loadSignals, loadTrader } from "@/lib/signals";
+import { FollowButton } from "../../follow-buttons";
 import { FREE_DELAY_HOURS, FREE_ROWS, gateSignals, getViewer, signalKey } from "@/lib/plan";
 import { ago, cents, compact, label, usd } from "@/lib/format";
 import { LineChart } from "../../line-chart";
@@ -31,10 +31,8 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
   const positions = viewer.pro ? t.positions : t.positions.slice(0, FREE_ROWS);
   const trades = viewer.pro ? recent : recent.slice(0, FREE_ROWS);
   const tone = (n: number | null) => (n == null ? "" : n >= 0 ? "text-yes" : "text-no");
-  const alerts = viewer.pro && viewer.user
-    ? await api<{ enabled: boolean; follows: { wallet: string }[] }>(`/api/alerts?${new URLSearchParams({ userId: viewer.user.id })}`).catch(() => null)
-    : null;
-  const following = !!alerts?.follows.some((f) => f.wallet === t.wallet.toLowerCase());
+  const follows = viewer.user ? await loadFollows(viewer.user.id) : null;
+  const following = !!follows?.traders.includes(t.wallet.toLowerCase());
   const SHOWN = 25;
   const posRow = (p: (typeof positions)[number]) => (
               <tr key={`${p.conditionId}:${p.outcome}`} className="border-b border-line/60 last:border-0 hover:bg-raised/60">
@@ -54,7 +52,6 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
       <td className={`px-3 py-2 text-right font-mono tabular-nums ${tone(p.pnl)}`}>{usd(p.pnl)}</td>
     </tr>
   );
-  const pill = "inline-flex h-8 cursor-pointer items-center rounded-md border px-3 text-sm font-medium";
 
   return (
     <div className="space-y-4">
@@ -67,22 +64,7 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {alerts?.enabled ? (
-            <form action={following ? unfollowWhale : followWhale}>
-              <input type="hidden" name="wallet" value={t.wallet} />
-              <button
-                type="submit"
-                title={following ? "Stop Telegram alerts for this trader" : "Telegram alert on each trade of $1,000 or more"}
-                className={`${pill} ${following ? "border-line hover:bg-raised" : "border-brand bg-brand text-white hover:bg-brand/85"}`}
-              >
-                {following ? "Following" : "Follow"}
-              </button>
-            </form>
-          ) : !viewer.pro && (
-            <Link href="/pricing" className={`${pill} border-line hover:bg-raised`} title="Pro: Telegram alerts on this trader's trades">
-              Follow (Pro)
-            </Link>
-          )}
+          {(!viewer.user || follows) && <FollowButton wallet={t.wallet} name={name} following={following} />}
           {t.score && (
             <span className="rounded-md border border-line bg-panel px-2.5 py-1 text-sm" title="Our 0 to 1 quality score, from the category where this trader scored best">
               Quality <span className={`font-mono font-semibold ${t.score.score >= 0.5 ? "text-yes" : ""}`}>{t.score.score.toFixed(2)}</span>
