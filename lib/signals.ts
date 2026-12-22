@@ -285,3 +285,42 @@ export async function loadMarket(conditionId: string): Promise<MarketDetail | "m
     return e instanceof ApiError && e.status === 404 ? "missing" : null;
   }
 }
+
+// ─── Dashboard: what one user follows ─────────────────────────────────────────
+
+export interface Follows { traders: string[]; markets: { conditionId: string; outcome: string }[] }
+
+export async function loadFollows(userId: string): Promise<Follows | null> {
+  try {
+    return await api<Follows>(`/api/follows?${new URLSearchParams({ userId })}`);
+  } catch {
+    return null;
+  }
+}
+
+export interface Dashboard {
+  // data is null when Polymarket didn't answer for that one
+  traders: {
+    wallet: string; score: number | null; winRate: number | null;
+    data: { name: string | null; value: number | null; pnl30d: number | null; trades: TraderTrade[] } | null;
+  }[];
+  markets: {
+    conditionId: string; outcome: string; startPrice: number | null; since: string; icon: string | null;
+    moves: Omit<Move, "minutesAgo">[];
+    data: { title: string | null; closed: boolean; finalPrice: number | null; price: number | null; priceDayAgo: number | null } | null;
+    kalshi: Signal["kalshi"];
+    alert: { target: number; above: boolean } | null;
+  }[];
+  lastVisit: number | null; // unix seconds, null on the first visit
+  telegram: { enabled: boolean; linked: boolean };
+  now: number;
+}
+
+export async function loadDashboard(userId: string, max: number): Promise<Dashboard | null> {
+  try {
+    const d = await api<Omit<Dashboard, "now">>(`/api/dashboard?${new URLSearchParams({ userId, max: String(max) })}`);
+    return { ...d, now: Math.floor(Date.now() / 1000) };
+  } catch {
+    return null;
+  }
+}

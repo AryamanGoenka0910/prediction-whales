@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { loadMarket, loadSignals } from "@/lib/signals";
+import { loadFollows, loadMarket, loadSignals } from "@/lib/signals";
 import { FREE_DELAY_HOURS, FREE_ROWS, gateSignals, getViewer, signalKey } from "@/lib/plan";
 import { ago, cents, compact, label, pct, usd } from "@/lib/format";
 import { LineChart } from "../../line-chart";
 import { Legend } from "../../charts";
+import { TrackButton } from "../../follow-buttons";
 import { Avatar, MarketImage, More, Pills, Side, Skeleton, Stat, Unavailable, container, traderName } from "../../ui";
 
 export const metadata: Metadata = { title: "Market", description: "Which top Polymarket traders hold this market and on which side." };
@@ -35,6 +36,8 @@ async function Market({ params, searchParams }: Props) {
   const movesHere = allMoves.filter((x) => x.outcome === selected.outcome);
   const holders = viewer.pro ? selected.holders : selected.holders.slice(0, FREE_ROWS);
   const moves = viewer.pro ? allMoves : allMoves.slice(0, FREE_ROWS);
+  const follows = viewer.user ? await loadFollows(viewer.user.id) : null;
+  const tracking = !!follows?.markets.some((x) => x.conditionId === m.conditionId && x.outcome === selected.outcome);
   const href = (o: string) => `/markets/${m.conditionId}?outcome=${encodeURIComponent(o)}`;
 
   return (
@@ -49,6 +52,8 @@ async function Market({ params, searchParams }: Props) {
             {selected.resolved ? `Resolved: ${selected.outcome} settled at ${cents(selected.finalPrice ?? 0)}` : m.closed ? "Trading closed, awaiting resolution" : "Open for trading"}
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        {(!viewer.user || follows) && <TrackButton conditionId={m.conditionId} outcome={selected.outcome} title={m.title ?? "this market"} tracking={tracking} />}
         {m.eventSlug && (
           <a
             href={`https://polymarket.com/event/${m.eventSlug}`}
@@ -59,6 +64,7 @@ async function Market({ params, searchParams }: Props) {
             Trade on Polymarket ↗
           </a>
         )}
+        </div>
       </div>
 
       <Pills

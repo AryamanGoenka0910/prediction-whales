@@ -51,7 +51,7 @@ function AccountLinks({ viewer }: { viewer: Viewer | null }) {
       )}
       {pro && <span className="rounded bg-yes/15 px-1.5 py-0.5 text-xs font-semibold text-yes">PRO</span>}
       <Link
-        href={viewer?.user ? "/account" : "/login"}
+        href={viewer?.user ? "/account" : "/login?next=/dashboard"}
         className="flex h-8 items-center rounded-md px-2 text-sm font-medium text-dim transition-colors duration-150 hover:text-fg"
       >
         {viewer?.user ? "Account" : "Sign in"}

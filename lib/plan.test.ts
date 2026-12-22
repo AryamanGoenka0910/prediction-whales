@@ -6,7 +6,7 @@ import { pickSubscription } from "./stripe";
 test("sign-in redirects stay on this site", () => {
   assert.equal(safePath("/account?upgraded=1"), "/account?upgraded=1");
   assert.equal(safePath("/whales/0xabc#top"), "/whales/0xabc#top");
-  for (const evil of ["//evil.com", "/\\evil.com", "\\\\evil.com", "https://evil.com/x", "javascript:alert(1)", " //evil.com"]) {
+  for (const evil of ["//evil.com", "/\\evil.com", "\\\\evil.com", "https://evil.com/x", "javascript:alert(1)", " //evil.com", "/.//evil.com", "/x/..//evil.com"]) {
     assert.equal(safePath(evil), "/signals", evil);
   }
   assert.equal(safePath(null), "/signals");

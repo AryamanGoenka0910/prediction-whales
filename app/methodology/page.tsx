@@ -10,7 +10,7 @@ const WEIGHTS = [
 ];
 
 const STEPS = [
-  { n: "1", title: "Start from the leaderboard", body: "For each of seven categories we take the 100 most profitable Polymarket traders of the past month: mentions, elections, crypto, sports, economics, politics and finance." },
+  { n: "1", title: "Start from the leaderboard", body: "For each of seven categories we take the 100 most profitable Polymarket traders of the past month: mentions, elections, crypto, sports, economics, politics and finance. Polymarket's own leaderboard credits some wallets with profits they never made, so we check each trader against their profit history and leave out the false ones." },
   { n: "2", title: "Score every trader", body: "Each trader gets a quality score from 0 to 1 built from three parts, shown below. Traders under 0.50 are dropped." },
   { n: "3", title: "Find agreement", body: "We read the open positions of the traders who remain. When three or more hold the same side of the same market, that is a signal." },
   { n: "4", title: "Rank by conviction", body: "A signal's conviction is the sum of its traders' quality scores, so more traders and better traders both push it up." },
