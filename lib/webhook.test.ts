@@ -15,6 +15,8 @@ const db = { subscriptions: [] as Row[], billing_operations: [] as Row[], stripe
 const st = { subs: [] as Row[], sessions: new Map<string, Row>(), byKey: new Map<string, { params: string; result: Row }>(), updates: 0 };
 let revoked: string[] = [];
 let failNextSave = false;
+let saveError: string | null = null; // a Postgres error code for every subscription save
+let cancelled: string[] = [];
 let beforeApply: (() => void) | null = null;
 const user = { id: "11111111-1111-4111-8111-111111111111", email: "a@b.co" };
 
@@ -36,6 +38,7 @@ globalThis.fetch = (async (input: any, init: any = {}) => {
   if (url.host === "api.test") { revoked.push(url.pathname); return json({ ok: true }); }
   if (url.pathname.endsWith("/rpc/apply_subscription")) {
     beforeApply?.(); beforeApply = null;
+    if (saveError) return json({ message: "failed", code: saveError }, 409);
     return applySubscription(body) ? json(null) : json({ message: "subscription row changed" }, 400);
   }
   const table = db[url.pathname.split("/").pop() as "subscriptions" | "billing_operations"];
@@ -73,6 +76,7 @@ const load = async () => {
   s.subscriptions.list = async () => ({ data: structuredClone(st.subs) });
   s.subscriptions.retrieve = async (id: string) => st.subs.find((x) => x.id === id);
   s.subscriptions.update = async (id: string, p: Row, o: Row) => once(o.idempotencyKey, p, () => { st.updates++; return { id }; });
+  s.subscriptions.cancel = async (id: string) => { cancelled.push(id); st.subs.find((x) => x.id === id)!.status = "canceled"; };
   s.billingPortal.sessions.create = async () => ({ url: "https://portal" });
   s.checkout.sessions.create = async (p: Row, o: Row) => once(o.idempotencyKey, p, () => {
     const id = `cs_${st.sessions.size + 1}`;
@@ -80,6 +84,8 @@ const load = async () => {
     st.sessions.set(id, session);
     return session;
   });
+  s.checkout.sessions.list = async (p: Row) => ({ data: [...st.sessions.values()].filter((x) => x.customer === p.customer && x.status === p.status) });
+  s.checkout.sessions.expire = async (id: string) => { st.sessions.get(id)!.status = "expired"; };
   s.checkout.sessions.retrieve = async (id: string) => st.sessions.get(id);
   return { POST: route.POST, ...checkout, s };
 };
@@ -99,7 +105,7 @@ const subEvent = (id?: string) => send("customer.subscription.updated", { id: "s
 beforeEach(() => {
   Object.assign(db, { subscriptions: [], billing_operations: [], stripe_events: [] });
   Object.assign(st, { subs: [], sessions: new Map(), byKey: new Map(), updates: 0 });
-  revoked = []; failNextSave = false; beforeApply = null;
+  revoked = []; failNextSave = false; beforeApply = null; saveError = null; cancelled = [];
 });
 
 test("checkout: yearly price through Managed Payments; a repeated request returns the same session", async () => {
@@ -212,4 +218,23 @@ test("webhook: a different customer claiming a saved user is rejected", async ()
   st.subs = [sub("canceled")];
   assert.equal(await subEvent(), 400);
   assert.equal(db.subscriptions[0].status, "active");
+});
+
+test("webhook: cancelling a deleted account's subscription is accepted, not retried; other save errors still retry", async () => {
+  st.subs = [sub("canceled")];
+  saveError = "23503";
+  assert.equal(await subEvent(), 200);
+  saveError = "08006";
+  assert.equal(await subEvent(), 500);
+});
+
+test("deleting an account closes open checkouts, then cancels what is still running", async () => {
+  const { startPlan, stopBilling } = await load();
+  await stopBilling(user.id); // never bought anything: nothing to do
+  await startPlan(user, "pro", "year", randomUUID());
+  st.subs = [sub("canceled", "pro_m", "sub_old"), sub("past_due", "pro_m", "sub_live")];
+  await stopBilling(user.id);
+  assert.equal(st.sessions.get("cs_1")!.status, "expired");
+  assert.deepEqual(st.subs.map((s) => [s.id, s.status]), [["sub_old", "canceled"], ["sub_live", "canceled"]]);
+  assert.deepEqual(cancelled, ["sub_live"]);
 });

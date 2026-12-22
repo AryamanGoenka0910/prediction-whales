@@ -51,6 +51,18 @@ export async function billingPortalUrl(userId: string): Promise<string> {
   return (await stripe().billingPortal.sessions.create({ customer: row.stripe_customer_id, return_url: `${siteUrl()}/account` })).url;
 }
 
+// Before an account is deleted: cancels its subscriptions now (no refund), and closes checkouts left open in
+// another tab first, so nobody can still pay for an account that is gone
+export async function stopBilling(userId: string): Promise<void> {
+  const row = await must(supabaseAdmin().from("subscriptions").select("stripe_customer_id").eq("user_id", userId).maybeSingle());
+  const customer = row?.stripe_customer_id;
+  if (!customer) return;
+  for (const s of (await stripe().checkout.sessions.list({ customer, status: "open", limit: 100 })).data) await stripe().checkout.sessions.expire(s.id);
+  for (const s of (await stripe().subscriptions.list({ customer, status: "all", limit: 100 })).data) {
+    if (s.status !== "canceled" && s.status !== "incomplete_expired") await stripe().subscriptions.cancel(s.id);
+  }
+}
+
 // Returns where to send the browser. The same request key and price always resolve to the same operation.
 export async function startPlan(
   user: { id: string; email: string | null }, plan: Plan, interval: Interval, requestKey: string, country: string | null = null

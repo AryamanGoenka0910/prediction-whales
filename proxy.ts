@@ -20,7 +20,9 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+  // A revoked session clears itself (session_not_found); a deleted user's cookies are cleared here
+  const { error } = await supabase.auth.getUser();
+  if (error?.code === "user_not_found") await supabase.auth.signOut({ scope: "local" });
   return response;
 }
 

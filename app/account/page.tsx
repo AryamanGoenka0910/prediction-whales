@@ -6,7 +6,7 @@ import { getViewer, publicApiUrl } from "@/lib/plan";
 import { api } from "@/lib/signals";
 import { operationOutcome, type Outcome } from "@/lib/checkout";
 import { apiBillingEnabled, billingEnabled, yearlyEnabled } from "@/lib/stripe";
-import { openBillingPortal, signOut } from "../account-actions";
+import { deleteAccount, openBillingPortal, signOut } from "../account-actions";
 import { PageHeader, Skeleton, container } from "../ui";
 import { ApiKeys, type KeyRow } from "./api-keys";
 import { TelegramAlerts, type AlertSettings } from "./telegram-alerts";
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Account", description: "Your plan, A
 
 const button = "inline-flex h-10 cursor-pointer items-center rounded-md px-4 text-sm font-semibold transition-colors duration-150";
 
-type Params = { checkout?: string };
+type Params = { checkout?: string; delete?: string };
 
 const OUTCOMES: Record<Outcome["state"], string> = {
   confirmed: "Payment confirmed. If your new plan isn't shown below yet, reload in a few seconds.",
@@ -26,7 +26,7 @@ const OUTCOMES: Record<Outcome["state"], string> = {
 };
 
 async function Account({ searchParams }: { searchParams: Promise<Params> }) {
-  const [viewer, { checkout }] = await Promise.all([getViewer(), searchParams]);
+  const [viewer, { checkout, delete: deleteError }] = await Promise.all([getViewer(), searchParams]);
   if (!viewer.user) redirect("/login?next=/account");
   const keys = viewer.api
     ? await api<KeyRow[]>(`/api/keys?${new URLSearchParams({ userId: viewer.user.id })}`).catch(() => null)
@@ -83,6 +83,22 @@ async function Account({ searchParams }: { searchParams: Promise<Params> }) {
           <button type="submit" className={`${button} text-dim hover:text-fg`}>Sign out</button>
         </form>
       </div>
+      <details open={!!deleteError} className="rounded-lg border border-line bg-panel p-4">
+        <summary className="cursor-pointer text-sm font-semibold">Delete account</summary>
+        <form action={deleteAccount} className="mt-3 space-y-3 text-sm">
+          <p className="text-dim">
+            This permanently deletes your account, API keys, Telegram alerts, and the traders and markets you follow.
+            {viewer.pro && " Your subscription is cancelled right away, with no refund for the rest of this billing period."}
+          </p>
+          <label className="block">
+            <span className="text-dim">Type DELETE to confirm</span>
+            <input name="confirm" required autoComplete="off" aria-invalid={!!deleteError}
+              className="mt-1 block h-10 w-full rounded-md border border-line bg-raised px-3" />
+          </label>
+          {deleteError && <p role="alert" className="text-no">Type DELETE in capitals to confirm.</p>}
+          <button type="submit" className={`${button} border border-no/50 text-no hover:bg-no/10`}>Delete my account</button>
+        </form>
+      </details>
     </div>
   );
 }

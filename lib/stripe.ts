@@ -83,6 +83,8 @@ export async function syncCustomer(eventId: string, customerId: string, d: SyncD
       p_plan: plan,
       p_interval: best.items.data[0]?.price.recurring?.interval ?? null,
     });
+    // 23503 (foreign key): the user deleted their account, and this is the cancellation that deletion caused
+    if ((error as { code?: string } | null)?.code === "23503") return 200;
     if (error) continue;
     // Off the API plan (cancelled, unpaid, or moved back to Pro): their keys stop working now.
     // A failure returns 5xx so Stripe retries rather than leaving a non-payer with live keys; that retry is a
