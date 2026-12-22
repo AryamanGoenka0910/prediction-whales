@@ -64,11 +64,11 @@ export type Row = ReturnType<typeof derive>;
 
 // ─── CSV ──────────────────────────────────────────────────────────────────────
 
-// RFC 4180 quoting; a leading = + - @ is prefixed so spreadsheets don't run it as a formula
+// RFC 4180 quoting; a leading = + - @ tab or return is prefixed so spreadsheets don't run it as a formula
 export function toCsv(header: string[], rows: (string | number | null | undefined)[][]): string {
   const cell = (v: string | number | null | undefined) => {
     let t = v == null ? "" : String(v);
-    if (/^[=+\-@]/.test(t) && typeof v === "string") t = `'${t}`;
+    if (/^[=+\-@\t\r]/.test(t) && typeof v === "string") t = `'${t}`;
     return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
   };
   return [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");

@@ -2,9 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { authEnabled, getViewer, safePath, siteUrl, supabaseAdmin, supabaseServer } from "@/lib/plan";
+import { authEnabled, followLimit, getViewer, safePath, siteUrl, supabaseAdmin, supabaseServer } from "@/lib/plan";
 import { api, ApiError } from "@/lib/signals";
-import { apiBillingEnabled, billingEnabled, stripe } from "@/lib/stripe";
+import { visitorCountry } from "@/lib/countries";
+import { billingPortalUrl, startPlan, stopBilling } from "@/lib/checkout";
+import { billingEnabled, priceFor } from "@/lib/stripe";
 
 export type FormState = { ok: boolean; message: string } | null;
 
@@ -38,13 +40,7 @@ export async function deleteAccount(formData: FormData) {
   const { id } = viewer.user;
 
   // Billing stops first: if any step fails, nothing is deleted and they can retry
-  const customer = billingEnabled ? await customerIdFor(id) : null;
-  if (customer) {
-    const { data: subs } = await stripe().subscriptions.list({ customer, status: "all", limit: 100 });
-    for (const s of subs) {
-      if (s.status !== "canceled" && s.status !== "incomplete_expired") await stripe().subscriptions.cancel(s.id);
-    }
-  }
+  if (billingEnabled) await stopBilling(id);
   await api(`/api/users?${new URLSearchParams({ userId: id })}`, undefined, "DELETE");
   const { error } = await supabaseAdmin().auth.admin.deleteUser(id);
   if (error) throw error;
@@ -54,79 +50,17 @@ export async function deleteAccount(formData: FormData) {
   redirect("/");
 }
 
-async function customerIdFor(userId: string) {
-  const { data } = await supabaseAdmin().from("subscriptions").select("stripe_customer_id").eq("user_id", userId).maybeSingle();
-  return (data?.stripe_customer_id as string | null) ?? null;
-}
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-// One Stripe customer per user, saved before checkout, so every checkout (two tabs, a double click,
-// resubscribing) lands on the same customer and the webhook sees all of that user's subscriptions.
-async function customerFor(user: { id: string; email: string | null }): Promise<string> {
-  const existing = await customerIdFor(user.id);
-  if (existing) return existing;
-  const created = await stripe().customers.create({ email: user.email ?? undefined, metadata: { user_id: user.id } });
-  // ignoreDuplicates: if two requests race, the first saved customer wins and both use it
-  await supabaseAdmin().from("subscriptions").upsert(
-    { user_id: user.id, stripe_customer_id: created.id, status: "incomplete" },
-    { onConflict: "user_id", ignoreDuplicates: true }
-  );
-  return (await customerIdFor(user.id)) ?? created.id;
-}
-
-async function checkout(user: { id: string; email: string | null }, price: string): Promise<never> {
-  const customer = await customerFor(user);
-  const session = await stripe().checkout.sessions.create({
-    mode: "subscription",
-    line_items: [{ price, quantity: 1 }],
-    customer,
-    client_reference_id: user.id,
-    subscription_data: { metadata: { user_id: user.id } }, // the webhook maps the subscription back with this
-    allow_promotion_codes: true,
-    success_url: `${siteUrl()}/account?upgraded=1`,
-    cancel_url: `${siteUrl()}/pricing`,
-  });
-  redirect(session.url!);
-}
-
-// A failed card leaves past_due/unpaid (treated as Free), but the old subscription still retries:
-// a second checkout would charge them twice, so they fix the card in the portal instead
-async function sendToPortalIfPastDue(userId: string) {
-  const { data } = await supabaseAdmin().from("subscriptions").select("status").eq("user_id", userId).maybeSingle();
-  if (data && ["past_due", "unpaid"].includes(data.status)) await openBillingPortal();
-}
-
-export async function startCheckout() {
-  if (!billingEnabled) redirect("/pricing");
+// Starts a checkout, or moves an existing subscription to the chosen price (charged the difference now)
+export async function choosePlan(formData: FormData) {
+  const plan = formData.get("plan") === "api" ? "api" : "pro";
+  const interval = formData.get("interval") === "year" ? "year" : "month";
+  const requestKey = String(formData.get("requestKey") ?? "");
+  if (!billingEnabled || !priceFor(plan, interval) || !UUID.test(requestKey)) redirect("/pricing");
   const viewer = await getViewer();
   if (!viewer.user) redirect("/login?next=/pricing");
-  if (viewer.pro) redirect("/account");
-  await sendToPortalIfPastDue(viewer.user.id);
-  await checkout(viewer.user, process.env.STRIPE_PRICE_ID!);
-}
-
-// Pro subscribers move their existing subscription to the API price (charged the difference now),
-// so nobody pays for both plans; everyone else checks out for the API price
-export async function startApiCheckout() {
-  if (!apiBillingEnabled) redirect("/pricing");
-  const viewer = await getViewer();
-  if (!viewer.user) redirect("/login?next=/pricing");
-  if (viewer.api) redirect("/account");
-  await sendToPortalIfPastDue(viewer.user.id);
-
-  const { data } = await supabaseAdmin().from("subscriptions").select("stripe_subscription_id, status").eq("user_id", viewer.user.id).maybeSingle();
-  const found = data && ["active", "trialing"].includes(data.status) && data.stripe_subscription_id
-    ? await stripe().subscriptions.retrieve(data.stripe_subscription_id)
-    : null;
-  // the DB can lag Stripe (webhook delay): a subscription already cancelled there can't be updated
-  const current = found && ["active", "trialing"].includes(found.status) ? found : null;
-  if (!current) return checkout(viewer.user, process.env.STRIPE_API_PRICE_ID!);
-
-  await stripe().subscriptions.update(current.id, {
-    items: [{ id: current.items.data[0].id, price: process.env.STRIPE_API_PRICE_ID! }],
-    proration_behavior: "always_invoice",
-    payment_behavior: "pending_if_incomplete", // a declined upgrade charge leaves Pro untouched, not past_due
-  });
-  redirect("/account?upgraded=1"); // the webhook flips the plan within seconds
+  redirect(await startPlan(viewer.user, plan, interval, requestKey, await visitorCountry()));
 }
 
 // ─── API keys: the API server stores them; only API-plan users may hold any ───
@@ -176,26 +110,80 @@ export async function disconnectTelegram() {
   revalidatePath("/account");
 }
 
+// ─── Follows (any plan): what the dashboard shows. Pro's Telegram alerts use the trader follows too ─
+
+async function signedIn(next: string) {
+  const viewer = await getViewer();
+  if (!viewer.user) redirect(`/login?next=${encodeURIComponent(next)}`);
+  return { userId: viewer.user.id, max: followLimit(viewer.pro) };
+}
+
+const WALLET = /^0x[0-9a-fA-F]{40}$/;
+const CONDITION = /^0x[0-9a-fA-F]{64}$/;
+
 export async function followWhale(formData: FormData) {
-  const wallet = String(formData.get("wallet") ?? "");
-  const back = /^0x[0-9a-fA-F]{40}$/.test(wallet) ? `/whales/${wallet}` : "/account";
-  const user = await proUser(back);
+  // the dashboard's form also takes a pasted Polymarket profile link
+  const wallet = String(formData.get("wallet") ?? "").match(/0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/)?.[0];
+  if (!wallet) redirect("/dashboard?error=wallet");
+  const { userId, max } = await signedIn(`/whales/${wallet}`);
   try {
-    await api("/api/alerts/follows", { userId: user.id, wallet, minUsd: Number(formData.get("minUsd") ?? 1000) });
+    await api("/api/alerts/follows", { userId, wallet, max });
   } catch (e) {
-    if (e instanceof ApiError && e.status === 409) redirect("/account?follows=full"); // at the 20-whale limit
-    throw e;
+    redirect(`/dashboard?error=${e instanceof ApiError && e.status === 409 ? "traders-full" : "unavailable"}`);
   }
-  revalidatePath(back);
-  revalidatePath("/account");
+  revalidatePath(`/whales/${wallet}`);
+  revalidatePath("/dashboard");
+  if (formData.get("from") === "dashboard") redirect("/dashboard"); // clears an earlier ?error
 }
 
 export async function unfollowWhale(formData: FormData) {
-  const user = await proUser("/account");
+  const { userId } = await signedIn("/dashboard");
   const wallet = String(formData.get("wallet") ?? "");
-  await api(`/api/alerts/follows?${new URLSearchParams({ userId: user.id, wallet })}`, undefined, "DELETE");
+  if (!WALLET.test(wallet)) redirect("/dashboard");
+  await api(`/api/alerts/follows?${new URLSearchParams({ userId, wallet })}`, undefined, "DELETE");
   revalidatePath(`/whales/${wallet}`);
+  revalidatePath("/dashboard");
   revalidatePath("/account");
+}
+
+export async function trackMarket(formData: FormData) {
+  const conditionId = String(formData.get("conditionId") ?? ""), outcome = String(formData.get("outcome") ?? "");
+  if (!CONDITION.test(conditionId)) redirect("/dashboard");
+  const { userId, max } = await signedIn(`/markets/${conditionId}?outcome=${encodeURIComponent(outcome)}`);
+  try {
+    await api("/api/follows/markets", { userId, conditionId, outcome, max });
+  } catch (e) {
+    redirect(`/dashboard?error=${e instanceof ApiError && e.status === 409 ? "markets-full" : "unavailable"}`);
+  }
+  revalidatePath(`/markets/${conditionId}`);
+  revalidatePath("/dashboard");
+}
+
+// Pro: one Telegram message when a tracked side reaches a price. An empty price removes the alert.
+export async function savePriceAlert(formData: FormData) {
+  const viewer = await getViewer();
+  if (!viewer.user) redirect("/login?next=/dashboard");
+  const conditionId = String(formData.get("conditionId") ?? ""), outcome = String(formData.get("outcome") ?? "");
+  if (!CONDITION.test(conditionId)) redirect("/dashboard");
+  const typed = String(formData.get("cents") ?? "").trim(), cents = Number(typed);
+  if (typed && !viewer.pro) redirect("/pricing");
+  if (typed && !(cents >= 1 && cents <= 99)) redirect("/dashboard?error=price");
+  try {
+    await api("/api/follows/markets/alert", { userId: viewer.user.id, conditionId, outcome, target: typed ? cents / 100 : null });
+  } catch (e) {
+    redirect(`/dashboard?error=${e instanceof ApiError && e.status === 409 ? "price-now" : "unavailable"}`);
+  }
+  revalidatePath("/dashboard");
+  redirect("/dashboard"); // clears an earlier ?error
+}
+
+export async function untrackMarket(formData: FormData) {
+  const { userId } = await signedIn("/dashboard");
+  const conditionId = String(formData.get("conditionId") ?? ""), outcome = String(formData.get("outcome") ?? "");
+  if (!CONDITION.test(conditionId)) redirect("/dashboard");
+  await api(`/api/follows/markets?${new URLSearchParams({ userId, conditionId, outcome })}`, undefined, "DELETE");
+  revalidatePath(`/markets/${conditionId}`);
+  revalidatePath("/dashboard");
 }
 
 export async function revokeKey(formData: FormData) {
@@ -211,8 +199,5 @@ export async function openBillingPortal() {
   if (!billingEnabled) redirect("/account");
   const viewer = await getViewer();
   if (!viewer.user) redirect("/login?next=/account");
-  const customer = await customerIdFor(viewer.user.id);
-  if (!customer) redirect("/pricing");
-  const portal = await stripe().billingPortal.sessions.create({ customer, return_url: `${siteUrl()}/account` });
-  redirect(portal.url);
+  redirect(await billingPortalUrl(viewer.user.id));
 }

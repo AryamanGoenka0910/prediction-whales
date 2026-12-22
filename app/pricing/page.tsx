@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { randomUUID } from "node:crypto";
 import { Suspense } from "react";
-import { FREE_DELAY_HOURS, FREE_ROWS, FREE_SIGNAL_LIMIT, getViewer } from "@/lib/plan";
-import { apiBillingEnabled, billingEnabled } from "@/lib/stripe";
-import { startApiCheckout, startCheckout } from "../account-actions";
+import { FREE_DELAY_HOURS, FREE_FOLLOWS, FREE_ROWS, FREE_SIGNAL_LIMIT, PRO_FOLLOWS, getViewer } from "@/lib/plan";
+import { canSellTo, visitorCountry } from "@/lib/countries";
+import { apiBillingEnabled, billingEnabled, yearlyEnabled, type Plan } from "@/lib/stripe";
+import { choosePlan } from "../account-actions";
 import { Waitlist } from "../waitlist";
 import { Check, Minus, Plus } from "lucide-react";
 import { container } from "../ui";
@@ -15,17 +17,22 @@ const btn = "inline-flex h-12 w-full cursor-pointer items-center justify-center 
 const primary = `${btn} bg-brand text-white hover:bg-brand/85 active:bg-brand/75`;
 const secondary = `${btn} border border-dim/55 hover:bg-raised active:bg-panel`;
 
-const PRO_PRICE = "$15" as string | null; // must match the Stripe price in STRIPE_PRICE_ID
+// Shown only while that billing period is picked (the radios in the Plans section)
+const monthlyOnly = "group-has-[#billing-year:checked]/plans:hidden";
+const yearlyOnly = "group-not-has-[#billing-year:checked]/plans:hidden";
 
+// Prices must match the Stripe prices in .env; yearly is 30% off twelve months
 const TIERS = [
-  { name: "Free", price: "$0", period: "forever", who: "For following what the whales did.", features: [`Top ${FREE_SIGNAL_LIMIT} signals, ${FREE_DELAY_HOURS} hours late`, `Whale moves feed, ${FREE_DELAY_HOURS} hours late`, "Charts, analytics and track record", `Top ${FREE_ROWS} rows per page`] },
-  { name: "Pro", price: PRO_PRICE, period: "per month", who: "For acting on whale moves while they are fresh.", features: ["Every signal, live", "Live badges: new, adding, exiting", "Every trader position and trade", "CSV export"] },
-  { name: "API", price: "$29", period: "per month", who: "For bots and models that need the data as JSON.", features: ["Everything in Pro", "Signals and track record as JSON", "60 requests a minute per key", "Up to 3 keys"] },
+  { name: "Free", price: "$0", period: "forever", yearly: null, who: "For following what the whales did.", features: [`Your own dashboard: ${FREE_FOLLOWS} traders, ${FREE_FOLLOWS} markets`, `Top ${FREE_SIGNAL_LIMIT} signals, ${FREE_DELAY_HOURS} hours late`, `Whale moves feed, ${FREE_DELAY_HOURS} hours late`, "Charts, analytics and track record", `Top ${FREE_ROWS} rows per page`] },
+  { name: "Pro", price: "$15", period: "per month", yearly: { perMonth: "$10.50", total: "$126" }, who: "For acting on whale moves while they are fresh.", features: [`Follow ${PRO_FOLLOWS} traders and ${PRO_FOLLOWS} markets, live`, "Every signal, live", "Live badges: new, adding, exiting", "Every trader position and trade", "CSV export"] },
+  { name: "API", price: "$29", period: "per month", yearly: { perMonth: "$20.30", total: "$243.60" }, who: "For bots and models that need the data as JSON.", features: ["Everything in Pro", "Signals and track record as JSON", "60 requests a minute per key", "Up to 3 keys"] },
 ] as const;
 
 // feature, Free, Pro, API
 const ROWS: [string, string | boolean, string | boolean, string | boolean][] = [
   ["Signals", `Top ${FREE_SIGNAL_LIMIT}, delayed`, "All, live", "All, live"],
+  ["Dashboard: traders and markets you follow", `${FREE_FOLLOWS} each, ${FREE_DELAY_HOURS}h late`, `${PRO_FOLLOWS} each, live`, `${PRO_FOLLOWS} each, live`],
+  ["Telegram alerts: signals, followed traders, price targets", false, true, true],
   ["Signal badges", "Delayed", "Live", "Live"],
   ["Whale moves feed", `${FREE_DELAY_HOURS}h late`, "Live", "Live"],
   ["Trader profile positions and trades", `Top ${FREE_ROWS}`, "All", "All"],
@@ -37,9 +44,11 @@ const ROWS: [string, string | boolean, string | boolean, string | boolean][] = [
 ];
 
 const FAQ: [string, React.ReactNode][] = [
-  ["Can I cancel any time?", "Yes. Plans are monthly and you can cancel from your account page. You keep access until the end of the period you paid for."],
+  ["Can I cancel any time?", "Yes, from your account page, on monthly or yearly. You keep access until the end of the month or year you paid for."],
   ["What does delayed mean?", `On Free, a signal or whale move only appears ${FREE_DELAY_HOURS} hours after it happens, and you see the strongest ${FREE_SIGNAL_LIMIT} signals. Pro and API see everything the moment it is flagged.`],
-  ["Do you offer refunds?", "Subscriptions are billed monthly and are not refunded for a period already started. Cancel before the next renewal to avoid another charge. If something went wrong, get in touch."],
+  ["Is tax included?", "No. Sales tax, VAT or GST is added at checkout where it applies, based on your billing address. Payments are sold through Link, a Stripe company, which collects the tax and sends your receipt."],
+  ["Which countries can subscribe?", "The US, Canada, the UK, the EU and most other countries where Stripe handles sales tax for us, about 80 in all. If yours isn't covered, this page says so in place of the buy button. Free works everywhere."],
+  ["Do you offer refunds?", "Subscriptions are billed monthly or yearly and are not refunded for a period already started. Cancel before the next renewal to avoid another charge. If something went wrong, get in touch."],
   ["Where does the data come from?", "Polymarket public data: open positions, trades and market prices. We score the traders and flag the signals."],
   ["Is this financial advice?", <>No. Signals are information, not recommendations, and past results do not predict future ones. See the <Link href="/disclaimer" className="text-accent underline">disclaimer</Link>.</>],
   ["What are the API limits?", "60 requests a minute per key, up to 3 keys per account. Over the limit you get a 429 with a Retry-After header."],
@@ -59,9 +68,7 @@ function TierCta({ name }: { name: string }) {
 
 async function Cta() {
   const viewer = await getViewer();
-  const button = primary;
-  if (viewer.pro) return <Link href="/account" className={button}>Manage Pro</Link>;
-  if (!billingEnabled) {
+  if (!billingEnabled && !viewer.pro) {
     return (
       <div>
         <p className="text-sm text-dim">Pro isn&rsquo;t on sale yet. Leave your email and we&rsquo;ll tell you when it is.</p>
@@ -69,23 +76,53 @@ async function Cta() {
       </div>
     );
   }
-  if (!viewer.user) return <Link href="/login?next=/pricing" className={button}>Sign in to get Pro</Link>;
-  return (
-    <form action={startCheckout}>
-      <button type="submit" className={button}>Get Pro</button>
-    </form>
-  );
+  if (viewer.pro) return <Subscribed plan="pro" manage="Manage Pro" className={primary} canSwitch={!viewer.api && viewer.interval === "month"} />;
+  if (!canSellTo(await visitorCountry())) return <NotSoldHere />;
+  if (!viewer.user) return <Link href="/login?next=/pricing" className={primary}>Sign in to get Pro</Link>;
+  return <PlanForm plan="pro" label="Get Pro" className={primary} />;
 }
 
 async function ApiCta() {
   if (!apiBillingEnabled) return <p className="flex h-12 items-center text-sm text-dim">API plan coming soon.</p>;
   const viewer = await getViewer();
-  const button = secondary;
-  if (viewer.api) return <Link href="/account" className={button}>Your API keys</Link>;
-  if (!viewer.user) return <Link href="/login?next=/pricing" className={button}>Sign in to get the API</Link>;
+  if (viewer.api) return <Subscribed plan="api" manage="Your API keys" className={secondary} canSwitch={viewer.interval === "month"} />;
+  if (!viewer.pro && !canSellTo(await visitorCountry())) return <NotSoldHere />;
+  if (!viewer.user) return <Link href="/login?next=/pricing" className={secondary}>Sign in to get the API</Link>;
   return (
-    <form action={startApiCheckout}>
-      <button type="submit" className={button}>{viewer.pro ? "Upgrade to API" : "Get the API"}</button>
+    <>
+      <PlanForm plan="api" label={viewer.pro ? "Upgrade to API" : "Get the API"} className={secondary} />
+      {viewer.pro && <ChargedNow />}
+    </>
+  );
+}
+
+const NotSoldHere = () => <p className="flex min-h-12 items-center text-sm text-dim">Paid plans aren&rsquo;t available in your country yet. Free works everywhere.</p>;
+
+const ChargedNow = () => <p className="mt-3 text-sm text-dim">Charged now to your saved card, less the unused part of your current plan.</p>;
+
+// Already on this plan: a link to the account, or on yearly, the switch from monthly
+function Subscribed({ plan, manage, className, canSwitch }: { plan: Plan; manage: string; className: string; canSwitch: boolean }) {
+  if (!canSwitch || !yearlyEnabled) return <Link href="/account" className={className}>{manage}</Link>;
+  return (
+    <>
+      <Link href="/account" className={`${className} ${monthlyOnly}`}>{manage}</Link>
+      <div className={yearlyOnly}>
+        <PlanForm plan={plan} label="Switch to yearly" className={className} />
+        <ChargedNow />
+      </div>
+    </>
+  );
+}
+
+// One submit button per billing period, only the picked one visible. The request key makes a double click
+// or a resubmitted form return the first checkout instead of starting another.
+function PlanForm({ plan, label, className }: { plan: Plan; label: string; className: string }) {
+  return (
+    <form action={choosePlan}>
+      <input type="hidden" name="plan" value={plan} />
+      <input type="hidden" name="requestKey" value={randomUUID()} />
+      <button type="submit" name="interval" value="month" className={`${className} ${monthlyOnly}`}>{label}</button>
+      {yearlyEnabled && <button type="submit" name="interval" value="year" className={`${className} ${yearlyOnly}`}>{label}</button>}
     </form>
   );
 }
@@ -102,8 +139,19 @@ export default function PricingPage() {
       </section>
 
       {/* Offer: three tiers, Pro carried by its filled button */}
-      <section aria-label="Plans" className="pb-24 lg:pb-36">
+      <section aria-label="Plans" className="group/plans pb-24 lg:pb-36">
         <div className={container}>
+          {yearlyEnabled && (
+            <fieldset className="mb-8 inline-flex rounded-md border border-line bg-panel p-1 text-sm font-semibold">
+              <legend className="sr-only">Billing period</legend>
+              {([["year", "Yearly, save 30%"], ["month", "Monthly"]] as const).map(([value, label]) => (
+                <label key={value} className="cursor-pointer rounded px-4 py-2 text-dim has-checked:bg-raised has-checked:text-fg has-focus-visible:outline-2 has-focus-visible:outline-brand">
+                  <input type="radio" name="billing" id={`billing-${value}`} defaultChecked={value === "year"} className="sr-only" />
+                  {label}
+                </label>
+              ))}
+            </fieldset>
+          )}
           <div className="grid gap-6 md:grid-cols-3">
             {TIERS.map((t) => (
               <section key={t.name} aria-labelledby={`tier-${t.name}`} className={`flex flex-col rounded-lg border bg-panel p-8 ${t.name === "Pro" ? "border-brand" : "border-line"}`}>
@@ -112,12 +160,12 @@ export default function PricingPage() {
                   {t.name === "Pro" && <span className="text-sm font-medium text-accent">Live data</span>}
                 </p>
                 <p className="mt-6 flex items-baseline gap-2">
-                  {t.price ? (
-                    <span className="font-mono text-display-s font-semibold tabular-nums">{t.price}</span>
-                  ) : (
-                    <span data-fill="price" className="rounded-md border border-dashed border-dim/55 px-3 py-1 text-lg text-dim">Price to be set</span>
-                  )}
-                  <span className="text-sm text-dim">{t.period}</span>
+                  <span className={`font-mono text-display-s font-semibold tabular-nums ${t.yearly ? monthlyOnly : ""}`}>{t.price}</span>
+                  {t.yearly && <span className={`font-mono text-display-s font-semibold tabular-nums ${yearlyOnly}`}>{t.yearly.perMonth}</span>}
+                  <span className="text-sm text-dim">
+                    {t.period}
+                    {t.yearly && <span className={`block ${yearlyOnly}`}>billed {t.yearly.total} a year</span>}
+                  </span>
                 </p>
                 <p className="mt-3 text-dim">{t.who}</p>
                 <ul className="mt-8 flex-1 space-y-3">
@@ -133,7 +181,7 @@ export default function PricingPage() {
               </section>
             ))}
           </div>
-          <p className="mt-6 text-sm text-dim">Monthly, cancel any time from your account page. Not financial advice.</p>
+          <p className="mt-6 text-sm text-dim">Prices in USD, plus tax where it applies. Cancel any time from your account page. Not financial advice.</p>
         </div>
       </section>
 

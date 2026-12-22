@@ -215,7 +215,7 @@ const data = await res.json();`;
           <Section id="introduction" title="Introduction">
             <p className={p}>
               A read-only JSON API over the signals and track record you see on this site. It comes with the{" "}
-              <Link href="/pricing" className={link}>API plan</Link> ($29/month, includes Pro). Data refreshes every
+              <Link href="/pricing" className={link}>API plan</Link> ($29/month or $243.60/year, includes Pro). Data refreshes every
               30 minutes; the timestamps in each response say when.
             </p>
             <p className={p}>Base URL</p>

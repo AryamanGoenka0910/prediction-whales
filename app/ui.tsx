@@ -9,6 +9,7 @@ export const container = "mx-auto w-full max-w-[1400px] px-4 md:px-6";
 
 // Lives here, not in nav.tsx: a "use client" file cannot export data to the server layout
 export const LINKS = [
+  { href: "/dashboard", label: "Dashboard" },
   { href: "/signals", label: "Signals" },
   { href: "/moves", label: "Moves" },
   { href: "/analytics", label: "Analytics" },
