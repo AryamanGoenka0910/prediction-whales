@@ -6,7 +6,7 @@ import { FEED_MIN_USD, activityFeed } from "@/lib/dashboard";
 import { ago, cents, pct, usd } from "@/lib/format";
 import { FREE_DELAY_HOURS, PRO_FOLLOWS, followLimit, gateSignals, getViewer } from "@/lib/plan";
 import { loadDashboard, loadLeaderboard, loadSignals, type Dashboard } from "@/lib/signals";
-import { followWhale } from "../account-actions";
+import { followWhale, savePriceAlert } from "../account-actions";
 import { FollowButton, TrackButton } from "../follow-buttons";
 import { Avatar, MarketImage, PageHeader, Side, Skeleton, Unavailable, UpsellBanner, container, traderName } from "../ui";
 
@@ -65,7 +65,33 @@ function Traders({ d, pro }: { d: Dashboard; pro: boolean }) {
   );
 }
 
-function Markets({ d }: { d: Dashboard }) {
+function PriceAlert({ m, title, pro, telegram }: { m: Dashboard["markets"][number]; title: string; pro: boolean; telegram: Dashboard["telegram"] }) {
+  if (!pro) return <Link href="/pricing" className="text-sm text-dim underline hover:text-fg">Get a price alert with Pro</Link>;
+  const small = "inline-flex h-8 cursor-pointer items-center rounded-md border border-line px-3 text-sm font-medium transition-colors duration-150 hover:bg-raised";
+  const id = `alert-${m.conditionId}-${m.outcome}`;
+  return (
+    <form action={savePriceAlert} className="flex flex-wrap items-center gap-2 text-sm">
+      <input type="hidden" name="conditionId" value={m.conditionId} />
+      <input type="hidden" name="outcome" value={m.outcome} />
+      {m.alert ? (
+        <>
+          <span>Telegram alert when it {m.alert.above ? "rises" : "falls"} to <b className="font-mono">{cents(m.alert.target)}</b></span>
+          <button type="submit" aria-label={`Remove price alert, ${title}`} className={small}>Remove</button>
+        </>
+      ) : (
+        <>
+          <label htmlFor={id}>Alert me at</label>
+          <input id={id} name="cents" type="number" min={1} max={99} step={1} required placeholder="60" className="h-8 w-16 rounded-md border border-dim/55 bg-panel px-2 font-mono placeholder:text-dim focus:border-accent" />
+          <span aria-hidden>¢</span>
+          <button type="submit" aria-label={`Set price alert, ${title}`} className={small}>Set</button>
+        </>
+      )}
+      {!telegram.linked && <Link href="/account" className="text-dim underline hover:text-fg">Connect Telegram to receive it</Link>}
+    </form>
+  );
+}
+
+function Markets({ d, pro }: { d: Dashboard; pro: boolean }) {
   return (
     <ul className="divide-y divide-line/70">
       {d.markets.map((m) => {
@@ -93,6 +119,12 @@ function Markets({ d }: { d: Dashboard }) {
                 <Figure name="Tracked from" value={m.startPrice == null ? "n/a" : cents(m.startPrice)} />
               </dl>
             ) : <p className="text-sm text-dim">Couldn&rsquo;t load this market just now.</p>}
+            {m.kalshi && m.data?.finalPrice == null && (
+              <a href={m.kalshi.url} target="_blank" rel="noopener noreferrer" className="block text-sm text-dim underline hover:text-fg">
+                {m.kalshi.quality === "exact" ? "Same bet on Kalshi" : "Similar bet on Kalshi (deadline or price source differs)"}: <span className="font-mono">{cents(m.kalshi.price)}</span> ↗
+              </a>
+            )}
+            {d.telegram.enabled && m.data && !m.data.closed && m.data.finalPrice == null && <PriceAlert m={m} title={title} pro={pro} telegram={d.telegram} />}
           </li>
         );
       })}
@@ -144,7 +176,7 @@ async function SuggestedMarkets({ pro }: { pro: boolean }) {
 }
 
 function Activity({ d, pro }: { d: Dashboard; pro: boolean }) {
-  const { items, hidden } = activityFeed(d, pro);
+  const { items, hidden, since } = activityFeed(d, pro);
   return (
     <section aria-labelledby="activity" className={panel}>
       <div className="border-b border-line px-4 py-3">
@@ -153,6 +185,15 @@ function Activity({ d, pro }: { d: Dashboard; pro: boolean }) {
           Trades of ${FEED_MIN_USD} or more by your traders, and whale moves on your markets.{!pro && ` ${FREE_DELAY_HOURS}h delay on Free.`}
         </p>
       </div>
+      {since && (
+        <p className="border-b border-line px-4 py-2.5 text-sm">
+          <b className="font-semibold">Since your last visit {ago((d.now - d.lastVisit!) / 60)} ago:</b>{" "}
+          {since.trades === 0 ? "nothing new." : <>
+            {since.trades}{since.more && "+"} new trade{since.trades === 1 ? "" : "s"} by {since.traders} trader{since.traders === 1 ? "" : "s"}.
+            {since.biggest && <> Biggest: {traderName(since.biggest.name, since.biggest.wallet)} {since.biggest.side === "BUY" ? "bought" : "sold"} {usd(since.biggest.usd)} of {since.biggest.outcome}, {since.biggest.title ?? "unknown market"}.</>}
+          </>}
+        </p>
+      )}
       {!pro && hidden > 0 && (
         <Link href="/pricing" className="block border-b border-line px-4 py-2.5 text-sm font-medium text-yes hover:bg-raised/60">
           {hidden} newer trade{hidden === 1 ? "" : "s"} in the last {FREE_DELAY_HOURS} hours. See them live with Pro
@@ -165,6 +206,7 @@ function Activity({ d, pro }: { d: Dashboard; pro: boolean }) {
           {items.map((x, i) => (
             <li key={`${x.tx}:${i}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
               <span className="w-16 shrink-0 font-mono text-xs tabular-nums text-dim">{ago((d.now - x.ts) / 60)} ago</span>
+              {since && x.ts > since.seenUpTo && <span className="rounded bg-accent/15 px-1.5 text-xs font-medium text-accent">New</span>}
               <Link href={`/whales/${x.wallet}`} className="max-w-40 truncate font-medium hover:underline">{traderName(x.name, x.wallet)}</Link>
               <span className="inline-flex items-center gap-1.5">
                 <span aria-hidden className={`size-2.5 rounded-sm ${x.side === "BUY" ? "bg-buy" : "bg-sell"}`} />
@@ -195,9 +237,12 @@ async function UserDashboard({ searchParams }: { searchParams: Promise<{ error?:
       {full && !viewer.pro && <UpsellBanner>Free follows up to {max} {full}. Remove one, or follow {PRO_FOLLOWS} with Pro and see their trades live.</UpsellBanner>}
       {full && viewer.pro && <p role="alert" className="text-sm text-no">You follow {max} {full} already. Remove one first.</p>}
       {error === "wallet" && <p role="alert" className="text-sm text-no">That isn&rsquo;t a wallet address. It starts with 0x and has 42 characters; a Polymarket profile link that contains one works too.</p>}
+      {error === "price" && <p role="alert" className="text-sm text-no">Enter a price from 1 to 99 cents.</p>}
+      {error === "price-now" && <p role="alert" className="text-sm text-no">That market is closed or already at that price. Pick another price.</p>}
       {error === "unavailable" && <p role="alert" className="text-sm text-no">Couldn&rsquo;t save that just now. Try again in a minute.</p>}
 
       <form action={followWhale} className="flex flex-wrap items-center gap-2">
+        <input type="hidden" name="from" value="dashboard" />
         <label htmlFor="wallet" className="sr-only">Wallet address or Polymarket profile link</label>
         <input
           id="wallet" name="wallet" required autoComplete="off" spellCheck={false}
@@ -214,7 +259,7 @@ async function UserDashboard({ searchParams }: { searchParams: Promise<{ error?:
         </section>
         <section className={panel}>
           <PanelHead title="Your markets" count={d.markets.length} max={max} />
-          {d.markets.length > 0 ? <Markets d={d} /> : <SuggestedMarkets pro={viewer.pro} />}
+          {d.markets.length > 0 ? <Markets d={d} pro={viewer.pro} /> : <SuggestedMarkets pro={viewer.pro} />}
         </section>
       </div>
       {d.traders.length + d.markets.length > 0 && <Activity d={d} pro={viewer.pro} />}

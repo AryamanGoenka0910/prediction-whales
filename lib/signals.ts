@@ -307,7 +307,11 @@ export interface Dashboard {
     conditionId: string; outcome: string; startPrice: number | null; since: string; icon: string | null;
     moves: Omit<Move, "minutesAgo">[];
     data: { title: string | null; closed: boolean; finalPrice: number | null; price: number | null; priceDayAgo: number | null } | null;
+    kalshi: Signal["kalshi"];
+    alert: { target: number; above: boolean } | null;
   }[];
+  lastVisit: number | null; // unix seconds, null on the first visit
+  telegram: { enabled: boolean; linked: boolean };
   now: number;
 }
 

@@ -32,7 +32,7 @@ const TIERS = [
 const ROWS: [string, string | boolean, string | boolean, string | boolean][] = [
   ["Signals", `Top ${FREE_SIGNAL_LIMIT}, delayed`, "All, live", "All, live"],
   ["Dashboard: traders and markets you follow", `${FREE_FOLLOWS} each, ${FREE_DELAY_HOURS}h late`, `${PRO_FOLLOWS} each, live`, `${PRO_FOLLOWS} each, live`],
-  ["Telegram alerts", false, true, true],
+  ["Telegram alerts: signals, followed traders, price targets", false, true, true],
   ["Signal badges", "Delayed", "Live", "Live"],
   ["Whale moves feed", `${FREE_DELAY_HOURS}h late`, "Live", "Live"],
   ["Trader profile positions and trades", `Top ${FREE_ROWS}`, "All", "All"],

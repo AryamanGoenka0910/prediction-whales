@@ -8,7 +8,7 @@ export type FeedItem = Omit<TraderTrade, "eventSlug"> & { wallet: string; name: 
 
 // Trades by followed traders plus whale moves on tracked markets, newest first. Free users get them after the
 // same delay as the Moves page; `hidden` counts the newer ones.
-export function activityFeed(d: Dashboard, pro: boolean): { items: FeedItem[]; hidden: number } {
+export function activityFeed(d: Dashboard, pro: boolean) {
   const followed = new Set(d.traders.map((t) => t.wallet));
   const tracked = new Map(d.markets.map((m) => [m.conditionId, m.moves])); // both sides of one market share its moves
   const all: FeedItem[] = [
@@ -26,5 +26,19 @@ export function activityFeed(d: Dashboard, pro: boolean): { items: FeedItem[]; h
       rows[rows.length - 1] = { ...last, size, usd, price: usd / size, fills: last.fills + 1 };
     } else rows.push(x);
   }
-  return { items: rows.slice(0, FEED_ROWS), hidden: all.length - visible.length };
+  // new since the last visit: for Free, that includes trades the delay was still hiding then
+  const seenUpTo = d.lastVisit == null ? null : d.lastVisit - (pro ? 0 : FREE_DELAY_HOURS * 3600);
+  const recent = seenUpTo == null ? [] : rows.filter((x) => x.ts > seenUpTo);
+  return {
+    items: rows.slice(0, FEED_ROWS),
+    hidden: all.length - visible.length,
+    since: seenUpTo == null ? null : {
+      seenUpTo,
+      trades: recent.length,
+      traders: new Set(recent.map((x) => x.wallet.toLowerCase())).size,
+      biggest: recent.reduce<FeedItem | null>((a, x) => (a && a.usd >= x.usd ? a : x), null),
+      // the API sends each source's latest 50 trades, so a full list of new ones may be cut short
+      more: [...d.traders.map((t) => t.data?.trades ?? []), ...tracked.values()].some((l) => l.length >= 50 && l.every((x) => x.ts > seenUpTo)),
+    },
+  };
 }

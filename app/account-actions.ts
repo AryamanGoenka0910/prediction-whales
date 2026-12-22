@@ -112,6 +112,7 @@ export async function followWhale(formData: FormData) {
   }
   revalidatePath(`/whales/${wallet}`);
   revalidatePath("/dashboard");
+  if (formData.get("from") === "dashboard") redirect("/dashboard"); // clears an earlier ?error
 }
 
 export async function unfollowWhale(formData: FormData) {
@@ -135,6 +136,24 @@ export async function trackMarket(formData: FormData) {
   }
   revalidatePath(`/markets/${conditionId}`);
   revalidatePath("/dashboard");
+}
+
+// Pro: one Telegram message when a tracked side reaches a price. An empty price removes the alert.
+export async function savePriceAlert(formData: FormData) {
+  const viewer = await getViewer();
+  if (!viewer.user) redirect("/login?next=/dashboard");
+  const conditionId = String(formData.get("conditionId") ?? ""), outcome = String(formData.get("outcome") ?? "");
+  if (!CONDITION.test(conditionId)) redirect("/dashboard");
+  const typed = String(formData.get("cents") ?? "").trim(), cents = Number(typed);
+  if (typed && !viewer.pro) redirect("/pricing");
+  if (typed && !(cents >= 1 && cents <= 99)) redirect("/dashboard?error=price");
+  try {
+    await api("/api/follows/markets/alert", { userId: viewer.user.id, conditionId, outcome, target: typed ? cents / 100 : null });
+  } catch (e) {
+    redirect(`/dashboard?error=${e instanceof ApiError && e.status === 409 ? "price-now" : "unavailable"}`);
+  }
+  revalidatePath("/dashboard");
+  redirect("/dashboard"); // clears an earlier ?error
 }
 
 export async function untrackMarket(formData: FormData) {
