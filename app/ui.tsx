@@ -1,6 +1,7 @@
 // Shared presentational pieces. No hooks, so usable from server and client components.
 import Link from "next/link";
 import { ago, cents, label, usd } from "@/lib/format";
+import type { Signal } from "@/lib/signals";
 import {
   Bitcoin, ChartCandlestick, ChevronDown, Landmark, LayoutGrid, Mic, Search, TrendingUp, Trophy, Vote,
   type LucideIcon,
@@ -36,6 +37,24 @@ export function PageHeader({ title, sub, path }: { title: string; sub: string; p
       <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-1 max-w-3xl text-sm text-dim">{sub}</p>
     </div>
+  );
+}
+
+// The same bet's price on Kalshi
+export function KalshiPrice({ kalshi, className = "" }: { kalshi: Signal["kalshi"]; className?: string }) {
+  if (!kalshi) return null;
+  const exact = kalshi.quality === "exact";
+  return (
+    <a
+      href={kalshi.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={exact ? "The same bet on Kalshi" : "A similar Kalshi market: the deadline or price source differs slightly"}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded bg-accent/15 px-1.5 py-0.5 text-xs font-medium text-accent hover:underline ${className}`}
+    >
+      Kalshi <span className="font-mono tabular-nums">{!exact && "≈"}{cents(kalshi.price)}</span>
+      <span className="sr-only">{exact ? "" : ", similar bet"} (opens in a new tab)</span>
+    </a>
   );
 }
 
@@ -187,7 +206,7 @@ export function Toggle({ label, checked, onChange }: { label: string; checked: b
   return (
     <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex h-9 cursor-pointer items-center gap-2.5 text-sm">
       <span className={`relative h-5 w-9 rounded-full transition-colors duration-150 ${checked ? "bg-brand" : "bg-raised ring-1 ring-line"}`}>
-        <span className={`absolute top-0.5 size-4 rounded-full transition-transform duration-150 ${checked ? "translate-x-4.5 bg-white" : "translate-x-0.5 bg-dim"}`} />
+        <span className={`absolute left-0 top-0.5 size-4 rounded-full transition-transform duration-150 ${checked ? "translate-x-4.5 bg-white" : "translate-x-0.5 bg-dim"}`} />
       </span>
       {label}
     </button>
