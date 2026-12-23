@@ -4,7 +4,7 @@ import { PageHeader, container } from "../ui";
 export const metadata: Metadata = { title: "Methodology", description: "How Prediction Whales scores traders and builds signals." };
 
 const WEIGHTS = [
-  { pct: 40, name: "Recent win rate", body: "Share of the trader's last 50 closed positions that made money. Each older trade counts 5% less than the one after it." },
+  { pct: 40, name: "Recent win rate", body: "Share of the trader's last 50 finished bets that made money, counting losing bets that settled at $0. Each older trade counts 5% less than the one after it." },
   { pct: 35, name: "Win size vs loss size", body: "Average winning trade divided by average win plus average loss. Rewards traders whose wins outweigh their losses." },
   { pct: 25, name: "Category focus", body: "Share of those closed trades that were in the same category as the signal. A crypto specialist counts for more on crypto." },
 ];

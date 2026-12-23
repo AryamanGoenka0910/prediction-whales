@@ -38,7 +38,7 @@ const TRADER: Row[] = [
   ["username", "string | null", "", "Polymarket display name"],
   ["rank", "number", "", "Leaderboard rank in the category"],
   ["pnl", "number", "", "Leaderboard profit in dollars"],
-  ["accuracy", "number", "", "Share of recent closed positions that made money, 0 to 100"],
+  ["accuracy", "number", "", "Share of recent finished bets that made money, 0 to 100"],
   ["compositeScore", "number", "", "Our 0 to 1 trader quality score"],
   ["avgPrice", "number", "", "Their average entry price on this side"],
   ["size", "number", "", "Shares held"],

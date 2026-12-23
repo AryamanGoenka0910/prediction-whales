@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { ChartColumn, DollarSign } from "lucide-react";
 import type { LeaderRow } from "@/lib/signals";
 import { compact, label } from "@/lib/format";
@@ -36,8 +36,8 @@ const value = (r: Row, key: Key): number | null => {
 const COLUMNS: { key: Key; text: string; hint: string; className?: string; align?: string }[] = [
   { key: "score",   text: "Score",            hint: "Our 0–1 quality score from accuracy, profit quality and category expertise (see Methodology). Shown for traders our signals have scored.", className: "hidden md:table-cell" },
   { key: "vol",     text: "Volume",           hint: "Dollar value traded in the period" },
-  { key: "win",     text: "Win %",            hint: "Of their last 50 closed positions, the share that made money (break-even ones left out)" },
-  { key: "net",     text: "Recent wins vs losses", hint: "Money made on winning positions vs lost on losing ones, last 50 closed positions. Sorts by the difference.", className: "hidden lg:table-cell", align: "text-left" },
+  { key: "win",     text: "Win %",            hint: "Of their last 50 finished bets (sold or settled), the share that made money. Break-even ones are left out." },
+  { key: "net",     text: "Recent wins vs losses", hint: "Money made on winning positions vs lost on losing ones, last 50 finished bets. Sorts by the difference.", className: "hidden lg:table-cell", align: "text-left" },
   { key: "edge",    text: "Profit per $1",    hint: "Period profit divided by volume", className: "hidden xl:table-cell" },
   { key: "signals", text: "Live signals",     hint: "Live signals this trader is part of", className: "hidden sm:table-cell" },
   { key: "pnl",     text: "Profit",           hint: "Profit and loss in the period" },
@@ -62,7 +62,7 @@ function WinsVsLosses({ gains, lost }: { gains: number; lost: number }) {
   const total = gains + lost;
   if (!total) return <span className="text-dim">n/a</span>;
   return (
-    <div className="min-w-44" title={`Won ${short(gains)}, lost ${short(lost)} on recent closed positions`}>
+    <div className="min-w-44" title={`Won ${short(gains)}, lost ${short(lost)} on recent finished bets`}>
       <div aria-hidden className="flex h-2 gap-0.5 overflow-hidden rounded-full">
         {gains > 0 && <div className="bg-yes" style={{ width: `${(gains / total) * 100}%` }} />}
         {lost > 0 && <div className="bg-no" style={{ width: `${(lost / total) * 100}%` }} />}
@@ -95,6 +95,13 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
       });
   }, [rows, query, onlySignals, key, dir]);
   const loading = rows.filter((r) => !r.stats).length;
+  // the API fetches missing win rates in the background, about 5 traders a second: reload until they are in
+  const tries = useRef(0);
+  useEffect(() => {
+    if (!loading || tries.current >= 10) return; // some may never load
+    const t = setTimeout(() => { tries.current++; router.refresh(); }, 6000);
+    return () => clearTimeout(t);
+  }, [loading, rows, router]);
 
   const header = (c: { key: Key; text: string; hint: string; className?: string; align?: string }) => {
     const active = key === c.key;
@@ -136,7 +143,7 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <Toggle label="In live signals only" checked={onlySignals === "1"} onChange={(v) => setOnlySignals(v ? "1" : "0")} />
-        {loading > 0 && <span className="text-xs text-dim">Loading win rates for {loading} traders. They fill in over the next few minutes.</span>}
+        {loading > 0 && <span className="text-xs text-dim">Loading win rates for {loading} traders. They fill in by themselves.</span>}
         <div className="ml-auto">
           <SearchBox value={query} onChange={setQuery} placeholder="Search trader or wallet" />
         </div>
@@ -174,7 +181,7 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
                     {r.score == null ? <span className="text-dim">n/a</span> : <Chip text={r.score.toFixed(2)} tone={r.score >= 0.5 ? "up" : "flat"} />}
                   </td>
                   <td className="px-3 py-3.5 text-right font-mono tabular-nums">{short(r.vol)}</td>
-                  <td className="px-3 py-3.5 text-right" title={r.stats ? `${r.stats.wins} won, ${r.stats.losses} lost of ${r.stats.closed} closed` : undefined}>
+                  <td className="px-3 py-3.5 text-right" title={r.stats ? `${r.stats.wins} won, ${r.stats.losses} lost of ${r.stats.closed} finished` : undefined}>
                     {win == null ? <span className="text-dim">n/a</span> : <Chip text={`${(win * 100).toFixed(1)}%`} tone={win >= 0.5 ? "up" : "down"} />}
                   </td>
                   <td className="hidden px-3 py-3.5 lg:table-cell">
@@ -197,7 +204,7 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
       </div>
       <p className="text-xs text-dim">
         {shown.length} of {rows.length} traders in {label(category)}, ranked by {sort === "pnl" ? "profit" : "volume"}. Win % and wins vs losses
-        come from each trader&rsquo;s last 50 closed positions.
+        come from each trader&rsquo;s last 50 finished bets, sold or settled.
       </p>
     </div>
   );
