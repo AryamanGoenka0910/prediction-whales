@@ -45,6 +45,7 @@ export function LineChart({ points, kind, markers = [], reference, color = "var(
   const y = (v: number) => pad.t + (1 - (v - lo) / (hi - lo)) * (height - pad.t - pad.b);
   const path = points.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
   const ticks = [hi - (hi - lo) * 0.06, (hi + lo) / 2, lo + (hi - lo) * 0.06];
+  const base = (kind === "usd" ? y(0) : height - pad.b).toFixed(1);
   const first = points[0].v;
   const last = points[points.length - 1].v;
 
@@ -84,9 +85,8 @@ export function LineChart({ points, kind, markers = [], reference, color = "var(
             {fmtDay.format(t * 1000)}
           </text>
         ))}
-        {kind === "cents" && (
-          <path d={`${path}L${x(t1).toFixed(1)},${height - pad.b}L${x(t0).toFixed(1)},${height - pad.b}Z`} fill={color} fillOpacity="0.18" />
-        )}
+        {/* filled to the floor for a price, to the zero line for dollars */}
+        <path d={`${path}L${x(t1).toFixed(1)},${base}L${x(t0).toFixed(1)},${base}Z`} fill={color} fillOpacity="0.18" />
         <path d={path} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
         {shown.map((m, i) => (
           <circle

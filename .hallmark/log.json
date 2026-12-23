@@ -2,6 +2,22 @@
  {
   "mode": "redesign",
   "depth": "full",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "brand",
+  "axes": "dark/grotesk-sans/cool",
+  "nav": "kept",
+  "footer": "kept",
+  "photos": [],
+  "entry": "none",
+  "signature": "price against entry in every row",
+  "waived": [],
+  "prompt": "bring the other tabs and the trader profile to the Signals look",
+  "date": "2026-12-23"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
   "scope": "site",
   "shape": "Workbench",
   "theme": "brand",

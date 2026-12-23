@@ -3,8 +3,9 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { loadTrackRecord, type Performance } from "@/lib/signals";
 import { FREE_DELAY_HOURS, getViewer, publicTrackRecord } from "@/lib/plan";
-import { cents, day, label, pct } from "@/lib/format";
-import { PageHeader, Side, Skeleton, Stat, Unavailable, container } from "../ui";
+import { cents, day, pct } from "@/lib/format";
+import { Bar, EntryTrack } from "../charts";
+import { Category, PageHeader, Side, Skeleton, StatStrip, Unavailable, container } from "../ui";
 
 export const metadata: Metadata = { title: "Track record", description: "How past Prediction Whales signals actually performed, resolved and unresolved." };
 
@@ -12,28 +13,30 @@ const clock = () => Date.now(); // runs per request, after the awaits; wrapped b
 const ret = (x: number | null) => (x == null ? "n/a" : pct(x));
 const tone = (x: number | null) => (x == null ? "" : Math.round(x * 100) > 0 ? "text-yes" : Math.round(x * 100) < 0 ? "text-no" : "text-dim");
 
-function Breakdown({ title, first, rows, format }: { title: string; first: string; rows: Performance[]; format: (name: string) => string }) {
+function Breakdown({ title, first, rows, format }: { title: string; first: string; rows: Performance[]; format: (name: string) => React.ReactNode }) {
   return (
     <section className="relative overflow-x-auto rounded-lg border border-line bg-panel">
       <table className="w-full border-collapse text-sm">
-        <caption className="border-b border-line px-3 py-2 text-left font-semibold">{title}</caption>
+        <caption className="border-b border-line px-2 py-2 sm:px-3 text-left font-semibold">{title}</caption>
         <thead>
           <tr className="border-b border-line text-xs text-dim">
-            <th scope="col" className="px-3 py-2 text-left font-medium">{first}</th>
-            <th scope="col" className="px-3 py-2 text-right font-medium">Signals</th>
-            <th scope="col" className="px-3 py-2 text-right font-medium">Resolved</th>
-            <th scope="col" className="px-3 py-2 text-right font-medium">Hit rate</th>
-            <th scope="col" className="px-3 py-2 text-right font-medium">Avg return</th>
+            <th scope="col" className="px-2 py-2 sm:px-3 text-left font-medium">{first}</th>
+            <th scope="col" className="px-2 py-2 sm:px-3 text-right font-medium">Signals</th>
+            <th scope="col" className="px-2 py-2 sm:px-3 text-right font-medium">Resolved</th>
+            <th scope="col" className="px-2 py-2 sm:px-3 text-right font-medium">Hit rate</th>
+            <th scope="col" className="px-2 py-2 sm:px-3 text-right font-medium">Avg return</th>
           </tr>
         </thead>
         <tbody className="font-mono tabular-nums">
           {rows.map((r) => (
-            <tr key={r.name} className="border-b border-line/60 last:border-0">
-              <th scope="row" className="px-3 py-2 text-left font-sans font-medium">{format(r.name)}</th>
-              <td className="px-3 py-2 text-right">{r.signals}</td>
-              <td className="px-3 py-2 text-right">{r.resolved}</td>
-              <td className="px-3 py-2 text-right">{r.hitRate == null ? "n/a" : `${(r.hitRate * 100).toFixed(0)}%`}</td>
-              <td className={`px-3 py-2 text-right ${tone(r.avgReturn)}`}>{ret(r.avgReturn)}</td>
+            <tr key={r.name} className="border-b border-line/60 transition-colors duration-150 last:border-0 hover:bg-raised/60">
+              <th scope="row" className="px-2 py-2 sm:px-3 text-left font-sans font-medium">{format(r.name)}</th>
+              <td className="px-2 py-2 sm:px-3 text-right">{r.signals}</td>
+              <td className="px-2 py-2 sm:px-3 text-right">{r.resolved}</td>
+              <td className="w-[24%] px-2 py-2 sm:px-3 text-right">
+                {r.hitRate == null ? "n/a" : <>{(r.hitRate * 100).toFixed(0)}%<Bar value={r.hitRate} max={1} className="bg-whale" /></>}
+              </td>
+              <td className={`px-2 py-2 sm:px-3 text-right font-semibold ${tone(r.avgReturn)}`}>{ret(r.avgReturn)}</td>
             </tr>
           ))}
         </tbody>
@@ -68,24 +71,35 @@ async function Record() {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat name="Signals tracked" value={String(overall.signals)} sub={`Since ${since}`} />
-        <Stat name="Resolved" value={String(overall.resolved)} sub={`${overall.signals - overall.resolved} still open`} />
-        <Stat
-          name="Hit rate"
-          value={overall.hitRate == null ? "n/a" : `${(overall.hitRate * 100).toFixed(0)}%`}
-          sub={overall.resolved ? `${overall.wins} of ${overall.resolved} resolved signals won` : "Needs a resolved signal"}
-        />
-        <Stat name="Avg return" value={ret(overall.avgReturn)} sub="From first-flagged price, equal weight" tone={tone(overall.avgReturn)} />
-      </div>
+      <StatStrip
+        items={[
+          { name: "Signals tracked", value: String(overall.signals), sub: `Since ${since}` },
+          { name: "Resolved", value: String(overall.resolved), sub: `${overall.signals - overall.resolved} still open` },
+          { name: "Hit rate", tone: "text-whale", value: overall.hitRate == null ? "n/a" : `${(overall.hitRate * 100).toFixed(0)}%`, sub: overall.resolved ? `${overall.wins} of ${overall.resolved} resolved signals won` : "Needs a resolved signal" },
+          { name: "Avg return", tone: tone(overall.avgReturn), value: ret(overall.avgReturn), sub: "From first-flagged price, equal weight" },
+        ]}
+      >
+        {overall.resolved > 0 && (
+          <>
+            <div aria-hidden className="flex h-2 gap-0.5 overflow-hidden rounded-full">
+              <div className="bg-yes" style={{ width: `${(overall.wins / overall.resolved) * 100}%` }} />
+              <div className="flex-1 bg-no" />
+            </div>
+            <p className="mt-2 flex justify-between text-xs text-dim">
+              <span><span className="font-mono tabular-nums text-yes">{overall.wins}</span> won</span>
+              <span><span className="font-mono tabular-nums text-no">{overall.resolved - overall.wins}</span> lost</span>
+            </p>
+          </>
+        )}
+      </StatStrip>
 
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Breakdown title="By category" first="Category" rows={byMarket} format={label} />
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-2">
+        <Breakdown title="By category" first="Category" rows={byMarket} format={(n) => <Category market={n} />} />
         <Breakdown title="By conviction when first flagged" first="Conviction" rows={byBand} format={(n) => n} />
       </div>
 
       <section className="relative overflow-x-auto rounded-lg border border-line bg-panel">
-        <table className="w-full min-w-[820px] border-collapse text-sm">
+        <table className="w-full border-collapse text-sm">
           <caption className="border-b border-line px-3 py-2 text-left font-semibold">
             Every signal, newest first
             {data.signals.length < overall.signals && <span className="font-normal text-dim"> (latest {data.signals.length})</span>}
@@ -93,10 +107,9 @@ async function Record() {
           <thead>
             <tr className="border-b border-line text-xs text-dim">
               <th scope="col" className="px-3 py-2 text-left font-medium">Market</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">Flagged</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">Conviction</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">Price then</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">Price now</th>
+              <th scope="col" className="hidden px-3 py-2 text-right font-medium lg:table-cell">Flagged</th>
+              <th scope="col" className="hidden px-3 py-2 text-right font-medium md:table-cell">Conviction</th>
+              <th scope="col" className="hidden px-3 py-2 font-medium md:table-cell"><span className="flex justify-between"><span>Price then</span><span>Price now</span></span></th>
               <th scope="col" className="px-3 py-2 text-right font-medium">Return</th>
               <th scope="col" className="px-3 py-2 text-right font-medium">Status</th>
             </tr>
@@ -104,22 +117,32 @@ async function Record() {
           <tbody>
             {signals.map((s) => {
               const status = s.finalPrice == null ? "Open" : s.finalPrice > 0.5 ? "Won" : "Lost";
+              const now = s.finalPrice ?? s.lastPrice;
               return (
-                <tr key={`${s.conditionId}:${s.outcome}`} className="border-b border-line/60 last:border-0">
-                  <td className="max-w-0 w-[42%] px-3 py-2">
+                <tr key={`${s.conditionId}:${s.outcome}`} className="border-b border-line/60 transition-colors duration-150 last:border-0 hover:bg-raised/60">
+                  <td className="w-full max-w-0 px-3 py-2.5">
                     <div className="truncate font-medium" title={s.title ?? ""}>{s.title ?? s.conditionId}</div>
-                    <div className="flex items-center gap-2 text-xs text-dim">
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-dim">
                       <Side outcome={s.outcome} />
-                      {label(s.market)}
+                      <Category market={s.market} />
+                      <span className="lg:hidden">{day(s.firstAt)}</span>
+                      <span className="font-mono tabular-nums md:hidden">{cents(s.firstPrice)} to {cents(now)}</span>
                     </div>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2 text-right text-dim">{day(s.firstAt)}</td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums">{s.firstScore.toFixed(2)}</td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums">{cents(s.firstPrice)}</td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums">{cents(s.finalPrice ?? s.lastPrice)}</td>
-                  <td className={`px-3 py-2 text-right font-mono tabular-nums ${tone(s.return)}`}>{pct(s.return)}</td>
-                  <td className={`px-3 py-2 text-right font-medium ${status === "Won" ? "text-yes" : status === "Lost" ? "text-no" : "text-dim"}`}>
-                    {status}
+                  <td className="hidden whitespace-nowrap px-3 py-2.5 text-right text-dim lg:table-cell">{day(s.firstAt)}</td>
+                  <td className="hidden px-3 py-2.5 text-right font-mono font-semibold tabular-nums text-whale md:table-cell">{s.firstScore.toFixed(2)}</td>
+                  <td className="hidden min-w-52 px-3 py-2.5 md:table-cell">
+                    <div className="flex items-baseline justify-between font-mono tabular-nums">
+                      <span className="text-dim">{cents(s.firstPrice)}</span>
+                      <span className="font-semibold">{cents(now)}</span>
+                    </div>
+                    <EntryTrack entry={s.firstPrice} price={now} verb="Flagged" />
+                  </td>
+                  <td className={`px-3 py-2.5 text-right font-mono font-semibold tabular-nums ${tone(s.return)}`}>{pct(s.return)}</td>
+                  <td className="px-3 py-2.5 text-right">
+                    <span className={`inline-block rounded px-1.5 py-0.5 text-xs font-semibold ${status === "Won" ? "bg-yes/15 text-yes" : status === "Lost" ? "bg-no/15 text-no" : "bg-raised text-dim"}`}>
+                      {status}
+                    </span>
                   </td>
                 </tr>
               );
@@ -131,7 +154,7 @@ async function Record() {
       {signals.length < data.signals.length && (
         <p className="text-sm text-dim">
           Open signals from the last {FREE_DELAY_HOURS} hours are on Pro.{" "}
-          <Link href="/pricing" className="font-medium text-yes hover:underline">See them with Pro</Link>
+          <Link href="/pricing" className="font-medium text-accent hover:underline">See them with Pro</Link>
         </p>
       )}
 

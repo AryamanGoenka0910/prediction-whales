@@ -6,7 +6,8 @@ import { useEffect, useMemo, useRef } from "react";
 import { ChartColumn, DollarSign } from "lucide-react";
 import type { LeaderRow } from "@/lib/signals";
 import { compact, label } from "@/lib/format";
-import { Avatar, CATEGORY_ICONS, SearchBox, Segmented, Toggle, traderName } from "../ui";
+import { Avatar, CATEGORY_ICONS, CATEGORY_TONES, SearchBox, Segmented, StatStrip, Toggle, traderName } from "../ui";
+import { Bar } from "../charts";
 import { useQueryState } from "../use-query-state";
 import { CATEGORIES } from "./options";
 
@@ -15,6 +16,7 @@ type Key = "rank" | "score" | "pnl" | "vol" | "edge" | "win" | "net" | "signals"
 
 const dollars = (n: number) => `${n < 0 ? "-" : ""}$${Math.round(Math.abs(n)).toLocaleString("en-US")}`;
 const short = (n: number) => `${n < 0 ? "-" : ""}$${compact(Math.abs(n))}`;
+const toneOf = (n: number) => (n > 0 ? "text-yes" : n < 0 ? "text-no" : "");
 const edgeOf = (r: Row) => (r.vol > 0 ? r.pnl / r.vol : null);
 // cents under $1; dollars above (cheap longshots that won can return many times the volume)
 const perDollar = (e: number) =>
@@ -35,7 +37,7 @@ const value = (r: Row, key: Key): number | null => {
 
 const COLUMNS: { key: Key; text: string; hint: string; className?: string; align?: string }[] = [
   { key: "score",   text: "Score",            hint: "Our 0–1 quality score from accuracy, profit quality and category expertise (see Methodology). Shown for traders our signals have scored.", className: "hidden md:table-cell" },
-  { key: "vol",     text: "Volume",           hint: "Dollar value traded in the period" },
+  { key: "vol",     text: "Volume",           hint: "Dollar value traded in the period", className: "hidden sm:table-cell" },
   { key: "win",     text: "Win %",            hint: "Of their last 50 finished bets (sold or settled), the share that made money. Break-even ones are left out." },
   { key: "net",     text: "Recent wins vs losses", hint: "Money made on winning positions vs lost on losing ones, last 50 finished bets. Sorts by the difference.", className: "hidden lg:table-cell", align: "text-left" },
   { key: "edge",    text: "Profit per $1",    hint: "Period profit divided by volume", className: "hidden xl:table-cell" },
@@ -50,11 +52,6 @@ function SortIcon({ state }: { state: "asc" | "desc" | null }) {
       <path d="M5 13 1 9h8z" fill="currentColor" opacity={state === "asc" ? 0.35 : 1} />
     </svg>
   );
-}
-
-function Chip({ text, tone }: { text: string; tone: "up" | "down" | "flat" }) {
-  const cls = tone === "up" ? "bg-yes/15 text-yes" : tone === "down" ? "bg-no/15 text-no" : "bg-raised text-dim";
-  return <span className={`inline-block rounded px-2 py-0.5 font-mono text-[13px] font-semibold tabular-nums ${cls}`}>{text}</span>;
 }
 
 // Green share = money won, red share = money lost, like a statement's credits vs debits
@@ -106,7 +103,7 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
   const header = (c: { key: Key; text: string; hint: string; className?: string; align?: string }) => {
     const active = key === c.key;
     return (
-      <th key={c.key} scope="col" aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"} className={`px-3 py-3 font-medium ${c.align ?? "text-right"} ${c.className ?? ""}`}>
+      <th key={c.key} scope="col" aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"} className={`px-3 py-2.5 font-medium ${c.align ?? "text-right"} ${c.className ?? ""}`}>
         <button
           type="button"
           title={c.hint}
@@ -125,14 +122,26 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
     );
   };
 
+  const best = shown.reduce<Row | null>((b, r) => (!b || r.pnl > b.pnl ? r : b), null);
+  const profit = shown.reduce((a, r) => a + r.pnl, 0);
+  const live = shown.filter((r) => r.signals > 0).length;
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
+      <StatStrip
+        items={[
+          { name: "Traders", value: String(shown.length), sub: `${category === "overall" ? "All categories" : label(category)}, ranked by ${sort === "pnl" ? "profit" : "volume"}` },
+          { name: "Combined profit", tone: toneOf(profit), value: short(profit), sub: "Everyone in this view, this period" },
+          { name: "In live signals", tone: "text-whale", value: String(live), sub: "Traders behind a signal right now" },
+          { name: "Top profit", tone: best ? toneOf(best.pnl) : "", value: best ? short(best.pnl) : "n/a", sub: best ? traderName(best.userName, best.proxyWallet) : "n/a" },
+        ]}
+      />
       <div className="flex flex-wrap items-center gap-3">
         <Segmented
           label="Category"
           value={category}
           onChange={(v) => go({ category: v })}
-          options={CATEGORIES.map(([v, text]) => ({ value: v, label: text, icon: CATEGORY_ICONS[v] }))}
+          options={CATEGORIES.map(([v, text]) => ({ value: v, label: text, icon: CATEGORY_ICONS[v], tone: CATEGORY_TONES[v] }))}
         />
         <Segmented
           label="Ranked by"
@@ -149,12 +158,12 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
         </div>
       </div>
 
-      <div className="relative overflow-x-auto">
-        <table className="w-full min-w-[640px] border-collapse text-[15px]">
+      <div className="relative overflow-x-auto rounded-lg border border-line bg-panel">
+        <table className="w-full border-collapse text-sm">
           <thead>
-            <tr className="border-b border-line text-sm text-dim">
-              {header({ key: "rank", text: "#", hint: "Polymarket's rank for this period and category", className: "w-16" })}
-              <th scope="col" className="px-3 py-3 text-left font-medium">Trader</th>
+            <tr className="border-b border-line text-xs text-dim">
+              {header({ key: "rank", text: "#", hint: "Polymarket's rank for this period and category", className: "w-12" })}
+              <th scope="col" className="px-3 py-2.5 text-left font-medium">Trader</th>
               {COLUMNS.map(header)}
             </tr>
           </thead>
@@ -166,35 +175,35 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
               const edge = edgeOf(r);
               const win = r.stats?.winRate ?? null;
               return (
-                <tr key={r.proxyWallet} className="border-b border-line/70 transition-colors duration-150 hover:bg-panel">
-                  <td className="px-3 py-3.5 text-right font-mono tabular-nums text-dim">{r.rank}</td>
-                  <td className="px-3 py-3.5">
+                <tr key={r.proxyWallet} className="border-b border-line/60 transition-colors duration-150 last:border-0 hover:bg-raised/60">
+                  <td className={`px-3 py-2.5 text-right font-mono tabular-nums ${r.rank <= 3 ? "font-semibold text-whale" : "text-dim"}`}>{r.rank}</td>
+                  <td className="px-3 py-2.5 max-sm:w-full max-sm:max-w-0">
                     <Link href={`/whales/${r.proxyWallet}`} className="flex items-center gap-3">
                       <Avatar wallet={r.proxyWallet} image={r.profileImage} size={34} priority={idx === 0} />
                       <span className="min-w-0">
-                        <span className="block truncate font-semibold hover:underline">{traderName(r.userName, r.proxyWallet)}</span>
+                        <span className="block truncate font-semibold hover:underline sm:max-w-56">{traderName(r.userName, r.proxyWallet)}</span>
                         {r.xUsername && <span className="block text-xs text-dim">@{r.xUsername}</span>}
                       </span>
                     </Link>
                   </td>
-                  <td className="hidden px-3 py-3.5 text-right md:table-cell">
-                    {r.score == null ? <span className="text-dim">n/a</span> : <Chip text={r.score.toFixed(2)} tone={r.score >= 0.5 ? "up" : "flat"} />}
+                  <td className="hidden w-[9%] px-3 py-2.5 text-right font-mono tabular-nums md:table-cell">
+                    {r.score == null ? <span className="font-sans text-dim">n/a</span> : <><div className="font-semibold">{r.score.toFixed(2)}</div><Bar value={r.score} max={1} className="bg-whale" /></>}
                   </td>
-                  <td className="px-3 py-3.5 text-right font-mono tabular-nums">{short(r.vol)}</td>
-                  <td className="px-3 py-3.5 text-right" title={r.stats ? `${r.stats.wins} won, ${r.stats.losses} lost of ${r.stats.closed} finished` : undefined}>
-                    {win == null ? <span className="text-dim">n/a</span> : <Chip text={`${(win * 100).toFixed(1)}%`} tone={win >= 0.5 ? "up" : "down"} />}
+                  <td className="hidden px-3 py-2.5 text-right font-mono tabular-nums sm:table-cell">{short(r.vol)}</td>
+                  <td className="px-3 py-2.5 text-right" title={r.stats ? `${r.stats.wins} won, ${r.stats.losses} lost of ${r.stats.closed} finished` : undefined}>
+                    {win == null ? <span className="text-dim">n/a</span> : <span className={`font-mono tabular-nums ${win >= 0.5 ? "text-yes" : "text-no"}`}>{(win * 100).toFixed(1)}%</span>}
                   </td>
-                  <td className="hidden px-3 py-3.5 lg:table-cell">
+                  <td className="hidden px-3 py-2.5 lg:table-cell">
                     {r.stats ? <WinsVsLosses gains={r.stats.gains} lost={r.stats.lost} /> : <span className="text-dim">n/a</span>}
                   </td>
-                  <td className="hidden px-3 py-3.5 text-right font-mono tabular-nums xl:table-cell">
+                  <td className="hidden px-3 py-2.5 text-right font-mono tabular-nums xl:table-cell">
                     {edge == null ? <span className="text-dim">n/a</span> : perDollar(edge)}
                   </td>
-                  <td className="hidden px-3 py-3.5 text-right font-mono tabular-nums sm:table-cell">
-                    {r.signals > 0 ? r.signals : <span className="text-dim">0</span>}
+                  <td className="hidden px-3 py-2.5 text-right font-mono tabular-nums sm:table-cell">
+                    {r.signals > 0 ? <span className="font-semibold text-whale">{r.signals}</span> : <span className="text-dim">0</span>}
                   </td>
-                  <td className="px-3 py-3.5 text-right">
-                    <Chip text={dollars(r.pnl)} tone={r.pnl > 0 ? "up" : r.pnl < 0 ? "down" : "flat"} />
+                  <td className="px-3 py-2.5 text-right">
+                    <span className={`font-mono font-semibold tabular-nums ${toneOf(r.pnl)}`}><span className="sm:hidden">{short(r.pnl)}</span><span className="max-sm:hidden">{dollars(r.pnl)}</span></span>
                   </td>
                 </tr>
               );

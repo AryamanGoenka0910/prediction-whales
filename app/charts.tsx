@@ -56,11 +56,21 @@ export function Sparkline({ values, width = 72, height = 24 }: { values: number[
   );
 }
 
-// Where the whales got in (tick) and where the price is now (dot), on the full 0 to 100¢ scale
-export function EntryTrack({ entry, price }: { entry: number; price: number }) {
-  const at = (v: number) => `${Math.min(1, Math.max(0, v)) * 100}%`;
+// How a row's value compares with the largest in its table
+export function Bar({ value, max, className }: { value: number; max: number; className: string }) {
   return (
-    <div role="img" aria-label={`Whales entered at ${cents(entry)}, now ${cents(price)}`} title={`Whales entered at ${cents(entry)}, now ${cents(price)}`} className="relative h-3 w-full">
+    <div aria-hidden className="mt-1 h-1 w-full rounded-full bg-raised">
+      <div className={`h-1 rounded-full ${className}`} style={{ width: `${max && value > 0 ? Math.max(4, (value / max) * 100) : 0}%` }} />
+    </div>
+  );
+}
+
+// Where the whales got in (tick) and where the price is now (dot), on the full 0 to 100¢ scale
+export function EntryTrack({ entry, price, verb = "Whales entered" }: { entry: number; price: number; verb?: string }) {
+  const at = (v: number) => `${Math.min(1, Math.max(0, v)) * 100}%`;
+  const text = `${verb} at ${cents(entry)}, now ${cents(price)}`;
+  return (
+    <div role="img" aria-label={text} title={text} className="relative h-3 w-full">
       <span className="absolute inset-x-0 top-1 h-1 rounded-full bg-raised" />
       <span
         className={`absolute top-1 h-1 ${price >= entry ? "bg-yes/60" : "bg-no/60"}`}
@@ -74,32 +84,35 @@ export function EntryTrack({ entry, price }: { entry: number; price: number }) {
 
 // Buying above the baseline, selling below, one column per time bucket. One shared scale.
 export function FlowColumns({ buckets }: { buckets: { label: string; tick: string | null; buyUsd: number; sellUsd: number }[] }) {
-  const max = Math.max(1, ...buckets.flatMap((b) => [b.buyUsd, b.sellUsd]));
+  const maxBuy = Math.max(1, ...buckets.map((b) => b.buyUsd));
+  const maxSell = Math.max(1, ...buckets.map((b) => b.sellUsd));
+  // each half gets height in proportion to its own peak, so both share one dollar scale
+  const share = (maxBuy / (maxBuy + maxSell)) * 100;
   return (
     <div>
       <div className="mb-1 flex justify-between text-xs text-dim">
-        <span><span className="font-mono tabular-nums">{usd(max)}</span> bought</span>
+        <span><span className="font-mono tabular-nums">{usd(maxBuy)}</span> bought</span>
       </div>
-      <div className="flex h-44 items-stretch gap-px border-y border-line/60">
+      <div className="flex h-64 items-stretch gap-1 lg:h-96 border-y border-line/60">
         {buckets.map((b) => (
           <div
             key={b.label}
             title={`${b.label}: ${usd(b.buyUsd)} bought, ${usd(b.sellUsd)} sold`}
             className="group flex min-w-0 flex-1 flex-col hover:bg-raised"
           >
-            <div className="flex flex-1 items-end border-b border-line">
-              <div className="w-full rounded-t-sm bg-buy group-hover:opacity-80" style={{ height: `${(b.buyUsd / max) * 100}%` }} />
+            <div className="flex items-end border-b border-line" style={{ height: `${share}%` }}>
+              <div className="w-full rounded-t-sm bg-buy group-hover:opacity-80" style={{ height: `${(b.buyUsd / maxBuy) * 100}%` }} />
             </div>
-            <div className="flex flex-1 items-start">
-              <div className="w-full rounded-b-sm bg-sell group-hover:opacity-80" style={{ height: `${(b.sellUsd / max) * 100}%` }} />
+            <div className="flex items-start" style={{ height: `${100 - share}%` }}>
+              <div className="w-full rounded-b-sm bg-sell group-hover:opacity-80" style={{ height: `${(b.sellUsd / maxSell) * 100}%` }} />
             </div>
           </div>
         ))}
       </div>
       <div className="mt-1 flex justify-between text-xs text-dim">
-        <span><span className="font-mono tabular-nums">{usd(max)}</span> sold</span>
+        <span><span className="font-mono tabular-nums">{usd(maxSell)}</span> sold</span>
       </div>
-      <div aria-hidden className="mt-1 flex gap-px text-xs text-dim">
+      <div aria-hidden className="mt-1 flex gap-1 text-xs text-dim">
         {buckets.map((b) => (
           <div key={b.label} className="min-w-0 flex-1 overflow-visible whitespace-nowrap">{b.tick}</div>
         ))}
@@ -108,8 +121,8 @@ export function FlowColumns({ buckets }: { buckets: { label: string; tick: strin
   );
 }
 
-// One hue, darker for less and lighter for more (dark surface)
-const HEAT = ["#104281", "#1c5cab", "#2a78d6", "#5598e7", "#9ec5f4"];
+// Whale gold, dark for few trades and full for many
+const HEAT = [...["32% 0.05", "45% 0.08", "58% 0.11", "70% 0.13"].map((lc) => `oklch(from var(--color-whale) ${lc} h)`), "var(--color-whale)"];
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export function ActivityGrid({ cells }: { cells: { dow: number; hour: number; trades: number; usd: number }[] }) {

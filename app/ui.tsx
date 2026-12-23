@@ -1,5 +1,6 @@
 // Shared presentational pieces. No hooks, so usable from server and client components.
 import Link from "next/link";
+import { ago, cents, label, usd } from "@/lib/format";
 import {
   Bitcoin, ChartCandlestick, ChevronDown, Landmark, LayoutGrid, Mic, Search, TrendingUp, Trophy, Vote,
   type LucideIcon,
@@ -73,6 +74,17 @@ export const CATEGORY_TONES: Record<string, string> = {
   crypto: "text-cat-crypto", politics: "text-cat-politics", elections: "text-cat-elections", sports: "text-cat-sports",
   economics: "text-cat-money", finance: "text-cat-money", mentions: "text-cat-mentions",
 };
+
+// Category name in its own colour, with its icon
+export function Category({ market }: { market: string }) {
+  const Icon = CATEGORY_ICONS[market];
+  return (
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap ${CATEGORY_TONES[market] ?? "text-dim"}`}>
+      {Icon && <Icon aria-hidden className="size-3.5" />}
+      {label(market)}
+    </span>
+  );
+}
 
 export type SegOption = { value: string; label: string; icon?: LucideIcon; tone?: string; count?: number };
 
@@ -205,28 +217,66 @@ export function CsvButton({ pro, onClick }: { pro: boolean; onClick: () => void 
 
 // ─── Shared blocks ────────────────────────────────────────────────────────────
 
-export function Stat({ name, value, sub, tone = "" }: { name: string; value: string; sub?: string; tone?: string }) {
+// Several figures in one panel, divided by hairlines; children sit in a full-width row under them
+export function StatStrip({ items, children }: { items: { name: string; value: string; sub: string; tone?: string }[]; children?: React.ReactNode }) {
   return (
-    <div className="rounded-lg border border-line bg-panel px-4 py-3">
-      <div className="text-xs font-medium text-dim">{name}</div>
-      <div className={`mt-0.5 font-mono text-xl font-semibold tabular-nums ${tone}`}>{value}</div>
-      {sub && <div className="truncate text-xs text-dim">{sub}</div>}
+    <div className="overflow-hidden rounded-lg border border-line bg-panel">
+      <dl className="grid grid-cols-2 gap-px bg-line md:grid-cols-4">
+        {items.map((s) => (
+          <div key={s.name} className="bg-panel px-4 py-3.5">
+            <dt className="text-xs font-medium text-dim">{s.name}</dt>
+            <dd className={`mt-1 font-mono text-2xl font-semibold tabular-nums ${s.tone ?? ""}`}>{s.value}</dd>
+            <dd className="mt-0.5 line-clamp-2 text-xs text-dim">{s.sub}</dd>
+          </div>
+        ))}
+      </dl>
+      {children && <div className="border-t border-line px-4 py-3">{children}</div>}
     </div>
   );
 }
 
-// Several figures in one panel, divided by hairlines
-export function StatStrip({ items }: { items: { name: string; value: string; sub: string; tone?: string }[] }) {
+// ─── Trades ───────────────────────────────────────────────────────────────────
+
+export function Action({ side }: { side: "BUY" | "SELL" }) {
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-4">
-      {items.map((s) => (
-        <div key={s.name} className="bg-panel px-4 py-3.5">
-          <dt className="text-xs font-medium text-dim">{s.name}</dt>
-          <dd className={`mt-1 font-mono text-2xl font-semibold tabular-nums ${s.tone ?? ""}`}>{s.value}</dd>
-          <dd className="mt-0.5 line-clamp-2 text-xs text-dim">{s.sub}</dd>
-        </div>
+    <span className="inline-flex items-center gap-1.5 font-medium text-fg">
+      <span aria-hidden className={`size-2.5 rounded-sm ${side === "BUY" ? "bg-buy" : "bg-sell"}`} />
+      {side === "BUY" ? "Bought" : "Sold"}
+    </span>
+  );
+}
+
+export type TradeItem = {
+  tx: string; conditionId: string; outcome: string; side: "BUY" | "SELL"; title: string | null; icon?: string | null;
+  price: number; usd: number; minutesAgo: number; who?: { wallet: string; name: string | null }; fills?: number; isNew?: boolean;
+};
+
+// Trades as two-line rows: fits a phone or a narrow panel without scrolling sideways
+export function TradeList({ items }: { items: TradeItem[] }) {
+  return (
+    <ul className="divide-y divide-line/60">
+      {items.map((x, i) => (
+        <li key={`${x.tx}:${i}`} className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors duration-150 hover:bg-raised/60">
+          <MarketImage src={x.icon} size={32} />
+          <div className="min-w-0 flex-1">
+            <Link href={`/markets/${x.conditionId}?outcome=${encodeURIComponent(x.outcome)}`} className="block truncate font-medium hover:underline" title={x.title ?? ""}>
+              {x.title ?? "Unknown market"}
+            </Link>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-dim">
+              {x.isNew && <span className="rounded bg-accent/15 px-1.5 font-medium text-accent">New</span>}
+              {x.who && <Link href={`/whales/${x.who.wallet}`} className="max-w-40 truncate font-medium text-whale hover:underline">{traderName(x.who.name, x.who.wallet)}</Link>}
+              <Action side={x.side} />
+              <Side outcome={x.outcome} />
+              <span>at <span className="font-mono tabular-nums">{cents(x.price)}</span>{(x.fills ?? 1) > 1 && ` in ${x.fills} trades`}</span>
+            </div>
+          </div>
+          <div className="shrink-0 text-right">
+            <div className="font-mono font-semibold tabular-nums">{usd(x.usd)}</div>
+            <div className="mt-1 text-xs text-dim"><span className="font-mono tabular-nums">{ago(x.minutesAgo)}</span> ago</div>
+          </div>
+        </li>
       ))}
-    </dl>
+    </ul>
   );
 }
 

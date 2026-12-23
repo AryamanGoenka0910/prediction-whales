@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Fragment, useMemo, useState } from "react";
 import type { Signal } from "@/lib/signals";
 import { ago, cents, compact, day, derive, label, pct, toCsv, usd, type Row } from "@/lib/format";
-import { EntryTrack, Sparkline } from "./charts";
+import { Bar, EntryTrack, Sparkline } from "./charts";
 import { ArrowDownWideNarrow, Clock, DollarSign, Tag, Users } from "lucide-react";
 import { Avatar, BadgeList, CATEGORY_ICONS, CATEGORY_TONES, CsvButton, SearchBox, Segmented, Select, Side, StatStrip, UpsellBanner, traderName } from "./ui";
 import { downloadCsv, useQueryState } from "./use-query-state";
@@ -21,14 +21,6 @@ const COLUMNS: { key: SortKey; label: string; hint: string; className?: string }
 ];
 
 // ─── Small pieces ─────────────────────────────────────────────────────────────
-
-function Bar({ value, max, className }: { value: number; max: number; className: string }) {
-  return (
-    <div aria-hidden className="mt-1 h-1 w-full rounded-full bg-raised">
-      <div className={`h-1 rounded-full ${className}`} style={{ width: `${max ? Math.max(4, (value / max) * 100) : 0}%` }} />
-    </div>
-  );
-}
 
 const Chevron = ({ open }: { open: boolean }) => (
   <svg aria-hidden viewBox="0 0 16 16" className={`size-4 shrink-0 text-dim motion-safe:transition-transform duration-150 ${open ? "rotate-90" : ""}`}>

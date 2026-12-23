@@ -6,9 +6,10 @@ import { FEED_MIN_USD, activityFeed } from "@/lib/dashboard";
 import { ago, cents, pct, usd } from "@/lib/format";
 import { FREE_DELAY_HOURS, PRO_FOLLOWS, followLimit, gateSignals, getViewer } from "@/lib/plan";
 import { loadDashboard, loadLeaderboard, loadSignals, type Dashboard } from "@/lib/signals";
+import { EntryTrack } from "../charts";
 import { followWhale, savePriceAlert } from "../account-actions";
 import { FollowButton, TrackButton } from "../follow-buttons";
-import { Avatar, MarketImage, PageHeader, Side, Skeleton, Unavailable, UpsellBanner, container, traderName } from "../ui";
+import { Avatar, MarketImage, PageHeader, Side, Skeleton, TradeList, Unavailable, UpsellBanner, container, traderName } from "../ui";
 
 export const metadata: Metadata = { title: "Dashboard", description: "The traders and markets you follow, and what they did lately." };
 
@@ -21,7 +22,7 @@ function Figure({ name, value, className = "" }: { name: string; value: string; 
   return (
     <div>
       <dt className="text-xs text-dim">{name}</dt>
-      <dd className={`font-mono text-sm font-semibold tabular-nums ${className}`}>{value}</dd>
+      <dd className={`mt-0.5 font-mono text-lg font-semibold tabular-nums ${className}`}>{value}</dd>
     </div>
   );
 }
@@ -29,8 +30,8 @@ function Figure({ name, value, className = "" }: { name: string; value: string; 
 function PanelHead({ title, count, max }: { title: string; count: number; max: number }) {
   return (
     <div className="flex items-baseline justify-between border-b border-line px-4 py-3">
-      <h2 className="font-semibold">{title}</h2>
-      <span className="text-xs text-dim"><span className="font-mono">{count}</span> of <span className="font-mono">{max}</span></span>
+      <h2 className="text-lg font-semibold">{title}</h2>
+      <span className="text-xs text-dim"><span className="font-mono font-semibold text-whale">{count}</span> of <span className="font-mono">{max}</span></span>
     </div>
   );
 }
@@ -45,14 +46,14 @@ function Traders({ d, pro }: { d: Dashboard; pro: boolean }) {
           <li key={t.wallet} className="space-y-3 px-4 py-3">
             <div className="flex items-center justify-between gap-3">
               <Link href={`/whales/${t.wallet}`} className="flex min-w-0 items-center gap-3 font-semibold hover:underline">
-                <Avatar wallet={t.wallet} size={30} />
+                <Avatar wallet={t.wallet} size={36} />
                 <span className="truncate">{name}</span>
               </Link>
               <FollowButton wallet={t.wallet} name={name} following />
             </div>
             {t.data ? (
               <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Figure name="Open positions" value={t.data.value == null ? "n/a" : usd(t.data.value)} />
+                <Figure name="Open positions" value={t.data.value == null ? "n/a" : usd(t.data.value)} className="text-whale" />
                 <Figure name="30-day P&L" value={t.data.pnl30d == null ? "n/a" : signed(t.data.pnl30d)} className={tone(t.data.pnl30d)} />
                 <Figure name="Win rate" value={t.winRate == null ? "n/a" : `${Math.round(t.winRate * 100)}%`} />
                 <Figure name="Last trade" value={last ? `${ago((d.now - last.ts) / 60)} ago` : "n/a"} />
@@ -103,7 +104,7 @@ function Markets({ d, pro }: { d: Dashboard; pro: boolean }) {
           <li key={`${m.conditionId}:${m.outcome}`} className="space-y-3 px-4 py-3">
             <div className="flex items-center justify-between gap-3">
               <Link href={`/markets/${m.conditionId}?outcome=${encodeURIComponent(m.outcome)}`} className="flex min-w-0 items-center gap-3" title={title}>
-                <MarketImage src={m.icon} size={30} />
+                <MarketImage src={m.icon} size={36} />
                 <span className="min-w-0">
                   <span className="block truncate font-semibold hover:underline">{title}</span>
                   <Side outcome={m.outcome} />
@@ -119,6 +120,7 @@ function Markets({ d, pro }: { d: Dashboard; pro: boolean }) {
                 <Figure name="Tracked from" value={m.startPrice == null ? "n/a" : cents(m.startPrice)} />
               </dl>
             ) : <p className="text-sm text-dim">Couldn&rsquo;t load this market just now.</p>}
+            {price != null && m.startPrice != null && <EntryTrack entry={m.startPrice} price={price} verb="Tracked" />}
             {m.kalshi && m.data?.finalPrice == null && (
               <a href={m.kalshi.url} target="_blank" rel="noopener noreferrer" className="block text-sm text-dim underline hover:text-fg">
                 {m.kalshi.quality === "exact" ? "Same bet on Kalshi" : "Similar bet on Kalshi (deadline or price source differs)"}: <span className="font-mono">{cents(m.kalshi.price)}</span> ↗
@@ -180,7 +182,7 @@ function Activity({ d, pro }: { d: Dashboard; pro: boolean }) {
   return (
     <section aria-labelledby="activity" className={panel}>
       <div className="border-b border-line px-4 py-3">
-        <h2 id="activity" className="font-semibold">Activity</h2>
+        <h2 id="activity" className="text-lg font-semibold">Activity</h2>
         <p className="text-xs text-dim">
           Trades of ${FEED_MIN_USD} or more by your traders, and whale moves on your markets.{!pro && ` ${FREE_DELAY_HOURS}h delay on Free.`}
         </p>
@@ -202,23 +204,9 @@ function Activity({ d, pro }: { d: Dashboard; pro: boolean }) {
       {items.length === 0 ? (
         <p className="px-4 py-8 text-center text-sm text-dim">Nothing to show yet.</p>
       ) : (
-        <ul className="divide-y divide-line/60">
-          {items.map((x, i) => (
-            <li key={`${x.tx}:${i}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
-              <span className="w-16 shrink-0 font-mono text-xs tabular-nums text-dim">{ago((d.now - x.ts) / 60)} ago</span>
-              {since && x.ts > since.seenUpTo && <span className="rounded bg-accent/15 px-1.5 text-xs font-medium text-accent">New</span>}
-              <Link href={`/whales/${x.wallet}`} className="max-w-40 truncate font-medium hover:underline">{traderName(x.name, x.wallet)}</Link>
-              <span className="inline-flex items-center gap-1.5">
-                <span aria-hidden className={`size-2.5 rounded-sm ${x.side === "BUY" ? "bg-buy" : "bg-sell"}`} />
-                {x.side === "BUY" ? "bought" : "sold"} <Side outcome={x.outcome} />
-              </span>
-              <Link href={`/markets/${x.conditionId}?outcome=${encodeURIComponent(x.outcome)}`} className="min-w-0 basis-full truncate hover:underline md:flex-1 md:basis-0" title={x.title ?? ""}>
-                {x.title ?? "Unknown market"}
-              </Link>
-              <span className="font-mono tabular-nums"><b className="font-semibold">{usd(x.usd)}</b> at {cents(x.price)}{x.fills > 1 && <span className="text-dim"> in {x.fills} trades</span>}</span>
-            </li>
-          ))}
-        </ul>
+        <TradeList
+          items={items.map((x) => ({ ...x, minutesAgo: (d.now - x.ts) / 60, who: { wallet: x.wallet, name: x.name }, isNew: !!since && x.ts > since.seenUpTo }))}
+        />
       )}
     </section>
   );
