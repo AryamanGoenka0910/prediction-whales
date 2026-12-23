@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { Suspense } from "react";
-import { getViewer, type Viewer } from "@/lib/plan";
+import { getViewer } from "@/lib/plan";
 import { Nav, NavLinks } from "./nav";
-import { LINKS, container } from "./ui";
+import { LINKS, Pulse, container } from "./ui";
 import "./globals.css";
 
 const plexSans = IBM_Plex_Sans({ variable: "--font-plex-sans", subsets: ["latin"], weight: ["400", "500", "600"] });
@@ -37,8 +37,8 @@ function Logo() {
   );
 }
 
-function AccountLinks({ viewer }: { viewer: Viewer | null }) {
-  const pro = viewer?.pro;
+async function HeaderAccount() {
+  const { user, pro } = await getViewer();
   return (
     <>
       {!pro && (
@@ -51,17 +51,13 @@ function AccountLinks({ viewer }: { viewer: Viewer | null }) {
       )}
       {pro && <span className="rounded bg-yes/15 px-1.5 py-0.5 text-xs font-semibold text-yes">PRO</span>}
       <Link
-        href={viewer?.user ? "/account" : "/login?next=/dashboard"}
+        href={user ? "/account" : "/login?next=/dashboard"}
         className="flex h-8 items-center rounded-md px-2 text-sm font-medium text-dim transition-colors duration-150 hover:text-fg"
       >
-        {viewer?.user ? "Account" : "Sign in"}
+        {user ? "Account" : "Sign in"}
       </Link>
     </>
   );
-}
-
-async function HeaderAccount() {
-  return <AccountLinks viewer={await getViewer()} />;
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -82,7 +78,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Nav />
             </Suspense>
             <div className="ml-auto flex shrink-0 items-center gap-2">
-              <Suspense fallback={<AccountLinks viewer={null} />}>
+              {/* never "Sign in" while unsure: signed-in people would see it, and could click it, on every refresh */}
+              <Suspense fallback={<Pulse className="h-4 w-16" />}>
                 <HeaderAccount />
               </Suspense>
             </div>

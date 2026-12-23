@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { authEnabled, safePath } from "@/lib/plan";
+import { authEnabled, getViewer, safePath } from "@/lib/plan";
 import { LoginForm } from "./login-form";
 import { container } from "../ui";
 
 export const metadata: Metadata = { title: "Sign in", description: "Sign in to manage your Prediction Whales account and alerts." };
 
 async function Form({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
-  const { next, error } = await searchParams;
+  const [{ user }, { next, error }] = await Promise.all([getViewer(), searchParams]);
+  if (user) redirect(safePath(next, "/dashboard")); // already signed in
   return (
     <>
       {error && (
