@@ -48,6 +48,7 @@ export default function LeaderboardPage({ searchParams }: { searchParams: Promis
   return (
     <div className={`${container} py-6`}>
       <PageHeader
+        path="/leaderboard"
         title="Leaderboard"
         sub="Polymarket's top 100 traders for any period and category, with each trader's recent win rate and wins vs losses. Profits are checked against each trader's own history, so this can differ from Polymarket's page."
       />

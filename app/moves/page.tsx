@@ -20,6 +20,7 @@ export default function MovesPage() {
   return (
     <div className={`${container} py-6`}>
       <PageHeader
+        path="/moves"
         title="Whale moves"
         sub="Every trade of $500 or more by the traders who pass our scoring, newest first. Filter by size, time, side and category."
       />

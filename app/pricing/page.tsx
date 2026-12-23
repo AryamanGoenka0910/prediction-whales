@@ -10,7 +10,7 @@ import { Waitlist } from "../waitlist";
 import { Check, Minus, Plus } from "lucide-react";
 import { container } from "../ui";
 
-export const metadata: Metadata = { title: "Pricing", description: "Free, Pro and API plans for Prediction Whales: Polymarket whale signals, delayed on Free and live on Pro and API." };
+export const metadata: Metadata = { title: "Plans", description: "Free, Pro and API plans for Prediction Whales: Polymarket whale signals, delayed on Free and live on Pro and API." };
 
 
 const btn = "inline-flex h-12 w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-6 text-sm font-semibold transition-colors duration-150";
@@ -133,7 +133,7 @@ export default function PricingPage() {
       {/* Banner: a short head, the tiers start inside the first screen */}
       <section className="flex items-center py-16 lg:min-h-[50svh] lg:py-0">
         <div className={container}>
-          <h1 className="text-display-s font-semibold">Pricing</h1>
+          <h1 className="text-display-s font-semibold">Plans</h1>
           <p className="mt-5 max-w-[44ch] text-lead text-dim">Free shows you what the whales did. Pro shows you what they are doing now.</p>
         </div>
       </section>
