@@ -56,6 +56,22 @@ export function Sparkline({ values, width = 72, height = 24 }: { values: number[
   );
 }
 
+// Where the whales got in (tick) and where the price is now (dot), on the full 0 to 100¢ scale
+export function EntryTrack({ entry, price }: { entry: number; price: number }) {
+  const at = (v: number) => `${Math.min(1, Math.max(0, v)) * 100}%`;
+  return (
+    <div role="img" aria-label={`Whales entered at ${cents(entry)}, now ${cents(price)}`} title={`Whales entered at ${cents(entry)}, now ${cents(price)}`} className="relative h-3 w-full">
+      <span className="absolute inset-x-0 top-1 h-1 rounded-full bg-raised" />
+      <span
+        className={`absolute top-1 h-1 ${price >= entry ? "bg-yes/60" : "bg-no/60"}`}
+        style={{ left: at(Math.min(entry, price)), right: `calc(100% - ${at(Math.max(entry, price))})` }}
+      />
+      <span className="absolute top-0 h-3 w-0.5 -translate-x-1/2 rounded-full bg-whale" style={{ left: at(entry) }} />
+      <span className={`absolute top-0.5 size-2 -translate-x-1/2 rounded-full ${price >= entry ? "bg-yes" : "bg-no"}`} style={{ left: at(price) }} />
+    </div>
+  );
+}
+
 // Buying above the baseline, selling below, one column per time bucket. One shared scale.
 export function FlowColumns({ buckets }: { buckets: { label: string; tick: string | null; buyUsd: number; sellUsd: number }[] }) {
   const max = Math.max(1, ...buckets.flatMap((b) => [b.buyUsd, b.sellUsd]));

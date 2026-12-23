@@ -10,8 +10,8 @@ const fmtTime = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric
 const fmtDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
 // One series over time with a hover readout. Markers (whale buys/sells) sit on the line at their own price.
-export function LineChart({ points, kind, markers = [], height = 220, label }: {
-  points: Point[]; kind: "usd" | "cents"; markers?: Marker[]; height?: number; label: string;
+export function LineChart({ points, kind, markers = [], reference, color = "var(--color-accent)", height = 220, label }: {
+  points: Point[]; kind: "usd" | "cents"; markers?: Marker[]; reference?: { v: number; label: string }; color?: string; height?: number; label: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(800); // server and first client render agree; then measured
@@ -33,7 +33,7 @@ export function LineChart({ points, kind, markers = [], height = 220, label }: {
   const t0 = points[0].t;
   const t1 = points[points.length - 1].t;
   const shown = markers.filter((m) => m.t >= t0 && m.t <= t1);
-  const values = [...points.map((p) => p.v), ...shown.map((m) => m.v), ...(kind === "usd" ? [0] : [])];
+  const values = [...points.map((p) => p.v), ...shown.map((m) => m.v), ...(reference ? [reference.v] : []), ...(kind === "usd" ? [0] : [])];
   let lo = Math.min(...values);
   let hi = Math.max(...values);
   if (hi === lo) { hi += 1; lo -= 1; }
@@ -63,12 +63,12 @@ export function LineChart({ points, kind, markers = [], height = 220, label }: {
         width="100%"
         height={height}
         viewBox={`0 0 ${width} ${height}`}
-        preserveAspectRatio="none"
+        preserveAspectRatio="xMinYMin meet"
         role="img"
         aria-label={`${label}: ${fmt(first)} on ${fmtDay.format(t0 * 1000)} to ${fmt(last)} on ${fmtDay.format(t1 * 1000)}`}
         onPointerMove={onMove}
         onPointerLeave={() => setHover(null)}
-        className="block touch-none"
+        className="block touch-pan-y"
       >
         {ticks.map((v) => (
           <g key={v}>
@@ -84,24 +84,38 @@ export function LineChart({ points, kind, markers = [], height = 220, label }: {
             {fmtDay.format(t * 1000)}
           </text>
         ))}
-        <path d={path} fill="none" stroke="var(--color-accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        {kind === "cents" && (
+          <path d={`${path}L${x(t1).toFixed(1)},${height - pad.b}L${x(t0).toFixed(1)},${height - pad.b}Z`} fill={color} fillOpacity="0.18" />
+        )}
+        <path d={path} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
         {shown.map((m, i) => (
           <circle
             key={i}
             cx={x(m.t)}
             cy={y(m.v)}
-            r="4.5"
+            r="4"
             fill={m.side === "BUY" ? "var(--color-buy)" : "var(--color-sell)"}
             stroke="var(--color-panel)"
-            strokeWidth="2"
+            strokeWidth="1"
           >
             <title>{m.label}</title>
           </circle>
         ))}
+        {reference && (
+          <g pointerEvents="none">
+            <line x1={pad.l} x2={width - pad.r} y1={y(reference.v)} y2={y(reference.v)} stroke="var(--color-whale)" strokeDasharray="6 4" />
+            <text
+              x={pad.l + 6} y={y(reference.v) - 8}
+              className="fill-whale text-xs font-medium" stroke="var(--color-panel)" strokeWidth="4" paintOrder="stroke"
+            >
+              {reference.label}
+            </text>
+          </g>
+        )}
         {h && (
           <g pointerEvents="none">
             <line x1={x(h.t)} x2={x(h.t)} y1={pad.t} y2={height - pad.b} stroke="var(--color-dim)" strokeOpacity="0.5" />
-            <circle cx={x(h.t)} cy={y(h.v)} r="4" fill="var(--color-accent)" stroke="var(--color-panel)" strokeWidth="2" />
+            <circle cx={x(h.t)} cy={y(h.v)} r="4" fill={color} stroke="var(--color-panel)" strokeWidth="2" />
           </g>
         )}
       </svg>

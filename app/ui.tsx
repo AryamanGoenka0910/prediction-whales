@@ -69,7 +69,12 @@ export const CATEGORY_ICONS: Record<string, LucideIcon> = {
   sports: Trophy, economics: TrendingUp, finance: ChartCandlestick, mentions: Mic,
 };
 
-export type SegOption = { value: string; label: string; icon?: LucideIcon; count?: number };
+export const CATEGORY_TONES: Record<string, string> = {
+  crypto: "text-cat-crypto", politics: "text-cat-politics", elections: "text-cat-elections", sports: "text-cat-sports",
+  economics: "text-cat-money", finance: "text-cat-money", mentions: "text-cat-mentions",
+};
+
+export type SegOption = { value: string; label: string; icon?: LucideIcon; tone?: string; count?: number };
 
 // A row of chips where one is selected. With `href` each chip is a link (filters kept in the URL,
 // usable from server pages); with `onChange` it is a button group for client-side filters.
@@ -78,14 +83,14 @@ export function Segmented({ label, options, value, href, onChange }: {
 }) {
   return (
     <div role="group" aria-label={label} className="inline-flex max-w-full gap-1 overflow-x-auto rounded-lg border border-line bg-panel p-1">
-      {options.map(({ value: v, label: text, icon: Icon, count }) => {
+      {options.map(({ value: v, label: text, icon: Icon, tone, count }) => {
         const active = v === value;
         const cls = `flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors duration-150 ${
           active ? "bg-raised text-fg ring-1 ring-line" : "text-dim hover:bg-raised/50 hover:text-fg"
         }`;
         const body = (
           <>
-            {Icon && <Icon aria-hidden className={`size-4 ${active ? "text-accent" : ""}`} />}
+            {Icon && <Icon aria-hidden className={`size-4 ${tone ?? (active ? "text-accent" : "")}`} />}
             {text}
             {count != null && <span className="font-mono text-xs tabular-nums opacity-70">{count}</span>}
           </>
@@ -210,6 +215,21 @@ export function Stat({ name, value, sub, tone = "" }: { name: string; value: str
   );
 }
 
+// Several figures in one panel, divided by hairlines
+export function StatStrip({ items }: { items: { name: string; value: string; sub: string; tone?: string }[] }) {
+  return (
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-4">
+      {items.map((s) => (
+        <div key={s.name} className="bg-panel px-4 py-3.5">
+          <dt className="text-xs font-medium text-dim">{s.name}</dt>
+          <dd className={`mt-1 font-mono text-2xl font-semibold tabular-nums ${s.tone ?? ""}`}>{s.value}</dd>
+          <dd className="mt-0.5 line-clamp-2 text-xs text-dim">{s.sub}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 // Footer row on tables cut short for Free users
 export function More({ hidden, what }: { hidden: number; what: string }) {
   if (hidden <= 0) return null;
@@ -232,7 +252,7 @@ export function Avatar({ wallet, image, size = 32, priority = false }: { wallet:
     <span
       aria-hidden
       className="shrink-0 rounded-full"
-      style={{ width: size, height: size, background: `linear-gradient(135deg, hsl(${h1} 28% 52%), hsl(${h2} 32% 34%))` }}
+      style={{ width: size, height: size, background: `linear-gradient(135deg, hsl(${h1} 72% 60%), hsl(${h2} 68% 40%))` }}
     />
   );
 }
