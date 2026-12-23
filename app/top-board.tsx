@@ -53,6 +53,12 @@ export function TopBoard({ signals, total, pro, minutesAgo }: { signals: Signal[
       {rows.length === 0 ? (
         <p className="px-4 py-10 text-center text-sm text-dim">No signals yet. They appear after the next refresh.</p>
       ) : (
+        <>
+        <div className="flex items-end gap-3 border-b border-line px-4 py-2 text-xs text-dim">
+          <span className="flex-1">Market</span>
+          <span className="hidden w-24 shrink-0 text-right sm:block" title="How far the price has moved since whales bought. Gold line: their average entry. Dot: the price now.">Since whale entry</span>
+          <span className="w-16 shrink-0 text-right" title="Sum of the whales' quality scores">Conviction</span>
+        </div>
         <ul>
           {rows.map((r, i) => (
             <li key={r.key} className="flex items-center gap-3 border-b border-line/60 px-4 py-2.5 last:border-0">
@@ -83,6 +89,7 @@ export function TopBoard({ signals, total, pro, minutesAgo }: { signals: Signal[
             </li>
           ))}
         </ul>
+        </>
       )}
 
       <Link
