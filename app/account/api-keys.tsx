@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { createKey, revokeKey } from "../account-actions";
+import { Section } from "./section";
 
 export interface KeyRow { prefix: string; createdAt: string; lastUsedAt: string | null; requests: number }
 
@@ -12,15 +13,8 @@ export function ApiKeys({ keys, baseUrl }: { keys: KeyRow[]; baseUrl: string }) 
   const [state, action, pending] = useActionState(createKey, null);
 
   return (
-    <section aria-labelledby="api-keys" className="space-y-3 rounded-lg border border-line bg-panel p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="api-keys" className="font-semibold">API keys</h2>
-        <form action={action}>
-          <button type="submit" disabled={pending || keys.length >= 3} className={`${button} bg-brand text-white hover:bg-brand/85`}>
-            {pending ? "Creating…" : "Create key"}
-          </button>
-        </form>
-      </div>
+    <Section id="api-keys" title="API keys" about="You can hold up to 3.">
+      <div className="space-y-4">
 
       {state && (
         <div role={state.ok ? "status" : "alert"} className={`rounded-md border p-3 text-sm ${state.ok ? "border-accent/40 bg-accent/10" : "border-no/40 text-no"}`}>
@@ -32,9 +26,9 @@ export function ApiKeys({ keys, baseUrl }: { keys: KeyRow[]; baseUrl: string }) 
       )}
 
       {keys.length === 0 ? (
-        <p className="text-sm text-dim">No keys yet. You can hold up to 3.</p>
+        <p className="text-sm text-dim">No keys yet.</p>
       ) : (
-        <ul className="divide-y divide-line/70 text-sm">
+        <ul className="divide-y divide-line/60 text-sm">
           {keys.map((k) => (
             <li key={k.prefix} className="flex flex-wrap items-center justify-between gap-3 py-2">
               <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -45,16 +39,22 @@ export function ApiKeys({ keys, baseUrl }: { keys: KeyRow[]; baseUrl: string }) 
               </span>
               <form action={revokeKey}>
                 <input type="hidden" name="prefix" value={k.prefix} />
-                <button type="submit" className={`${button} border border-line text-no hover:bg-raised`}>Revoke</button>
+                <button type="submit" className={`${button} -mr-3 text-no hover:bg-raised`}>Revoke</button>
               </form>
             </li>
           ))}
         </ul>
       )}
 
+      <form action={action}>
+        <button type="submit" disabled={pending || keys.length >= 3} className={`${button} bg-brand text-white hover:bg-brand/85`}>
+          {pending ? "Creating…" : "Create key"}
+        </button>
+      </form>
+
       <details className="text-sm">
         <summary className="cursor-pointer text-dim hover:text-fg">How to call it</summary>
-        <pre className="mt-2 overflow-x-auto rounded bg-bg p-3 font-mono text-[13px]">{`curl ${baseUrl}/v1/signals \\
+        <pre className="mt-2 overflow-x-auto rounded-md border border-line bg-panel p-3 font-mono text-[13px]">{`curl ${baseUrl}/v1/signals \\
   -H "Authorization: Bearer YOUR_KEY"
 
 GET /v1/signals              every live signal, strongest first
@@ -63,6 +63,7 @@ GET /v1/track-record         hit rate, returns, and every past signal
 
 60 requests a minute per key. Signals refresh every 30 minutes.`}</pre>
       </details>
-    </section>
+      </div>
+    </Section>
   );
 }

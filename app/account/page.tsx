@@ -7,8 +7,9 @@ import { api } from "@/lib/signals";
 import { operationOutcome, type Outcome } from "@/lib/checkout";
 import { apiBillingEnabled, billingEnabled, yearlyEnabled } from "@/lib/stripe";
 import { deleteAccount, openBillingPortal, signOut } from "../account-actions";
-import { PageHeader, Skeleton, container } from "../ui";
+import { Skeleton, container } from "../ui";
 import { ApiKeys, type KeyRow } from "./api-keys";
+import { Section } from "./section";
 import { TelegramAlerts, type AlertSettings } from "./telegram-alerts";
 
 export const metadata: Metadata = { title: "Account", description: "Your plan, API keys and Telegram alerts." };
@@ -54,62 +55,71 @@ async function Account({ searchParams }: { searchParams: Promise<Params> }) {
             : "Your plan is paused, so paid features are off. Resume it under Manage billing."}
         </p>
       )}
-      <dl className="grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2">
-        <div className="bg-panel px-4 py-3">
-          <dt className="text-xs text-dim">Email</dt>
-          <dd className="mt-0.5 font-medium">{viewer.user.email}</dd>
-        </div>
-        <div className="bg-panel px-4 py-3">
-          <dt className="text-xs text-dim">Plan</dt>
-          <dd className={`mt-0.5 font-semibold ${viewer.pro ? "text-yes" : ""}`}>{viewer.api ? "API" : viewer.pro ? "Pro" : "Free"}{viewer.interval === "year" ? ", yearly" : viewer.interval === "month" ? ", monthly" : ""}</dd>
-        </div>
-      </dl>
-      {alerts?.enabled && <TelegramAlerts settings={alerts} />}
-      {viewer.api && (keys
-        ? <ApiKeys keys={keys} baseUrl={publicApiUrl()} />
-        : <p role="alert" className="text-sm text-no">Your API keys can&rsquo;t be loaded right now. Try again in a minute.</p>)}
-      <div className="flex flex-wrap gap-3">
-        {(viewer.pro || viewer.stopped) && billingEnabled && (
-          <form action={openBillingPortal}>
-            <button type="submit" className={`${button} border border-line bg-panel hover:bg-raised`}>Manage billing</button>
-          </form>
-        )}
-        {!viewer.stopped && (!viewer.pro || (!viewer.api && apiBillingEnabled) || (viewer.interval === "month" && yearlyEnabled)) && (
-          <Link href="/pricing" className={`${button} ${viewer.pro ? "border border-line bg-panel hover:bg-raised" : "bg-brand text-white hover:bg-brand/85"}`}>
-            {viewer.pro ? "Change plan" : "See plans"}
-          </Link>
-        )}
-        <form action={signOut}>
-          <button type="submit" className={`${button} text-dim hover:text-fg`}>Sign out</button>
-        </form>
-      </div>
-      <details open={!!deleteError} className="rounded-lg border border-line bg-panel p-4">
-        <summary className="cursor-pointer text-sm font-semibold">Delete account</summary>
-        <form action={deleteAccount} className="mt-3 space-y-3 text-sm">
-          <p className="text-dim">
+      <div className="border-b border-line">
+        <Section id="plan" title="Plan">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="text-xl font-semibold">
+              {viewer.api ? "API" : viewer.pro ? "Pro" : "Free"}
+              {viewer.interval && <span className="ml-2 text-sm font-normal text-dim">{viewer.interval === "year" ? "billed yearly" : "billed monthly"}</span>}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {!viewer.stopped && (!viewer.pro || (!viewer.api && apiBillingEnabled) || (viewer.interval === "month" && yearlyEnabled)) && (
+                <Link href="/pricing" className={`${button} ${viewer.pro ? "border border-line hover:bg-raised" : "bg-brand text-white hover:bg-brand/85"}`}>
+                  {viewer.pro ? "Change plan" : "See plans"}
+                </Link>
+              )}
+              {(viewer.pro || viewer.stopped) && billingEnabled && (
+                <form action={openBillingPortal}>
+                  <button type="submit" className={`${button} border border-line hover:bg-raised`}>Manage billing</button>
+                </form>
+              )}
+            </div>
+          </div>
+        </Section>
+        {alerts?.enabled && <TelegramAlerts settings={alerts} />}
+        {viewer.api && (keys
+          ? <ApiKeys keys={keys} baseUrl={publicApiUrl()} />
+          : <Section id="api-keys" title="API keys"><p role="alert" className="text-sm text-no">Your API keys can&rsquo;t be loaded right now. Try again in a minute.</p></Section>)}
+        <Section id="sign-in" title="Email">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="min-w-0 break-words">{viewer.user.email}</p>
+            <form action={signOut}>
+              <button type="submit" className={`${button} border border-line hover:bg-raised`}>Sign out</button>
+            </form>
+          </div>
+        </Section>
+        <Section id="delete" title="Delete account">
+          <p className="max-w-prose text-sm text-dim">
             This permanently deletes your account, API keys, Telegram alerts, and the traders and markets you follow.
             {viewer.pro && " Your subscription is cancelled right away, with no refund for the rest of this billing period."}
           </p>
-          <label className="block">
-            <span className="text-dim">Type DELETE to confirm</span>
-            <input name="confirm" required autoComplete="off" aria-invalid={!!deleteError}
-              className="mt-1 block h-10 w-full rounded-md border border-line bg-raised px-3" />
-          </label>
-          {deleteError && <p role="alert" className="text-no">Type DELETE in capitals to confirm.</p>}
-          <button type="submit" className={`${button} border border-no/50 text-no hover:bg-no/10`}>Delete my account</button>
-        </form>
-      </details>
+          <details open={!!deleteError} className="mt-3 text-sm">
+            <summary className="inline-flex h-10 cursor-pointer items-center font-semibold text-no underline-offset-4 hover:underline">Delete my account…</summary>
+            <form action={deleteAccount} className="mt-2 flex max-w-md flex-wrap items-end gap-3">
+              <label className="min-w-0 flex-1">
+                <span className="text-dim">Type DELETE to confirm</span>
+                <input name="confirm" required autoComplete="off" aria-invalid={!!deleteError}
+                  className="mt-1 block h-10 w-full rounded-md border border-dim/55 bg-panel px-3 focus:border-accent" />
+              </label>
+              <button type="submit" className={`${button} border border-no/50 text-no hover:bg-no/10`}>Delete my account</button>
+              {deleteError && <p role="alert" className="basis-full text-no">Type DELETE in capitals to confirm.</p>}
+            </form>
+          </details>
+        </Section>
+      </div>
     </div>
   );
 }
 
 export default function AccountPage({ searchParams }: { searchParams: Promise<Params> }) {
   return (
-    <div className={`${container} max-w-2xl py-6`}>
-      <PageHeader title="Account" sub="Your plan and billing." />
-      <Suspense fallback={<Skeleton className="h-40" />}>
+    <div className={`${container} py-6`}>
+      <div className="mx-auto max-w-4xl">
+      <h1 className="mb-6 text-2xl font-semibold tracking-tight">Account</h1>
+      <Suspense fallback={<Skeleton className="h-96" />}>
         <Account searchParams={searchParams} />
       </Suspense>
+      </div>
     </div>
   );
 }

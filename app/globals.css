@@ -13,6 +13,8 @@
 /* Hallmark · redesign: full, app screens (/signals, /markets/[conditionId]) · shell: kept · signature: price against whale entry, on the chart and in every signal row · v2.0.0 */
 /* Hallmark · reworded "Whales in the Yes signal" to "14 whales hold Yes" · the count leads the panel it heads */
 /* Hallmark · redesign: full, app screens (/dashboard, /moves, /analytics, /leaderboard, /whales, /whales/[wallet], /track-record) · shell: kept · signature: price against entry in every row, the trader's 30-day P&L beside their record · v2.0.0 */
+/* Hallmark · redesign: full, app screens (/dashboard, /account) · shell: kept · signature: every tracked market on one 0 to 100¢ scale · v2.0.0 */
+/* Hallmark · reworded "Your plan and billing." out of /account and the repeated "trades ≥ $1,000" to one line · the page also holds alerts and keys; one threshold needs saying once */
 @import "tailwindcss";
 
 @theme {

@@ -68,17 +68,17 @@ export function Pulse({ className = "h-4 w-12" }: { className?: string }) {
 }
 
 // The shape of a figure strip over a table, while a page's data loads
-export function TableSkeleton({ rows = 10 }: { rows?: number }) {
+export function TableSkeleton({ rows = 10, strip = true }: { rows?: number; strip?: boolean }) {
   return (
     <div aria-busy="true" aria-label="Loading" className="space-y-3">
-      <div aria-hidden className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-4">
+      {strip && <div aria-hidden className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className="flex flex-col gap-2 bg-panel px-4 py-3.5">
             <Pulse className="h-4 w-20" />
             <Pulse className="h-7 w-24" />
           </div>
         ))}
-      </div>
+      </div>}
       <div aria-hidden className="divide-y divide-line/60 rounded-lg border border-line bg-panel">
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="flex items-center gap-3 px-4 py-3">
@@ -286,7 +286,7 @@ export function Action({ side }: { side: "BUY" | "SELL" }) {
 
 export type TradeItem = {
   tx: string; conditionId: string; outcome: string; side: "BUY" | "SELL"; title: string | null; icon?: string | null;
-  price: number; usd: number; minutesAgo: number; who?: { wallet: string; name: string | null }; fills?: number; isNew?: boolean;
+  price: number; usd: number; minutesAgo: number; who?: { wallet: string; name: string | null }; fills?: number;
 };
 
 // Trades as two-line rows: fits a phone or a narrow panel without scrolling sideways
@@ -297,11 +297,10 @@ export function TradeList({ items }: { items: TradeItem[] }) {
         <li key={`${x.tx}:${i}`} className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors duration-150 hover:bg-raised/60">
           <MarketImage src={x.icon} size={32} />
           <div className="min-w-0 flex-1">
-            <Link href={`/markets/${x.conditionId}?outcome=${encodeURIComponent(x.outcome)}`} className="block truncate font-medium hover:underline" title={x.title ?? ""}>
+            <Link href={`/markets/${x.conditionId}?outcome=${encodeURIComponent(x.outcome)}`} className="line-clamp-2 font-medium leading-snug hover:underline" title={x.title ?? ""}>
               {x.title ?? "Unknown market"}
             </Link>
             <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-dim">
-              {x.isNew && <span className="rounded bg-accent/15 px-1.5 font-medium text-accent">New</span>}
               {x.who && <Link href={`/whales/${x.who.wallet}`} className="max-w-40 truncate font-medium text-whale hover:underline">{traderName(x.who.name, x.who.wallet)}</Link>}
               <Action side={x.side} />
               <Side outcome={x.outcome} />
