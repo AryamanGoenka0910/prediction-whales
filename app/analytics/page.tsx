@@ -169,6 +169,7 @@ export default function AnalyticsPage({ searchParams }: { searchParams: Promise<
   return (
     <div className={`${container} py-6`}>
       <PageHeader
+        path="/analytics"
         title="Analytics"
         sub="Where the scored traders are putting money and taking it out, built from their individual trades."
       />

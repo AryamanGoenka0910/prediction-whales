@@ -117,6 +117,7 @@ export default function WhalesPage() {
   return (
     <div className={`${container} py-6`}>
       <PageHeader
+        path="/whales"
         title="Whales"
         sub="Every top-ranked trader behind a live signal, ordered by how much capital they have in those positions."
       />

@@ -19,6 +19,7 @@ export default function SignalsPage() {
   return (
     <div className={`${container} py-6`}>
       <PageHeader
+        path="/signals"
         title="Signals"
         sub="Polymarket positions where three or more top-ranked traders are on the same side. Open a row to see who is in the trade."
       />

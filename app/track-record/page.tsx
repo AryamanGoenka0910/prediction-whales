@@ -148,6 +148,7 @@ export default function TrackRecordPage() {
   return (
     <div className={`${container} py-6`}>
       <PageHeader
+        path="/track-record"
         title="Track record"
         sub="Every signal we have ever flagged, the price when we flagged it, and what happened since. Nothing is removed."
       />

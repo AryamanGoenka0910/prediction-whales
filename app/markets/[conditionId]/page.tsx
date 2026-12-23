@@ -132,7 +132,7 @@ async function Market({ params, searchParams }: Props) {
         <section aria-labelledby="whales" className={panel}>
           <div className="p-4 md:p-5">
             <h2 id="whales" className={`text-lg font-semibold ${signal ? "text-whale" : ""}`}>
-              {signal ? `${whales.length} whales hold ${selected.outcome}` : lockedSignal ? "Whale signal on Pro" : `No whale signal on ${selected.outcome}`}
+              {signal ? `${whales.length} whales hold ${selected.outcome}` : lockedSignal ? "Whale signal on Pro" : `No group signal on ${selected.outcome}`}
             </h2>
             {signal ? (
               <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
@@ -151,7 +151,10 @@ async function Market({ params, searchParams }: Props) {
             ) : lockedSignal ? (
               <p className="mt-1 text-sm text-dim">A live signal on this market is Pro-only for now. <Link href="/pricing" className="font-medium text-accent hover:underline">See Pro</Link></p>
             ) : (
-              <p className="mt-1 text-sm text-dim">No scored traders agree on this side.</p>
+              <p className="mt-1 text-sm text-dim">
+                {selected.resolved || m.closed ? "Trading has ended, so there is no live signal." : "A signal needs at least 3 scored whales holding the same side."}
+                {movesHere.length > 0 && " The trades below are from individual whales."}
+              </p>
             )}
           </div>
           <div className="border-t border-line px-4 py-3.5 md:px-5">

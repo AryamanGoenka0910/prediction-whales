@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowDownUp, ChartColumn, Gem, LayoutDashboard, ListChecks, Radar, Trophy, Users, type LucideIcon } from "lucide-react";
+import { ArrowDownUp, Gem, LayoutDashboard, Radar, Users, type LucideIcon } from "lucide-react";
 import { LINKS } from "./ui";
 
 const ICONS: Record<string, LucideIcon> = {
-  "/dashboard": LayoutDashboard, "/signals": Radar, "/moves": ArrowDownUp, "/analytics": ChartColumn,
-  "/leaderboard": Trophy, "/whales": Users, "/track-record": ListChecks, "/pricing": Gem,
+  Dashboard: LayoutDashboard, Signals: Radar, Activity: ArrowDownUp, Traders: Users, Plans: Gem,
 };
 
 export function Nav() {
@@ -18,14 +17,14 @@ export function Nav() {
 export function NavLinks({ path }: { path: string }) {
   return (
     <nav aria-label="Primary" className="flex min-w-0 gap-1 overflow-x-auto">
-      {[...LINKS, { href: "/pricing", label: "Pricing" }].map((l) => {
-        const active = path === l.href || path.startsWith(`${l.href}/`);
-        const Icon = ICONS[l.href];
+      {LINKS.map((l) => {
+        const active = l.pages.some(([href]) => path === href || path.startsWith(`${href}/`));
+        const Icon = ICONS[l.label];
         return (
           <Link
-            key={l.href}
-            href={l.href}
-            aria-current={active ? "page" : undefined}
+            key={l.label}
+            href={l.pages[0][0]}
+            aria-current={active ? "true" : undefined}
             className={`flex h-14 items-center whitespace-nowrap border-b-2 px-3 text-sm font-medium transition-colors duration-150 ${
               active ? "border-accent text-fg" : "border-transparent text-dim hover:text-fg"
             }`}

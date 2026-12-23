@@ -8,14 +8,13 @@ import {
 export const container = "mx-auto w-full max-w-[1400px] px-4 md:px-6";
 
 // Lives here, not in nav.tsx: a "use client" file cannot export data to the server layout
-export const LINKS = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/signals", label: "Signals" },
-  { href: "/moves", label: "Moves" },
-  { href: "/analytics", label: "Analytics" },
-  { href: "/leaderboard", label: "Leaderboard" },
-  { href: "/whales", label: "Whales" },
-  { href: "/track-record", label: "Track record" },
+// The main tabs; a tab with several pages shows them as sub-tabs above the page title
+export const LINKS: { label: string; pages: [href: string, label: string][] }[] = [
+  { label: "Dashboard", pages: [["/dashboard", "Dashboard"]] },
+  { label: "Signals", pages: [["/signals", "Live signals"], ["/track-record", "Track record"]] },
+  { label: "Activity", pages: [["/moves", "Whale moves"], ["/analytics", "Analytics"]] },
+  { label: "Traders", pages: [["/leaderboard", "Leaderboard"], ["/whales", "Whales in signals"]] },
+  { label: "Plans", pages: [["/pricing", "Plans"]] },
 ];
 
 export function Side({ outcome }: { outcome: string }) {
@@ -28,9 +27,11 @@ export function Side({ outcome }: { outcome: string }) {
   );
 }
 
-export function PageHeader({ title, sub }: { title: string; sub: string }) {
+export function PageHeader({ title, sub, path }: { title: string; sub: string; path?: string }) {
+  const group = LINKS.find((l) => l.pages.some(([href]) => href === path));
   return (
     <div className="mb-5">
+      {group && path && <div className="mb-5"><Tabs label={group.label} options={group.pages} current={path} href={(v) => v} /></div>}
       <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-1 max-w-3xl text-sm text-dim">{sub}</p>
     </div>

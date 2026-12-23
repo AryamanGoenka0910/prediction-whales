@@ -66,8 +66,9 @@ async function HeaderAccount() {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${plexSans.variable} ${plexMono.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col font-sans">
+    // browser extensions (Grammarly etc.) add attributes to these two tags before React loads; children are still checked
+    <html lang="en" className={`${plexSans.variable} ${plexMono.variable} h-full antialiased`} suppressHydrationWarning>
+      <body className="flex min-h-full flex-col font-sans" suppressHydrationWarning>
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-30 focus:rounded focus:bg-panel focus:px-3 focus:py-2"
@@ -96,14 +97,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className={`${container} flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-6 text-sm text-dim`}>
             <p>© 2026 Prediction Whales</p>
             <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
-              {LINKS.map((l) => (
-                <Link key={l.href} href={l.href} className="transition-colors duration-150 hover:text-fg">
-                  {l.label}
+              {LINKS.flatMap((l) => l.pages).map(([href, text]) => (
+                <Link key={href} href={href} className="transition-colors duration-150 hover:text-fg">
+                  {text}
                 </Link>
               ))}
-              <Link href="/pricing" className="transition-colors duration-150 hover:text-fg">
-                Pricing
-              </Link>
               <Link href="/methodology" className="transition-colors duration-150 hover:text-fg">
                 Methodology
               </Link>
