@@ -79,8 +79,8 @@ function Traders({ row }: { row: Row }) {
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
-export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
-  signals: Signal[]; minutesAgo: number | null; pro: boolean; hidden: number;
+export function SignalsTable({ signals, minutesAgo, pro, hidden, kalshiOnly = false }: {
+  signals: Signal[]; minutesAgo: number | null; pro: boolean; hidden: number; kalshiOnly?: boolean;
 }) {
   const [market, setMarket] = useQueryState("market", "all");
   const [query, setQuery] = useQueryState("q", "");
@@ -96,6 +96,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
   const sort = { key: sortKey, desc: dir === "desc" };
   const [open, setOpen] = useState<string | null>(null);
 
+  const emptyText = kalshiOnly ? "None of your signals are on Kalshi right now." : "No signals yet. They appear after the next refresh.";
   const pool = useMemo(() => signals.map(derive), [signals]);
   const markets = useMemo(() => {
     const counts = new Map<string, number>();
@@ -139,7 +140,9 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
     <div className="space-y-3">
       {!pro && hidden > 0 && (
         <UpsellBanner>
-          You&rsquo;re seeing the top {signals.length} signals from at least 4 hours ago. Pro shows all {signals.length + hidden} live signals the moment they form.
+          {kalshiOnly
+            ? <>{signals.length} of your free signals {signals.length === 1 ? "is" : "are"} on Kalshi. Pro shows all {signals.length + hidden}, live.</>
+            : <>You&rsquo;re seeing the top {signals.length} signals from at least 4 hours ago. Pro shows all {signals.length + hidden} live signals the moment they form.</>}
         </UpsellBanner>
       )}
 
@@ -180,7 +183,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
           <Select label="Whale $" icon={DollarSign} value={minValue} onChange={setMinValue} options={[["0", "Any size"], ["10000", "$10K+"], ["50000", "$50K+"], ["100000", "$100K+"]]} />
           <Select label="Ends" icon={Clock} value={endsWithin} onChange={setEndsWithin} options={[["any", "Any time"], ["7", "Within 7 days"], ["30", "Within 30 days"], ["90", "Within 90 days"]]} />
           <Select label="Badge" icon={Tag} value={badge} onChange={setBadge} options={[["any", "Any badge"], ["new", "New"], ["adding", "Whales adding"], ["exiting", "Whales exiting"], ["discount", "Below whale entry"]]} />
-          <Toggle label={`Also on Kalshi (${pool.filter((r) => r.kalshi).length})`} checked={kalshi === "1"} onChange={(v) => setKalshi(v ? "1" : "0")} />
+          {!kalshiOnly && <Toggle label={`Also on Kalshi (${pool.filter((r) => r.kalshi).length})`} checked={kalshi === "1"} onChange={(v) => setKalshi(v ? "1" : "0")} />}
         </div>
       </div>
 
@@ -195,7 +198,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
         />
         {rows.length === 0 && (
           <p className="rounded-lg border border-line bg-panel px-3 py-10 text-center text-sm text-dim">
-            {pool.length === 0 ? "No signals yet. They appear after the next refresh." : "No signals match these filters."}
+            {pool.length === 0 ? emptyText : "No signals match these filters."}
           </p>
         )}
         <ul className="grid gap-3 md:grid-cols-2">
@@ -309,7 +312,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
               <tr>
                 <td colSpan={COLUMNS.length + 2} className="px-3 py-10 text-center text-dim">
                   {pool.length === 0
-                    ? "No signals yet. They appear after the next refresh."
+                    ? emptyText
                     : "No signals match these filters."}
                 </td>
               </tr>

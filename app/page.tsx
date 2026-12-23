@@ -6,7 +6,7 @@ import { loadSignals } from "@/lib/signals";
 import { gateSignals, getViewer } from "@/lib/plan";
 import { usd } from "@/lib/format";
 import { TopBoard } from "./top-board";
-import { CATEGORY_ICONS, CATEGORY_TONES, Pulse, Skeleton, Unavailable, container } from "./ui";
+import { CATEGORY_ICONS, CATEGORY_TONES, Pulse, Side, Skeleton, Unavailable, container } from "./ui";
 import market from "@/public/screens/market.jpg";
 import signalsShot from "@/public/screens/signals.jpg";
 import whaleShot from "@/public/screens/whale.jpg";
@@ -51,6 +51,63 @@ function StatBand({ values }: { values?: string[] }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+const tenths = (price: number) => (price * 100).toFixed(1);
+
+// The strongest signals that are the same bet on both sites, priced side by side
+async function KalshiCompare() {
+  const [data, viewer] = await Promise.all([loadSignals(), getViewer()]);
+  if (!data) return <Unavailable />;
+  const total = data.signals.filter((s) => s.kalshi).length;
+  const seen = new Set<string>(); // Yes and No of one market would be the same comparison twice
+  const matched = gateSignals(data.signals, viewer.pro).visible
+    .filter((s) => s.kalshi?.quality === "exact")
+    .sort((a, b) => (b.convictionScore ?? 0) - (a.convictionScore ?? 0))
+    .filter((s) => !seen.has(s.conditionId) && seen.add(s.conditionId));
+  // each category's strongest first, then the rest, so one busy category doesn't fill the list
+  const leads = matched.filter((s, i) => matched.findIndex((x) => x.market === s.market) === i);
+  const rows = [...new Set([...leads, ...matched])].slice(0, 5);
+  return (
+    <div>
+      {rows.length > 0 && (
+        <table className="w-full text-left">
+          <thead className="border-b border-line text-sm text-dim">
+            <tr>
+              <th scope="col" className="pb-3 font-normal">Whales are on</th>
+              <th scope="col" className="pb-3 pl-4 text-right font-normal">Polymarket</th>
+              <th scope="col" className="pb-3 pl-4 text-right font-normal text-accent">Kalshi</th>
+              <th scope="col" className="pb-3 pl-6 text-right font-normal max-sm:hidden">Lower price</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((s) => {
+              const gap = Number((Number(tenths(s.kalshi!.price)) - Number(tenths(s.curPrice))).toFixed(1)); // from the prices as shown
+              return (
+                <tr key={s.conditionId} className="border-b border-line">
+                  <td className="py-4">
+                    <Link href={`/markets/${s.conditionId}?outcome=${encodeURIComponent(s.outcome)}`} className="font-medium underline-offset-4 hover:underline">{s.title}</Link>
+                    <div className="mt-1.5 text-xs"><Side outcome={s.outcome} /></div>
+                  </td>
+                  <td className="py-4 pl-4 text-right font-mono tabular-nums">{tenths(s.curPrice)}¢</td>
+                  <td className="py-4 pl-4 text-right font-mono tabular-nums">
+                    <a href={s.kalshi!.url} target="_blank" rel="noopener noreferrer" className="text-accent underline-offset-4 hover:underline">{tenths(s.kalshi!.price)}¢<span className="sr-only"> on Kalshi (opens in a new tab)</span></a>
+                  </td>
+                  <td className="whitespace-nowrap py-4 pl-6 text-right text-sm text-dim max-sm:hidden">
+                    {gap === 0 ? "Same" : `${gap < 0 ? "Kalshi" : "Polymarket"} by ${Math.abs(gap).toFixed(1)}¢`}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      <Link href="/signals/kalshi" className={`${primaryCta} mt-8`}>
+        See signals on Kalshi
+      </Link>
+      {total > 0 && <p className="mt-4 text-sm text-dim">{total} of {data.signals.length} live signals are on Kalshi right now. Prices are before fees.</p>}
+    </div>
   );
 }
 
@@ -103,7 +160,7 @@ export default function Home() {
         <div className={`${container} grid grid-cols-1 items-center gap-12 py-14 lg:min-h-[calc(100svh-3.5rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:py-16`}>
           <div>
             <h1 className="max-w-[12ch] text-display font-semibold">See where the best prediction traders agree.</h1>
-            <p className="mt-6 max-w-[36ch] text-lead text-dim">Every Polymarket market where several top traders hold the same side.</p>
+            <p className="mt-6 max-w-[36ch] text-lead text-dim">Every Polymarket market where several top traders hold the same side, with Kalshi&rsquo;s price for the same bet when there is one.</p>
             <div className="mt-10 flex flex-wrap gap-3">
               <Link href="/signals" className={primaryCta}>
                 View live signals
@@ -116,6 +173,21 @@ export default function Home() {
           <Suspense fallback={<Skeleton className="h-[520px] rounded-lg" />}>
             <Board />
           </Suspense>
+        </div>
+      </section>
+
+      {/* Kalshi: the same bets priced on both sites */}
+      <section aria-labelledby="kalshi" className="border-b border-line bg-panel/50 py-24 lg:py-30">
+        <div className={`${container} grid gap-12 lg:grid-cols-12`}>
+          <div className="lg:col-span-4">
+            <h2 id="kalshi" className="text-section font-semibold">Trade on Kalshi? Follow the whales there too.</h2>
+            <p className="mt-6 max-w-[40ch] text-lead text-dim">We find the same bet on Kalshi and show both prices, so you can see which is lower.</p>
+          </div>
+          <div className="lg:col-span-7 lg:col-start-6">
+            <Suspense fallback={<Skeleton className="h-[480px] rounded-lg" />}>
+              <KalshiCompare />
+            </Suspense>
+          </div>
         </div>
       </section>
 

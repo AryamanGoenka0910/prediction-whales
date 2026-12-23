@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import type { Signal } from "@/lib/signals";
 import { cents, derive, label, pct, usd } from "@/lib/format";
 import { Bar, EntryTrack } from "./charts";
-import { BadgeList, CATEGORY_ICONS, CATEGORY_TONES, Side } from "./ui";
+import { BadgeList, CATEGORY_ICONS, CATEGORY_TONES, KalshiPrice, Side } from "./ui";
 
 // Landing-page board: the strongest signals, switchable by market
 export function TopBoard({ signals, total, pro, minutesAgo }: { signals: Signal[]; total: number; pro: boolean; minutesAgo: number | null }) {
@@ -70,11 +70,12 @@ export function TopBoard({ signals, total, pro, minutesAgo }: { signals: Signal[
               )}
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-medium" title={r.title}>{r.title}</div>
-                <div className="flex items-center gap-3 text-xs text-dim">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-dim">
                   <Side outcome={r.outcome} />
                   <span className="font-mono tabular-nums">{cents(r.curPrice)}</span>
                   <span><span className="font-mono font-semibold tabular-nums text-whale">{r.whales}</span> whales</span>
                   <span className="font-mono tabular-nums">{usd(r.value)}</span>
+                  <KalshiPrice kalshi={r.kalshi} />
                 </div>
                 <BadgeList badges={r.badges} />
               </div>
