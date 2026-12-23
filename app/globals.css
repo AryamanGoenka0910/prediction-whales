@@ -10,6 +10,8 @@
 /* Hallmark · dismissed F25 · the comparison table pins its feature column; the plan columns scroll beside it on a phone */
 /* Hallmark · dismissed 41 · accent-ink is meant to match the navy paper: dark text on the light blue accent */
 /* Hallmark · reworded hero lede "Prediction Whales tracks Polymarket's most profitable traders and flags every market where several of them hold the same side. Signals you can check, down to each trader's entry." to "Every Polymarket market where several top traders hold the same side." · 58 names a two-sentence hero */
+/* Hallmark · redesign: full, app screens (/signals, /markets/[conditionId]) · shell: kept · signature: price against whale entry, on the chart and in every signal row · v2.0.0 */
+/* Hallmark · reworded "Whales in the Yes signal" to "14 whales hold Yes" · the count leads the panel it heads */
 @import "tailwindcss";
 
 @theme {
@@ -24,6 +26,14 @@
   --color-accent: #5aa2ff;
   --color-accent-ink: #0b1426; /* text on an accent fill */
   --color-brand: #2563eb; /* buttons: white text on it is 5.2:1 */
+  --color-whale: oklch(82% 0.15 80); /* gold: anything the whales did or hold */
+  /* category icons */
+  --color-cat-crypto: oklch(76% 0.16 60);
+  --color-cat-elections: oklch(72% 0.14 245);
+  --color-cat-politics: oklch(72% 0.16 310);
+  --color-cat-sports: oklch(78% 0.16 150);
+  --color-cat-mentions: oklch(74% 0.17 355);
+  --color-cat-money: oklch(80% 0.12 190);
   /* chart pair: validated colour-blind-safe on the panel surface */
   --color-buy: #3987e5;
   --color-sell: #e66767;

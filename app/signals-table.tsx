@@ -3,21 +3,21 @@
 import Link from "next/link";
 import { Fragment, useMemo, useState } from "react";
 import type { Signal } from "@/lib/signals";
-import { cents, compact, day, derive, label, pct, toCsv, usd, type Row } from "@/lib/format";
-import { Sparkline } from "./charts";
+import { ago, cents, compact, day, derive, label, pct, toCsv, usd, type Row } from "@/lib/format";
+import { EntryTrack, Sparkline } from "./charts";
 import { ArrowDownWideNarrow, Clock, DollarSign, Tag, Users } from "lucide-react";
-import { Avatar, BadgeList, CATEGORY_ICONS, CsvButton, SearchBox, Segmented, Select, Side, Stat, UpsellBanner, traderName } from "./ui";
+import { Avatar, BadgeList, CATEGORY_ICONS, CATEGORY_TONES, CsvButton, SearchBox, Segmented, Select, Side, StatStrip, UpsellBanner, traderName } from "./ui";
 import { downloadCsv, useQueryState } from "./use-query-state";
 
 type SortKey = "score" | "curPrice" | "move" | "whales" | "value" | "ends";
 const SORT_KEYS: readonly SortKey[] = ["score", "curPrice", "move", "whales", "value", "ends"];
 const COLUMNS: { key: SortKey; label: string; hint: string; className?: string }[] = [
   { key: "curPrice", label: "Price",       hint: "Current price of this side; payout per $1 if it wins" },
-  { key: "move",     label: "Whale entry", hint: "Size-weighted average entry of the whales, and the move since" },
+  { key: "move",     label: "Whale entry", hint: "Size-weighted average entry of the whales, and the move since. Tick: entry. Dot: price now." },
   { key: "whales",   label: "Whales",      hint: "Top-ranked traders holding this side, and their average win rate" },
   { key: "value",    label: "Whale $",     hint: "Current value of the whales' combined position" },
   { key: "score",    label: "Conviction",  hint: "Sum of the whales' quality scores" },
-  { key: "ends",     label: "Ends",        hint: "Market end date", className: "hidden lg:table-cell" },
+  { key: "ends",     label: "Ends",        hint: "Market end date", className: "hidden xl:table-cell" },
 ];
 
 // ─── Small pieces ─────────────────────────────────────────────────────────────
@@ -51,12 +51,12 @@ function Traders({ row }: { row: Row }) {
       <thead>
         <tr className="text-left text-xs text-dim">
           <th scope="col" className="py-1.5 pr-3 font-medium">Trader</th>
-          <th scope="col" className="px-3 py-1.5 text-right font-medium">Rank</th>
-          <th scope="col" className="px-3 py-1.5 text-right font-medium">Month PnL</th>
-          <th scope="col" className="px-3 py-1.5 text-right font-medium">Win rate</th>
-          <th scope="col" className="px-3 py-1.5 text-right font-medium">Quality</th>
+          <th scope="col" className="px-3 py-1.5 text-right font-medium max-lg:hidden">Rank</th>
+          <th scope="col" className="px-3 py-1.5 text-right font-medium max-lg:hidden">Month PnL</th>
+          <th scope="col" className="px-3 py-1.5 text-right font-medium max-lg:hidden">Win rate</th>
+          <th scope="col" className="px-3 py-1.5 text-right font-medium max-lg:hidden">Quality</th>
           <th scope="col" className="px-3 py-1.5 text-right font-medium">Entry</th>
-          <th scope="col" className="px-3 py-1.5 text-right font-medium">Shares</th>
+          <th scope="col" className="px-3 py-1.5 text-right font-medium max-lg:hidden">Shares</th>
           <th scope="col" className="py-1.5 pl-3 text-right font-medium">Position</th>
         </tr>
       </thead>
@@ -64,18 +64,18 @@ function Traders({ row }: { row: Row }) {
         {traders.map((t) => {
           return (
             <tr key={t.wallet} className="border-t border-line/60">
-              <td className="py-1.5 pr-3 font-sans">
+              <td className="w-full max-w-0 py-1.5 pr-3 font-sans">
                 <Link href={`/whales/${t.wallet}`} className="flex items-center gap-2 hover:underline">
                   <Avatar wallet={t.wallet} size={22} />
-                  {traderName(t.username, t.wallet)}
+                  <span className="truncate">{traderName(t.username, t.wallet)}</span>
                 </Link>
               </td>
-              <td className="px-3 py-1.5 text-right text-dim">#{t.rank}</td>
-              <td className={`px-3 py-1.5 text-right ${t.pnl >= 0 ? "text-yes" : "text-no"}`}>{usd(t.pnl)}</td>
-              <td className="px-3 py-1.5 text-right">{t.accuracy.toFixed(0)}%</td>
-              <td className="px-3 py-1.5 text-right">{t.compositeScore != null ? t.compositeScore.toFixed(2) : "n/a"}</td>
+              <td className="px-3 py-1.5 text-right text-dim max-lg:hidden">#{t.rank}</td>
+              <td className={`px-3 py-1.5 text-right max-lg:hidden ${t.pnl >= 0 ? "text-yes" : "text-no"}`}>{usd(t.pnl)}</td>
+              <td className="px-3 py-1.5 text-right max-lg:hidden">{t.accuracy.toFixed(0)}%</td>
+              <td className="px-3 py-1.5 text-right max-lg:hidden">{t.compositeScore != null ? t.compositeScore.toFixed(2) : "n/a"}</td>
               <td className="px-3 py-1.5 text-right">{cents(t.avgPrice)}</td>
-              <td className="px-3 py-1.5 text-right">{compact(t.size)}</td>
+              <td className="px-3 py-1.5 text-right max-lg:hidden">{compact(t.size)}</td>
               <td className="py-1.5 pl-3 text-right">{usd(t.size * row.curPrice)}</td>
             </tr>
           );
@@ -126,7 +126,6 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
       .sort((a, b) => (dir === "desc" ? b[sortKey] - a[sortKey] : a[sortKey] - b[sortKey]));
   }, [pool, market, query, sortKey, dir, side, minWhales, minValue, endsWithin, badge]);
 
-  const maxValue = Math.max(0, ...rows.map((r) => r.value));
   const maxScore = Math.max(0, ...rows.map((r) => r.score));
   const totalValue = rows.reduce((a, r) => a + r.value, 0);
   const wallets = new Set(rows.flatMap((r) => r.traders.map((t) => t.wallet)));
@@ -151,12 +150,14 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
       )}
 
       {/* Summary */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat name="Signals" value={String(rows.length)} sub={minutesAgo == null ? "No refresh yet" : `Updated ${minutesAgo} min ago`} />
-        <Stat name="Whales in play" value={String(wallets.size)} sub="Unique top-ranked traders" />
-        <Stat name="Whale capital" value={usd(totalValue)} sub={biggest ? `Largest: ${biggest.title}` : "n/a"} />
-        <Stat name="Top conviction" value={top ? top.score.toFixed(2) : "n/a"} sub={top ? `${top.outcome}, ${top.title}` : "n/a"} />
-      </div>
+      <StatStrip
+        items={[
+          { name: "Signals", value: String(rows.length), sub: minutesAgo == null ? "No refresh yet" : `Updated ${ago(minutesAgo)} ago` },
+          { name: "Whales in play", tone: "text-whale", value: String(wallets.size), sub: "Unique top-ranked traders" },
+          { name: "Whale capital", tone: "text-whale", value: usd(totalValue), sub: biggest ? `Largest: ${biggest.title}` : "n/a" },
+          { name: "Top conviction", tone: "text-whale", value: top ? top.score.toFixed(2) : "n/a", sub: top ? `${top.outcome}, ${top.title}` : "n/a" },
+        ]}
+      />
 
       {/* Filters */}
       <div className="space-y-3">
@@ -166,7 +167,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
             value={market}
             onChange={setMarket}
             options={[["all", pool.length] as [string, number], ...markets].map(([m, n]) => ({
-              value: m, label: m === "all" ? "All" : label(m), icon: CATEGORY_ICONS[m], count: n,
+              value: m, label: m === "all" ? "All" : label(m), icon: CATEGORY_ICONS[m], tone: CATEGORY_TONES[m], count: n,
             }))}
           />
           <Segmented
@@ -175,12 +176,12 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
             onChange={setSide}
             options={[{ value: "all", label: "Any side" }, { value: "Yes", label: "Yes" }, { value: "No", label: "No" }]}
           />
-          <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center gap-3">
+          <div className="flex min-w-0 sm:ml-auto max-w-full flex-wrap items-center gap-3">
             <CsvButton pro={pro} onClick={exportCsv} />
             <SearchBox value={query} onChange={setQuery} placeholder="Search markets" className="w-56" />
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <div className="grid grid-cols-2 gap-3 max-sm:[&_select]:w-full max-sm:[&>label]:flex-col max-sm:[&>label]:items-stretch max-sm:[&>label]:gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-2">
           <Select label="Whales" icon={Users} value={minWhales} onChange={setMinWhales} options={[["3", "3 or more"], ["4", "4 or more"], ["5", "5 or more"], ["6", "6 or more"]]} />
           <Select label="Whale $" icon={DollarSign} value={minValue} onChange={setMinValue} options={[["0", "Any size"], ["10000", "$10K+"], ["50000", "$50K+"], ["100000", "$100K+"]]} />
           <Select label="Ends" icon={Clock} value={endsWithin} onChange={setEndsWithin} options={[["any", "Any time"], ["7", "Within 7 days"], ["30", "Within 30 days"], ["90", "Within 90 days"]]} />
@@ -188,8 +189,8 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
         </div>
       </div>
 
-      {/* Phones: one card per signal instead of a table that scrolls sideways */}
-      <div className="space-y-3 md:hidden">
+      {/* Phones and tablets: one card per signal instead of a table that scrolls sideways */}
+      <div className="space-y-3 lg:hidden">
         <Select
           label="Sort"
           icon={ArrowDownWideNarrow}
@@ -202,7 +203,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
             {pool.length === 0 ? "No signals yet. They appear after the next refresh." : "No signals match these filters."}
           </p>
         )}
-        <ul className="space-y-3">
+        <ul className="grid gap-3 md:grid-cols-2">
           {rows.map((r) => {
             const isOpen = open === r.key;
             return (
@@ -210,15 +211,16 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
                 <Link href={`/markets/${r.conditionId}?outcome=${encodeURIComponent(r.outcome)}`} className="flex items-start gap-2.5">
                   {r.icon ? (
                     // eslint-disable-next-line @next/next/no-img-element -- icon hosts vary; small thumbnails need no optimizer
-                    <img src={r.icon} alt="" width={32} height={32} loading="lazy" className="size-8 shrink-0 rounded bg-raised object-cover" />
+                    <img src={r.icon} alt="" width={40} height={40} loading="lazy" className="size-10 shrink-0 rounded-md bg-raised object-cover" />
                   ) : (
-                    <span aria-hidden className="size-8 shrink-0 rounded bg-raised" />
+                    <span aria-hidden className="size-10 shrink-0 rounded-md bg-raised" />
                   )}
                   <span className="min-w-0">
                     <span className="block font-medium leading-snug">{r.title}</span>
                     <span className="flex items-center gap-x-2 text-xs text-dim">
                       <Side outcome={r.outcome} />
-                      {label(r.market)} · ends {day(r.endDate)}
+                      <span className={CATEGORY_TONES[r.market]}>{label(r.market)}</span>
+                      ends {day(r.endDate)}
                     </span>
                   </span>
                 </Link>
@@ -231,14 +233,16 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
                   <div>
                     <dt className="text-xs text-dim">Whale entry</dt>
                     <dd className="font-mono">{cents(r.entry)} <span className={`text-xs ${r.move >= 0 ? "text-yes" : "text-no"}`}>{pct(r.move)}</span></dd>
+                    <dd className="mt-1"><EntryTrack entry={r.entry} price={r.curPrice} /></dd>
                   </div>
                   <div>
                     <dt className="text-xs text-dim">Whales</dt>
-                    <dd className="font-mono">{r.whales} <span className="text-xs text-dim">{r.winRate.toFixed(0)}% win</span> · {usd(r.value)}</dd>
+                    <dd className="font-mono"><b className="font-semibold text-whale">{r.whales}</b> <span className="text-xs text-dim">{r.winRate.toFixed(0)}% win</span></dd>
+                    <dd className="font-mono text-xs">{usd(r.value)} held</dd>
                   </div>
                   <div>
                     <dt className="text-xs text-dim">Conviction</dt>
-                    <dd className="font-mono font-semibold">{r.score.toFixed(2)}</dd>
+                    <dd className="font-mono font-semibold text-whale">{r.score.toFixed(2)}</dd>
                   </div>
                 </dl>
                 <div className="mt-3 flex items-center gap-2">
@@ -274,8 +278,8 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
       </div>
 
       {/* Table */}
-      <div className="relative hidden overflow-x-auto rounded-lg border border-line bg-panel md:block">
-        <table className="w-full min-w-[860px] border-collapse text-sm">
+      <div className="relative hidden overflow-x-auto rounded-lg border border-line bg-panel lg:block">
+        <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="border-b border-line text-xs text-dim">
               <th scope="col" className="px-3 py-2 text-left font-medium">Market</th>
@@ -331,22 +335,22 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
                           <Chevron open={isOpen} />
                         </button>
                         {r.icon ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- icon hosts vary; 28px thumbnails need no optimizer
-                          <img src={r.icon} alt="" width={28} height={28} loading={idx === 0 ? undefined : "lazy"} fetchPriority={idx === 0 ? "high" : undefined} className="size-7 shrink-0 rounded bg-raised object-cover" />
+                          // eslint-disable-next-line @next/next/no-img-element -- icon hosts vary; 40px thumbnails need no optimizer
+                          <img src={r.icon} alt="" width={40} height={40} loading={idx === 0 ? undefined : "lazy"} fetchPriority={idx === 0 ? "high" : undefined} className="size-10 shrink-0 rounded-md bg-raised object-cover" />
                         ) : (
-                          <span aria-hidden className="size-7 shrink-0 rounded bg-raised" />
+                          <span aria-hidden className="size-10 shrink-0 rounded-md bg-raised" />
                         )}
                         <span className="min-w-0">
                           <Link
                             href={`/markets/${r.conditionId}?outcome=${encodeURIComponent(r.outcome)}`}
-                            className="block truncate font-medium underline-offset-2 hover:underline"
+                            className="block font-medium underline-offset-2 hover:underline truncate"
                             title={r.title}
                           >
                             {r.title}
                           </Link>
-                          <span className="flex items-center gap-x-2 text-xs text-dim">
+                          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-dim">
                             <Side outcome={r.outcome} />
-                            {label(r.market)}
+                            <span className={CATEGORY_TONES[r.market]}>{label(r.market)}</span>
                             {r.flaggedHoursAgo != null && r.firstPrice != null && (
                               <span className="truncate">
                                 flagged {r.flaggedHoursAgo < 1 ? "just now" : r.flaggedHoursAgo < 48 ? `${r.flaggedHoursAgo}h ago` : `${Math.floor(r.flaggedHoursAgo / 24)}d ago`} at {cents(r.firstPrice)}
@@ -361,7 +365,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
                       <div className="flex items-center justify-end gap-2.5">
                         <Sparkline values={r.priceHistory ?? []} />
                         <div>
-                          <div className="font-mono font-semibold">{cents(r.curPrice)}</div>
+                          <div className="font-mono text-base font-semibold">{cents(r.curPrice)}</div>
                           <div className="text-xs text-dim">pays <span className="font-mono">{(1 / r.curPrice).toFixed(r.curPrice < 0.5 ? 1 : 2)}</span>x</div>
                           {r.kalshi && (
                             <a
@@ -379,23 +383,25 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
                         </div>
                       </div>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">
-                      <div className="font-mono">{cents(r.entry)}</div>
-                      <div className={`text-xs ${r.move >= 0 ? "text-yes" : "text-no"}`}><span className="font-mono">{pct(r.move)}</span> since</div>
+                    <td className="w-[13%] whitespace-nowrap px-3 py-2 text-right tabular-nums">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className={`text-xs ${r.move >= 0 ? "text-yes" : "text-no"}`}><span className="font-mono">{pct(r.move)}</span> since</span>
+                        <span className="font-mono">{cents(r.entry)}</span>
+                      </div>
+                      <div className="mt-1.5"><EntryTrack entry={r.entry} price={r.curPrice} /></div>
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">
-                      <div className="font-mono font-semibold">{r.whales}</div>
+                      <div className="font-mono font-semibold text-whale">{r.whales}</div>
                       <div className="text-xs text-dim"><span className="font-mono">{r.winRate.toFixed(0)}%</span> win</div>
                     </td>
-                    <td className="w-[11%] px-3 py-2 text-right font-mono tabular-nums">
-                      <div>{usd(r.value)}</div>
-                      <Bar value={r.value} max={maxValue} className="bg-dim/60" />
+                    <td className="px-3 py-2 text-right font-mono tabular-nums">
+                      {usd(r.value)}
                     </td>
                     <td className="w-[11%] px-3 py-2 text-right font-mono tabular-nums">
                       <div className="font-semibold">{r.score.toFixed(2)}</div>
-                      <Bar value={r.score} max={maxScore} className="bg-accent" />
+                      <Bar value={r.score} max={maxScore} className="bg-whale" />
                     </td>
-                    <td className="hidden whitespace-nowrap px-3 py-2 text-right text-dim lg:table-cell">{day(r.endDate)}</td>
+                    <td className="hidden whitespace-nowrap px-3 py-2 text-right text-dim xl:table-cell">{day(r.endDate)}</td>
                     <td className="px-3 py-2 text-right">
                       {r.tradeUrl && (
                         <a
@@ -403,7 +409,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`Trade ${r.title} on Polymarket (opens in a new tab)`}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-md bg-brand px-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-brand/85"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-3 text-sm font-medium transition-colors duration-150 hover:border-brand hover:bg-brand hover:text-white active:bg-brand/85"
                         >
                           Trade <External />
                         </a>
@@ -412,7 +418,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
                   </tr>
                   {isOpen && (
                     <tr className="border-b border-line/60 bg-bg/60">
-                      <td colSpan={COLUMNS.length + 2} className="px-4 py-3 md:pl-12">
+                      <td colSpan={COLUMNS.length + 2} className="px-4 py-3 lg:pl-12">
                         <Traders row={r} />
                       </td>
                     </tr>
