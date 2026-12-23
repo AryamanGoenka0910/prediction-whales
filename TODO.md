@@ -57,9 +57,9 @@ whale-move and analytics pages were showing "no data" at the time. Build order i
 - [ ] **Weekly email digest.** *Deferred by you for now.* Needs an email provider; the waitlist table already collects addresses.
 
 Already ahead of them: a public track record, per-signal trader breakdown with entries and sizes, a published
-methodology, and a noise floor on signals. Planned and not on their site: Kalshi price parity, the mentions tab.
+methodology, and a noise floor on signals. Planned and not on their site: the mentions tab.
 
-## Paid tier (Pro $15/month, API $29/month)
+## Paid tier (Pro $15/month)
 
 Do not start until the track record shows the signals are worth paying for.
 
@@ -68,7 +68,7 @@ Do not start until the track record shows the signals are worth paying for.
 - [x] Accounts: Supabase magic-link sign-in (`/login`, `/account`), session refresh in `proxy.ts`.
 - [x] Stripe subscription: checkout, billing portal, webhook → `subscriptions` table (`supabase/migrations/0001_subscriptions.sql`).
 - [x] Free/Pro gate, enforced on the server (`lib/plan.ts`): signals and moves 4h late and top 10 on Free; profile and market tables cut to 5 rows; CSV is Pro.
-- [x] **You:** Supabase project, Stripe products (Pro $15, API $29, test mode) and `.env.local` done. Still to do: the production webhook endpoint and the customer portal in the Stripe dashboard.
+- [x] **You:** Supabase project, Stripe products (Pro $15, test mode) and `.env.local` done. Still to do: the production webhook endpoint and the customer portal in the Stripe dashboard.
 - [ ] Deploy (API needs a persistent disk for its SQLite file; back it up).
 - [ ] Per-user watchlist: needs a product decision first, see `PLAN.md`.
 
@@ -91,9 +91,7 @@ Do not start until the track record shows the signals are worth paying for.
 1. [ ] **Alerts.** New signal formed, whale added, whale trimmed or exited. Exit and trim detection and Discord delivery already exist in `monitor.ts`; make them per user and add Telegram or email.
 2. [x] **Follow a whale.** Alerts on one trader's moves, plus their full position history.
 3. [ ] **Full track record.** Per-signal history and CSV export. The summary stays free.
-4. [x] **Kalshi price parity.** Show the Kalshi price beside each Polymarket signal. Needs a way to match the same event across both venues. First confirm whether Kalshi exposes trader positions; the assumption is that it does not.
-5. [ ] **Mentions tab.** Earnings-call word markets priced from historical base rates, using the approach in `../python-mentions/predict_mentions.ipynb`, not the OpenAI over/underpriced script. Needs transcripts for far more than the three companies on hand. Plan in `PLAN.md`.
-6. [x] **API access** as a higher tier, once the endpoints are stable.
+4. [ ] **Mentions tab.** Earnings-call word markets priced from historical base rates, using the approach in `../python-mentions/predict_mentions.ipynb`, not the OpenAI over/underpriced script. Needs transcripts for far more than the three companies on hand. Plan in `PLAN.md`.
 
 ### Free vs Pro
 
@@ -103,4 +101,3 @@ Do not start until the track record shows the signals are worth paying for.
 | Track record | Summary | Full history, export |
 | Alerts | None | New signals, entries, exits |
 | Whales | Leaderboard | Profiles, follow |
-| Kalshi prices | No | Yes |

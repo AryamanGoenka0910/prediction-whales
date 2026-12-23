@@ -9,7 +9,7 @@ import { ago, cents, compact, label, pct, usd } from "@/lib/format";
 import { LineChart } from "../../line-chart";
 import { Legend, SplitBar } from "../../charts";
 import { TrackButton } from "../../follow-buttons";
-import { Avatar, KalshiPrice, MarketImage, More, Side, Skeleton, Unavailable, container, traderName } from "../../ui";
+import { Avatar, MarketImage, More, Side, Skeleton, Unavailable, container, traderName } from "../../ui";
 
 export const metadata: Metadata = { title: "Market", description: "Which top Polymarket traders hold this market and on which side." };
 
@@ -37,8 +37,6 @@ async function Market({ params, searchParams }: Props) {
   const price = selected.history.at(-1)?.v ?? null;
   const start = selected.history[0]?.v ?? null;
   const signal = signals.find((s) => s.outcome === selected.outcome);
-  // only beside a signal this viewer may see: on a locked one it would give the signal away
-  const kalshi = signal && live?.signals.find((s) => s.conditionId === m.conditionId && s.outcome === selected.outcome)?.kalshi;
   const movesHere = allMoves.filter((x) => x.outcome === selected.outcome);
   const holders = viewer.pro ? selected.holders : selected.holders.slice(0, FREE_ROWS);
   const moves = viewer.pro ? allMoves : allMoves.slice(0, FREE_ROWS);
@@ -89,7 +87,6 @@ async function Market({ params, searchParams }: Props) {
                 {change != null && (
                   <span className="text-sm text-dim"><span className={`font-mono font-semibold tabular-nums ${tone(change)}`}>{pct(change)}</span> from {cents(start!)}</span>
                 )}
-                {!m.closed && <KalshiPrice kalshi={kalshi} />}
               </p>
               <p className="mt-1 text-xs text-dim">Cost of a share that pays $1 if {selected.outcome} wins</p>
             </div>

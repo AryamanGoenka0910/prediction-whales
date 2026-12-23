@@ -15,8 +15,8 @@ Start the backend first (`API_KEY=... npm run serve` in `../mentions-leaderboard
    Under Authentication → URL Configuration add `<SITE_URL>/auth/callback` as a redirect URL.
 2. **Stripe:** checkout uses [Managed Payments](https://docs.stripe.com/payments/managed-payments): Stripe is the
    seller of record and handles sales tax, disputes and receipts. Turn it on under Settings → Managed Payments. Create
-   the Pro and API products with an eligible tax code (the sandbox uses `txcd_10103000`), each with a monthly and a
-   yearly price, and put the price ids in the `STRIPE_*PRICE_ID*` variables. The amounts shown are in
+   the Pro product with an eligible tax code (the sandbox uses `txcd_10103000`), with a monthly and a
+   yearly price, and put the price ids in the `STRIPE_PRICE_ID*` variables. The amounts shown are in
    `app/pricing/page.tsx`. Add a webhook endpoint at `<SITE_URL>/api/stripe/webhook` for
    `customer.subscription.created`, `.updated`, `.deleted`, and `checkout.session.completed`,
    `.async_payment_succeeded`, `.async_payment_failed`; put its signing secret in `STRIPE_WEBHOOK_SECRET`. Turn on

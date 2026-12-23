@@ -9,7 +9,7 @@ const trade = (tx: string, hoursAgo: number, usd = 500) => ({
 });
 const move = (tx: string, wallet: string, hoursAgo: number) => ({ ...trade(tx, hoursAgo), wallet, usd: 500, username: "w", market: "crypto" });
 const market = (outcome: string) => ({
-  conditionId: "0xc", outcome, startPrice: 0.5, since: "", icon: null, data: null, kalshi: null, alert: null,
+  conditionId: "0xc", outcome, startPrice: 0.5, since: "", icon: null, data: null, alert: null,
   moves: [move("m1", "0xother", 6), move("t2", "0xA", 5)],
 });
 const d: Dashboard = {

@@ -1,7 +1,6 @@
 // Shared presentational pieces. No hooks, so usable from server and client components.
 import Link from "next/link";
 import { ago, cents, label, usd } from "@/lib/format";
-import type { Signal } from "@/lib/signals";
 import {
   Bitcoin, ChartCandlestick, ChevronDown, Landmark, LayoutGrid, Mic, Search, TrendingUp, Trophy, Vote,
   type LucideIcon,
@@ -13,7 +12,7 @@ export const container = "mx-auto w-full max-w-[1400px] px-4 md:px-6";
 // The main tabs; a tab with several pages shows them as sub-tabs above the page title
 export const LINKS: { label: string; pages: [href: string, label: string][] }[] = [
   { label: "Dashboard", pages: [["/dashboard", "Dashboard"]] },
-  { label: "Signals", pages: [["/signals", "Live signals"], ["/signals/kalshi", "On Kalshi"], ["/track-record", "Track record"]] },
+  { label: "Signals", pages: [["/signals", "Live signals"], ["/track-record", "Track record"]] },
   { label: "Activity", pages: [["/moves", "Whale moves"], ["/analytics", "Analytics"]] },
   { label: "Traders", pages: [["/leaderboard", "Leaderboard"], ["/whales", "Whales in signals"]] },
   { label: "Plans", pages: [["/pricing", "Plans"]] },
@@ -37,24 +36,6 @@ export function PageHeader({ title, sub, path }: { title: string; sub: string; p
       <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-1 max-w-3xl text-sm text-dim">{sub}</p>
     </div>
-  );
-}
-
-// The same bet's price on Kalshi
-export function KalshiPrice({ kalshi, className = "" }: { kalshi: Signal["kalshi"]; className?: string }) {
-  if (!kalshi) return null;
-  const exact = kalshi.quality === "exact";
-  return (
-    <a
-      href={kalshi.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      title={exact ? "The same bet on Kalshi" : "A similar Kalshi market: the deadline or price source differs slightly"}
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded bg-accent/15 px-1.5 py-0.5 text-xs font-medium text-accent hover:underline ${className}`}
-    >
-      Kalshi <span className="font-mono tabular-nums">{!exact && "≈"}{cents(kalshi.price)}</span>
-      <span className="sr-only">{exact ? "" : ", similar bet"} (opens in a new tab)</span>
-    </a>
   );
 }
 

@@ -30,8 +30,6 @@ export interface Signal {
   tradersDayAgo?: number | null;  // whales holding it 24h ago (or when first flagged, if newer)
   whaleBuyUsd24h?: number;        // this signal's whales, this side, last 24h
   whaleSellUsd24h?: number;
-  // the same bet on Kalshi; "close" = same event and level, deadline or price source differs slightly
-  kalshi?: { ticker: string; quality: "exact" | "close"; price: number; url: string } | null;
   traders: Trader[];
 }
 
@@ -308,7 +306,6 @@ export interface Dashboard {
     conditionId: string; outcome: string; startPrice: number | null; since: string; icon: string | null;
     moves: Omit<Move, "minutesAgo">[];
     data: { title: string | null; closed: boolean; finalPrice: number | null; price: number | null; priceDayAgo: number | null } | null;
-    kalshi: Signal["kalshi"];
     alert: { target: number; above: boolean } | null;
   }[];
   lastVisit: number | null; // unix seconds, null on the first visit

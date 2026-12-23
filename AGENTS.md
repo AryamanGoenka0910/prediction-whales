@@ -33,7 +33,7 @@ If the dev server says an existing export "is not a function" after a merge, sto
 | Path | What it does |
 | - | - |
 | `lib/signals.ts` | Every call to the signals API, and its response types |
-| `lib/plan.ts` | Who is Free, Pro or API, and what each one gets |
+| `lib/plan.ts` | Who is Free or Pro, and what each one gets |
 | `lib/checkout.ts`, `lib/stripe.ts` | Checkout, cancelling, syncing Stripe to Supabase |
 | `app/api/stripe/webhook/route.ts` | Stripe webhook |
 | `app/actions.ts`, `app/account-actions.ts` | Server actions |

@@ -52,31 +52,14 @@ export async function deleteAccount(formData: FormData) {
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-// Starts a checkout, or moves an existing subscription to the chosen price (charged the difference now)
+// Starts a Pro checkout, or moves a monthly subscription to yearly (charged the difference now)
 export async function choosePlan(formData: FormData) {
-  const plan = formData.get("plan") === "api" ? "api" : "pro";
   const interval = formData.get("interval") === "year" ? "year" : "month";
   const requestKey = String(formData.get("requestKey") ?? "");
-  if (!billingEnabled || !priceFor(plan, interval) || !UUID.test(requestKey)) redirect("/pricing");
+  if (!billingEnabled || !priceFor(interval) || !UUID.test(requestKey)) redirect("/pricing");
   const viewer = await getViewer();
   if (!viewer.user) redirect("/login?next=/pricing");
-  redirect(await startPlan(viewer.user, plan, interval, requestKey, await visitorCountry()));
-}
-
-// ─── API keys: the API server stores them; only API-plan users may hold any ───
-
-export type KeyState = { ok: boolean; message: string; key?: string } | null;
-
-export async function createKey(): Promise<KeyState> {
-  const viewer = await getViewer();
-  if (!viewer.user || !viewer.api) return { ok: false, message: "API keys come with the API plan." };
-  try {
-    const { key } = await api<{ key: string }>("/api/keys", { userId: viewer.user.id });
-    revalidatePath("/account");
-    return { ok: true, message: "Copy this key now. It won't be shown again.", key };
-  } catch (e) {
-    return { ok: false, message: e instanceof ApiError && e.status === 409 ? "You have 3 keys already. Revoke one first." : "Could not create a key just now. Try again." };
-  }
+  redirect(await startPlan(viewer.user, interval, requestKey, await visitorCountry()));
 }
 
 // ─── Telegram alerts (Pro): the API server runs the bot and stores the settings ─
@@ -184,15 +167,6 @@ export async function untrackMarket(formData: FormData) {
   await api(`/api/follows/markets?${new URLSearchParams({ userId, conditionId, outcome })}`, undefined, "DELETE");
   revalidatePath(`/markets/${conditionId}`);
   revalidatePath("/dashboard");
-}
-
-export async function revokeKey(formData: FormData) {
-  const viewer = await getViewer();
-  if (!viewer.user) redirect("/login?next=/account");
-  const prefix = String(formData.get("prefix") ?? "");
-  // userId scopes the delete server-side, so a forged prefix can only ever hit the viewer's own keys
-  await api(`/api/keys?${new URLSearchParams({ userId: viewer.user.id, prefix })}`, undefined, "DELETE");
-  revalidatePath("/account");
 }
 
 export async function openBillingPortal() {

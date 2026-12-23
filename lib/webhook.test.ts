@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 Object.assign(process.env, {
   SUPABASE_URL: "http://db.test", SUPABASE_ANON_KEY: "anon", SUPABASE_SERVICE_ROLE_KEY: "service",
   STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: "whsec_test", SIGNALS_API_URL: "http://api.test",
-  STRIPE_PRICE_ID: "pro_m", STRIPE_PRICE_ID_YEARLY: "pro_y", STRIPE_API_PRICE_ID: "api_m", STRIPE_API_PRICE_ID_YEARLY: "api_y",
+  STRIPE_PRICE_ID: "pro_m", STRIPE_PRICE_ID_YEARLY: "pro_y",
 });
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -111,31 +111,31 @@ beforeEach(() => {
 test("checkout: yearly price through Managed Payments; a repeated request returns the same session", async () => {
   const { startPlan } = await load();
   const key = randomUUID();
-  const url = await startPlan(user, "api", "year", key);
-  assert.equal(await startPlan(user, "api", "year", key), url);
+  const url = await startPlan(user, "year", key);
+  assert.equal(await startPlan(user, "year", key), url);
   assert.equal(st.sessions.size, 1);
   const s = st.sessions.get("cs_1")!;
-  assert.deepEqual([s.line_items.data[0].price.id, s.managed_payments, s.mode, s.customer], ["api_y", { enabled: true }, "subscription", "cus_1"]);
+  assert.deepEqual([s.line_items.data[0].price.id, s.managed_payments, s.mode, s.customer], ["pro_y", { enabled: true }, "subscription", "cus_1"]);
 });
 
 test("checkout: a retry after the save failed reuses the session Stripe already made", async () => {
   const { startPlan } = await load();
   const key = randomUUID();
   failNextSave = true;
-  await assert.rejects(startPlan(user, "pro", "month", key));
-  assert.equal(await startPlan(user, "pro", "month", key), "https://checkout/cs_1");
+  await assert.rejects(startPlan(user, "month", key));
+  assert.equal(await startPlan(user, "month", key), "https://checkout/cs_1");
   assert.equal(st.sessions.size, 1);
 });
 
 test("checkout: a retry after payment returns that purchase, never a second checkout", async () => {
   const { startPlan, operationOutcome } = await load();
   const key = randomUUID();
-  await startPlan(user, "pro", "year", key);
+  await startPlan(user, "year", key);
   const op = db.billing_operations[0];
   assert.equal((await operationOutcome(op.id, user.id))?.state, "open");
   Object.assign(st.sessions.get("cs_1")!, { status: "complete", subscription: sub("active", "pro_y") });
   st.subs = [sub("active", "pro_y")];
-  assert.equal(await startPlan(user, "pro", "year", key), `/account?checkout=${op.id}`);
+  assert.equal(await startPlan(user, "year", key), `/account?checkout=${op.id}`);
   assert.equal(st.sessions.size, 1);
   assert.equal((await operationOutcome(op.id, user.id))?.state, "confirmed");
   assert.equal(await operationOutcome(op.id, "someone-else"), null);
@@ -145,45 +145,45 @@ test("existing subscribers change plan once, and are never sent to a second chec
   const { startPlan, operationOutcome } = await load();
   st.subs = [sub("active", "pro_m")];
   const key = randomUUID();
-  const status = await startPlan(user, "pro", "year", key);
-  assert.equal(await startPlan(user, "pro", "year", key), status);
+  const status = await startPlan(user, "year", key);
+  assert.equal(await startPlan(user, "year", key), status);
   assert.deepEqual([st.updates, st.sessions.size], [1, 0]);
   const id = db.billing_operations[0].id;
   st.subs[0] = { ...sub("active", "pro_m"), pending_update: {}, latest_invoice: { hosted_invoice_url: "https://pay" } } as never;
   assert.deepEqual(await operationOutcome(id, user.id), { state: "action", url: "https://pay" }); // declined: not reported as done
   st.subs = [sub("active", "pro_y")];
   assert.equal((await operationOutcome(id, user.id))?.state, "confirmed");
-  assert.equal(await startPlan(user, "pro", "month", randomUUID()), "/account"); // no downgrade here
+  assert.equal(await startPlan(user, "month", randomUUID()), "/account"); // no downgrade here
   for (const status of ["past_due", "unpaid", "paused"]) {
     st.subs = [sub(status)];
-    assert.equal(await startPlan(user, "pro", "year", randomUUID()), "https://portal", status);
+    assert.equal(await startPlan(user, "year", randomUUID()), "https://portal", status);
   }
 });
 
 test("countries: no new checkout where Stripe doesn't file the tax, but subscribers there can still switch", async () => {
   const { startPlan } = await load();
-  assert.equal(await startPlan(user, "pro", "year", randomUUID(), "BR"), "/pricing");
+  assert.equal(await startPlan(user, "year", randomUUID(), "BR"), "/pricing");
   assert.equal(st.sessions.size, 0);
-  assert.equal(await startPlan(user, "pro", "year", randomUUID(), "DE"), "https://checkout/cs_1");
+  assert.equal(await startPlan(user, "year", randomUUID(), "DE"), "https://checkout/cs_1");
   st.subs = [sub("active", "pro_m")];
-  assert.match(await startPlan(user, "pro", "year", randomUUID(), "BR"), /^\/account\?checkout=/);
+  assert.match(await startPlan(user, "year", randomUUID(), "BR"), /^\/account\?checkout=/);
 });
 
 test("webhook: checkout.session.completed before our save attaches the session and grants the plan", async () => {
   const { startPlan } = await load();
   failNextSave = true;
-  await assert.rejects(startPlan(user, "api", "year", randomUUID()));
-  st.subs = [sub("active", "api_y")];
+  await assert.rejects(startPlan(user, "year", randomUUID()));
+  st.subs = [sub("active", "pro_y")];
   assert.equal(await send("checkout.session.completed", { id: "cs_1" }), 200);
   assert.equal(db.billing_operations[0].session_id, "cs_1");
   const row = db.subscriptions[0];
-  assert.deepEqual([row.status, row.plan, row.billing_interval], ["active", "api", "year"]);
+  assert.deepEqual([row.status, row.plan, row.billing_interval], ["active", "pro", "year"]);
   assert.deepEqual(revoked, []);
 });
 
 test("webhook: a session that doesn't match its operation is rejected; unsigned requests too", async () => {
   const { startPlan, POST } = await load();
-  await startPlan(user, "api", "year", randomUUID());
+  await startPlan(user, "year", randomUUID());
   st.sessions.get("cs_1")!.line_items.data[0].price.id = "pro_m";
   assert.equal(await send("checkout.session.completed", { id: "cs_1" }), 400);
   assert.equal(db.stripe_events.length, 0);
@@ -195,7 +195,7 @@ test("webhook: duplicates write once, but still revoke in case the first attempt
   assert.equal(await subEvent("evt_1"), 200);
   assert.equal(await subEvent("evt_1"), 200);
   assert.equal(db.subscriptions[0].version, 1);
-  assert.deepEqual(revoked, ["/api/keys", "/api/alerts", "/api/keys", "/api/alerts"]);
+  assert.deepEqual(revoked, ["/api/alerts", "/api/alerts"]);
 });
 
 test("webhook: an older event after a newer one can't bring back old state", async () => {
@@ -231,7 +231,7 @@ test("webhook: cancelling a deleted account's subscription is accepted, not retr
 test("deleting an account closes open checkouts, then cancels what is still running", async () => {
   const { startPlan, stopBilling } = await load();
   await stopBilling(user.id); // never bought anything: nothing to do
-  await startPlan(user, "pro", "year", randomUUID());
+  await startPlan(user, "year", randomUUID());
   st.subs = [sub("canceled", "pro_m", "sub_old"), sub("past_due", "pro_m", "sub_live")];
   await stopBilling(user.id);
   assert.equal(st.sessions.get("cs_1")!.status, "expired");

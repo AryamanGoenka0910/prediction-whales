@@ -4,13 +4,13 @@ import { randomUUID } from "node:crypto";
 import { Suspense } from "react";
 import { FREE_DELAY_HOURS, FREE_FOLLOWS, FREE_ROWS, FREE_SIGNAL_LIMIT, PRO_FOLLOWS, getViewer } from "@/lib/plan";
 import { canSellTo, visitorCountry } from "@/lib/countries";
-import { apiBillingEnabled, billingEnabled, yearlyEnabled, type Plan } from "@/lib/stripe";
+import { billingEnabled, yearlyEnabled } from "@/lib/stripe";
 import { choosePlan } from "../account-actions";
 import { Waitlist } from "../waitlist";
 import { Check, Minus, Plus } from "lucide-react";
 import { container } from "../ui";
 
-export const metadata: Metadata = { title: "Plans", description: "Free, Pro and API plans for Prediction Whales: Polymarket whale signals, delayed on Free and live on Pro and API." };
+export const metadata: Metadata = { title: "Plans", description: "Free and Pro plans for Prediction Whales: Polymarket whale signals, delayed on Free and live on Pro." };
 
 
 const btn = "inline-flex h-12 w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-6 text-sm font-semibold transition-colors duration-150";
@@ -25,33 +25,29 @@ const yearlyOnly = "group-not-has-[#billing-year:checked]/plans:hidden";
 const TIERS = [
   { name: "Free", price: "$0", period: "forever", yearly: null, who: "For following what the whales did.", features: [`Your own dashboard: ${FREE_FOLLOWS} traders, ${FREE_FOLLOWS} markets`, `Top ${FREE_SIGNAL_LIMIT} signals, ${FREE_DELAY_HOURS} hours late`, `Whale moves feed, ${FREE_DELAY_HOURS} hours late`, "Charts, analytics and track record", `Top ${FREE_ROWS} rows per page`] },
   { name: "Pro", price: "$15", period: "per month", yearly: { perMonth: "$10.50", total: "$126" }, who: "For acting on whale moves while they are fresh.", features: [`Follow ${PRO_FOLLOWS} traders and ${PRO_FOLLOWS} markets, live`, "Every signal, live", "Live badges: new, adding, exiting", "Every trader position and trade", "CSV export"] },
-  { name: "API", price: "$29", period: "per month", yearly: { perMonth: "$20.30", total: "$243.60" }, who: "For bots and models that need the data as JSON.", features: ["Everything in Pro", "Signals and track record as JSON", "60 requests a minute per key", "Up to 3 keys"] },
 ] as const;
 
-// feature, Free, Pro, API
-const ROWS: [string, string | boolean, string | boolean, string | boolean][] = [
-  ["Signals", `Top ${FREE_SIGNAL_LIMIT}, delayed`, "All, live", "All, live"],
-  ["Dashboard: traders and markets you follow", `${FREE_FOLLOWS} each, ${FREE_DELAY_HOURS}h late`, `${PRO_FOLLOWS} each, live`, `${PRO_FOLLOWS} each, live`],
-  ["Telegram alerts: signals, followed traders, price targets", false, true, true],
-  ["Signal badges", "Delayed", "Live", "Live"],
-  ["Whale moves feed", `${FREE_DELAY_HOURS}h late`, "Live", "Live"],
-  ["Trader profile positions and trades", `Top ${FREE_ROWS}`, "All", "All"],
-  ["Market page holders and moves", `Top ${FREE_ROWS}`, "All", "All"],
-  ["Analytics, leaderboard, track record", true, true, true],
-  ["CSV export", false, true, true],
-  ["JSON API access", false, false, true],
-  ["Rate limit", false, false, "60/min per key"],
+// feature, Free, Pro
+const ROWS: [string, string | boolean, string | boolean][] = [
+  ["Signals", `Top ${FREE_SIGNAL_LIMIT}, delayed`, "All, live"],
+  ["Dashboard: traders and markets you follow", `${FREE_FOLLOWS} each, ${FREE_DELAY_HOURS}h late`, `${PRO_FOLLOWS} each, live`],
+  ["Telegram alerts: signals, followed traders, price targets", false, true],
+  ["Signal badges", "Delayed", "Live"],
+  ["Whale moves feed", `${FREE_DELAY_HOURS}h late`, "Live"],
+  ["Trader profile positions and trades", `Top ${FREE_ROWS}`, "All"],
+  ["Market page holders and moves", `Top ${FREE_ROWS}`, "All"],
+  ["Analytics, leaderboard, track record", true, true],
+  ["CSV export", false, true],
 ];
 
 const FAQ: [string, React.ReactNode][] = [
   ["Can I cancel any time?", "Yes, from your account page, on monthly or yearly. You keep access until the end of the month or year you paid for."],
-  ["What does delayed mean?", `On Free, a signal or whale move only appears ${FREE_DELAY_HOURS} hours after it happens, and you see the strongest ${FREE_SIGNAL_LIMIT} signals. Pro and API see everything the moment it is flagged.`],
+  ["What does delayed mean?", `On Free, a signal or whale move only appears ${FREE_DELAY_HOURS} hours after it happens, and you see the strongest ${FREE_SIGNAL_LIMIT} signals. Pro shows everything the moment it is flagged.`],
   ["Is tax included?", "No. Sales tax, VAT or GST is added at checkout where it applies, based on your billing address. Payments are sold through Link, a Stripe company, which collects the tax and sends your receipt."],
   ["Which countries can subscribe?", "The US, Canada, the UK, the EU and most other countries where Stripe handles sales tax for us, about 80 in all. If yours isn't covered, this page says so in place of the buy button. Free works everywhere."],
   ["Do you offer refunds?", "Subscriptions are billed monthly or yearly and are not refunded for a period already started. Cancel before the next renewal to avoid another charge. If something went wrong, get in touch."],
   ["Where does the data come from?", "Polymarket public data: open positions, trades and market prices. We score the traders and flag the signals."],
   ["Is this financial advice?", <>No. Signals are information, not recommendations, and past results do not predict future ones. See the <Link href="/disclaimer" className="text-accent underline">disclaimer</Link>.</>],
-  ["What are the API limits?", "60 requests a minute per key, up to 3 keys per account. Over the limit you get a 429 with a Retry-After header."],
 ];
 
 function Cell({ v }: { v: string | boolean }) {
@@ -62,7 +58,6 @@ function Cell({ v }: { v: string | boolean }) {
 
 function TierCta({ name }: { name: string }) {
   if (name === "Pro") return <Cta />;
-  if (name === "API") return <ApiCta />;
   return <Link href="/signals" className={secondary}>Start free</Link>;
 }
 
@@ -76,39 +71,23 @@ async function Cta() {
       </div>
     );
   }
-  if (viewer.pro) return <Subscribed plan="pro" manage="Manage Pro" className={primary} canSwitch={!viewer.api && viewer.interval === "month"} />;
+  if (viewer.pro) return <Subscribed canSwitch={viewer.interval === "month"} />;
   if (!canSellTo(await visitorCountry())) return <NotSoldHere />;
   if (!viewer.user) return <Link href="/login?next=/pricing" className={primary}>Sign in to get Pro</Link>;
-  return <PlanForm plan="pro" label="Get Pro" className={primary} />;
-}
-
-async function ApiCta() {
-  if (!apiBillingEnabled) return <p className="flex h-12 items-center text-sm text-dim">API plan coming soon.</p>;
-  const viewer = await getViewer();
-  if (viewer.api) return <Subscribed plan="api" manage="Your API keys" className={secondary} canSwitch={viewer.interval === "month"} />;
-  if (!viewer.pro && !canSellTo(await visitorCountry())) return <NotSoldHere />;
-  if (!viewer.user) return <Link href="/login?next=/pricing" className={secondary}>Sign in to get the API</Link>;
-  return (
-    <>
-      <PlanForm plan="api" label={viewer.pro ? "Upgrade to API" : "Get the API"} className={secondary} />
-      {viewer.pro && <ChargedNow />}
-    </>
-  );
+  return <PlanForm label="Get Pro" />;
 }
 
 const NotSoldHere = () => <p className="flex min-h-12 items-center text-sm text-dim">Paid plans aren&rsquo;t available in your country yet. Free works everywhere.</p>;
 
-const ChargedNow = () => <p className="mt-3 text-sm text-dim">Charged now to your saved card, less the unused part of your current plan.</p>;
-
 // Already on this plan: a link to the account, or on yearly, the switch from monthly
-function Subscribed({ plan, manage, className, canSwitch }: { plan: Plan; manage: string; className: string; canSwitch: boolean }) {
-  if (!canSwitch || !yearlyEnabled) return <Link href="/account" className={className}>{manage}</Link>;
+function Subscribed({ canSwitch }: { canSwitch: boolean }) {
+  if (!canSwitch || !yearlyEnabled) return <Link href="/account" className={primary}>Manage Pro</Link>;
   return (
     <>
-      <Link href="/account" className={`${className} ${monthlyOnly}`}>{manage}</Link>
+      <Link href="/account" className={`${primary} ${monthlyOnly}`}>Manage Pro</Link>
       <div className={yearlyOnly}>
-        <PlanForm plan={plan} label="Switch to yearly" className={className} />
-        <ChargedNow />
+        <PlanForm label="Switch to yearly" />
+        <p className="mt-3 text-sm text-dim">Charged now to your saved card, less the unused part of your current plan.</p>
       </div>
     </>
   );
@@ -116,13 +95,12 @@ function Subscribed({ plan, manage, className, canSwitch }: { plan: Plan; manage
 
 // One submit button per billing period, only the picked one visible. The request key makes a double click
 // or a resubmitted form return the first checkout instead of starting another.
-function PlanForm({ plan, label, className }: { plan: Plan; label: string; className: string }) {
+function PlanForm({ label }: { label: string }) {
   return (
     <form action={choosePlan}>
-      <input type="hidden" name="plan" value={plan} />
       <input type="hidden" name="requestKey" value={randomUUID()} />
-      <button type="submit" name="interval" value="month" className={`${className} ${monthlyOnly}`}>{label}</button>
-      {yearlyEnabled && <button type="submit" name="interval" value="year" className={`${className} ${yearlyOnly}`}>{label}</button>}
+      <button type="submit" name="interval" value="month" className={`${primary} ${monthlyOnly}`}>{label}</button>
+      {yearlyEnabled && <button type="submit" name="interval" value="year" className={`${primary} ${yearlyOnly}`}>{label}</button>}
     </form>
   );
 }
@@ -138,7 +116,7 @@ export default function PricingPage() {
         </div>
       </section>
 
-      {/* Offer: three tiers, Pro carried by its filled button */}
+      {/* Offer: two tiers, Pro carried by its filled button */}
       <section aria-label="Plans" className="group/plans pb-24 lg:pb-36">
         <div className={container}>
           {yearlyEnabled && (
@@ -152,7 +130,7 @@ export default function PricingPage() {
               ))}
             </fieldset>
           )}
-          <div className="grid gap-6 md:grid-cols-3">
+          <div className="grid gap-6 md:grid-cols-2">
             {TIERS.map((t) => (
               <section key={t.name} aria-labelledby={`tier-${t.name}`} className={`flex flex-col rounded-lg border bg-panel p-8 ${t.name === "Pro" ? "border-brand" : "border-line"}`}>
                 <p id={`tier-${t.name}`} className="flex items-baseline justify-between gap-4 text-title font-semibold">
@@ -190,13 +168,12 @@ export default function PricingPage() {
         <div className={container}>
           <h2 id="compare" className="text-section font-semibold">Compare plans</h2>
           <div className="mt-12 overflow-x-auto">
-            <table className="w-full min-w-[560px] border-collapse tabular-nums">
+            <table className="w-full min-w-[420px] border-collapse tabular-nums">
               <thead>
                 <tr className="border-b border-line text-sm">
                   <th scope="col" className="sticky left-0 bg-bg py-4 pr-4 text-left font-medium text-dim">Feature</th>
                   <th scope="col" className="px-4 py-4 text-left font-semibold">Free</th>
                   <th scope="col" className="px-4 py-4 text-left font-semibold">Pro</th>
-                  <th scope="col" className="px-4 py-4 text-left font-semibold">API</th>
                 </tr>
               </thead>
               <tbody>

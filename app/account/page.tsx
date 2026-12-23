@@ -2,17 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { getViewer, publicApiUrl } from "@/lib/plan";
+import { getViewer } from "@/lib/plan";
 import { api } from "@/lib/signals";
 import { operationOutcome, type Outcome } from "@/lib/checkout";
-import { apiBillingEnabled, billingEnabled, yearlyEnabled } from "@/lib/stripe";
+import { billingEnabled, yearlyEnabled } from "@/lib/stripe";
 import { deleteAccount, openBillingPortal, signOut } from "../account-actions";
 import { Skeleton, container } from "../ui";
-import { ApiKeys, type KeyRow } from "./api-keys";
 import { Section } from "./section";
 import { TelegramAlerts, type AlertSettings } from "./telegram-alerts";
 
-export const metadata: Metadata = { title: "Account", description: "Your plan, API keys and Telegram alerts." };
+export const metadata: Metadata = { title: "Account", description: "Your plan and Telegram alerts." };
 
 const button = "inline-flex h-10 cursor-pointer items-center rounded-md px-4 text-sm font-semibold transition-colors duration-150";
 
@@ -29,9 +28,6 @@ const OUTCOMES: Record<Outcome["state"], string> = {
 async function Account({ searchParams }: { searchParams: Promise<Params> }) {
   const [viewer, { checkout, delete: deleteError }] = await Promise.all([getViewer(), searchParams]);
   if (!viewer.user) redirect("/login?next=/account");
-  const keys = viewer.api
-    ? await api<KeyRow[]>(`/api/keys?${new URLSearchParams({ userId: viewer.user.id })}`).catch(() => null)
-    : null;
   const alerts = viewer.pro
     ? await api<AlertSettings>(`/api/alerts?${new URLSearchParams({ userId: viewer.user.id })}`).catch(() => null)
     : null;
@@ -59,11 +55,11 @@ async function Account({ searchParams }: { searchParams: Promise<Params> }) {
         <Section id="plan" title="Plan">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <p className="text-xl font-semibold">
-              {viewer.api ? "API" : viewer.pro ? "Pro" : "Free"}
+              {viewer.pro ? "Pro" : "Free"}
               {viewer.interval && <span className="ml-2 text-sm font-normal text-dim">{viewer.interval === "year" ? "billed yearly" : "billed monthly"}</span>}
             </p>
             <div className="flex flex-wrap gap-2">
-              {!viewer.stopped && (!viewer.pro || (!viewer.api && apiBillingEnabled) || (viewer.interval === "month" && yearlyEnabled)) && (
+              {!viewer.stopped && (!viewer.pro || (viewer.interval === "month" && yearlyEnabled)) && (
                 <Link href="/pricing" className={`${button} ${viewer.pro ? "border border-line hover:bg-raised" : "bg-brand text-white hover:bg-brand/85"}`}>
                   {viewer.pro ? "Change plan" : "See plans"}
                 </Link>
@@ -77,9 +73,6 @@ async function Account({ searchParams }: { searchParams: Promise<Params> }) {
           </div>
         </Section>
         {alerts?.enabled && <TelegramAlerts settings={alerts} />}
-        {viewer.api && (keys
-          ? <ApiKeys keys={keys} baseUrl={publicApiUrl()} />
-          : <Section id="api-keys" title="API keys"><p role="alert" className="text-sm text-no">Your API keys can&rsquo;t be loaded right now. Try again in a minute.</p></Section>)}
         <Section id="sign-in" title="Email">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <p className="min-w-0 break-words">{viewer.user.email}</p>
@@ -90,7 +83,7 @@ async function Account({ searchParams }: { searchParams: Promise<Params> }) {
         </Section>
         <Section id="delete" title="Delete account">
           <p className="max-w-prose text-sm text-dim">
-            This permanently deletes your account, API keys, Telegram alerts, and the traders and markets you follow.
+            This permanently deletes your account, Telegram alerts, and the traders and markets you follow.
             {viewer.pro && " Your subscription is cancelled right away, with no refund for the rest of this billing period."}
           </p>
           <details open={!!deleteError} className="mt-3 text-sm">

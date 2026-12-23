@@ -6,7 +6,7 @@ import type { Signal } from "@/lib/signals";
 import { ago, cents, compact, day, derive, label, pct, toCsv, usd, type Row } from "@/lib/format";
 import { Bar, EntryTrack, Sparkline } from "./charts";
 import { ArrowDownWideNarrow, Clock, DollarSign, Tag, Users } from "lucide-react";
-import { Avatar, BadgeList, CATEGORY_ICONS, CATEGORY_TONES, CsvButton, SearchBox, Segmented, Select, Side, StatStrip, KalshiPrice, Toggle, UpsellBanner, traderName } from "./ui";
+import { Avatar, BadgeList, CATEGORY_ICONS, CATEGORY_TONES, CsvButton, SearchBox, Segmented, Select, Side, StatStrip, UpsellBanner, traderName } from "./ui";
 import { downloadCsv, useQueryState } from "./use-query-state";
 
 type SortKey = "score" | "curPrice" | "move" | "whales" | "value" | "ends";
@@ -79,8 +79,8 @@ function Traders({ row }: { row: Row }) {
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
-export function SignalsTable({ signals, minutesAgo, pro, hidden, kalshiOnly = false }: {
-  signals: Signal[]; minutesAgo: number | null; pro: boolean; hidden: number; kalshiOnly?: boolean;
+export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
+  signals: Signal[]; minutesAgo: number | null; pro: boolean; hidden: number;
 }) {
   const [market, setMarket] = useQueryState("market", "all");
   const [query, setQuery] = useQueryState("q", "");
@@ -89,14 +89,12 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden, kalshiOnly = fa
   const [minValue, setMinValue] = useQueryState("whaleUsd", "0", ["0", "10000", "50000", "100000"]);
   const [endsWithin, setEndsWithin] = useQueryState("ends", "any", ["any", "7", "30", "90"]);
   const [badge, setBadge] = useQueryState("badge", "any", ["any", "new", "adding", "exiting", "discount"]);
-  const [kalshi, setKalshi] = useQueryState("kalshi", "0", ["0", "1"]);
   const [sortParam, setSortKey] = useQueryState("sort", "score", SORT_KEYS);
   const sortKey = sortParam as SortKey;
   const [dir, setDir] = useQueryState("dir", "desc", ["desc", "asc"]);
   const sort = { key: sortKey, desc: dir === "desc" };
   const [open, setOpen] = useState<string | null>(null);
 
-  const emptyText = kalshiOnly ? "None of your signals are on Kalshi right now." : "No signals yet. They appear after the next refresh.";
   const pool = useMemo(() => signals.map(derive), [signals]);
   const markets = useMemo(() => {
     const counts = new Map<string, number>();
@@ -115,11 +113,10 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden, kalshiOnly = fa
           r.whales >= Number(minWhales) &&
           r.value >= Number(minValue) &&
           (endsWithin === "any" || (r.endsInDays != null && r.endsInDays <= Number(endsWithin))) &&
-          (kalshi === "0" || !!r.kalshi) &&
           (badge === "any" || r.badges.includes(badge as Row["badges"][number]))
       )
       .sort((a, b) => (dir === "desc" ? b[sortKey] - a[sortKey] : a[sortKey] - b[sortKey]));
-  }, [pool, market, query, sortKey, dir, side, minWhales, minValue, endsWithin, badge, kalshi]);
+  }, [pool, market, query, sortKey, dir, side, minWhales, minValue, endsWithin, badge]);
 
   const maxScore = Math.max(0, ...rows.map((r) => r.score));
   const totalValue = rows.reduce((a, r) => a + r.value, 0);
@@ -131,8 +128,8 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden, kalshiOnly = fa
     downloadCsv(
       "prediction-whales-signals.csv",
       toCsv(
-        ["Market", "Side", "Category", "Price", "Whale entry", "Whales", "Whale $", "Conviction", "Ends", "Badges", "Polymarket", "Kalshi price", "Kalshi match"],
-        rows.map((r) => [r.title, r.outcome, r.market, r.curPrice, r.entry.toFixed(4), r.whales, Math.round(r.value), r.score.toFixed(2), r.endDate, r.badges.join(" "), r.tradeUrl, r.kalshi?.price.toFixed(3), r.kalshi?.quality])
+        ["Market", "Side", "Category", "Price", "Whale entry", "Whales", "Whale $", "Conviction", "Ends", "Badges", "Polymarket"],
+        rows.map((r) => [r.title, r.outcome, r.market, r.curPrice, r.entry.toFixed(4), r.whales, Math.round(r.value), r.score.toFixed(2), r.endDate, r.badges.join(" "), r.tradeUrl])
       )
     );
 
@@ -140,9 +137,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden, kalshiOnly = fa
     <div className="space-y-3">
       {!pro && hidden > 0 && (
         <UpsellBanner>
-          {kalshiOnly
-            ? <>{signals.length} of your free signals {signals.length === 1 ? "is" : "are"} on Kalshi. Pro shows all {signals.length + hidden}, live.</>
-            : <>You&rsquo;re seeing the top {signals.length} signals from at least 4 hours ago. Pro shows all {signals.length + hidden} live signals the moment they form.</>}
+          You&rsquo;re seeing the top {signals.length} signals from at least 4 hours ago. Pro shows all {signals.length + hidden} live signals the moment they form.
         </UpsellBanner>
       )}
 
@@ -183,7 +178,6 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden, kalshiOnly = fa
           <Select label="Whale $" icon={DollarSign} value={minValue} onChange={setMinValue} options={[["0", "Any size"], ["10000", "$10K+"], ["50000", "$50K+"], ["100000", "$100K+"]]} />
           <Select label="Ends" icon={Clock} value={endsWithin} onChange={setEndsWithin} options={[["any", "Any time"], ["7", "Within 7 days"], ["30", "Within 30 days"], ["90", "Within 90 days"]]} />
           <Select label="Badge" icon={Tag} value={badge} onChange={setBadge} options={[["any", "Any badge"], ["new", "New"], ["adding", "Whales adding"], ["exiting", "Whales exiting"], ["discount", "Below whale entry"]]} />
-          {!kalshiOnly && <Toggle label={`Also on Kalshi (${pool.filter((r) => r.kalshi).length})`} checked={kalshi === "1"} onChange={(v) => setKalshi(v ? "1" : "0")} />}
         </div>
       </div>
 
@@ -198,7 +192,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden, kalshiOnly = fa
         />
         {rows.length === 0 && (
           <p className="rounded-lg border border-line bg-panel px-3 py-10 text-center text-sm text-dim">
-            {pool.length === 0 ? emptyText : "No signals match these filters."}
+            {pool.length === 0 ? "No signals yet. They appear after the next refresh." : "No signals match these filters."}
           </p>
         )}
         <ul className="grid gap-3 md:grid-cols-2">
@@ -227,7 +221,6 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden, kalshiOnly = fa
                   <div>
                     <dt className="text-xs text-dim">Price</dt>
                     <dd className="font-mono font-semibold">{cents(r.curPrice)} <span className="text-xs font-normal text-dim">pays {(1 / r.curPrice).toFixed(r.curPrice < 0.5 ? 1 : 2)}x</span></dd>
-                    {r.kalshi && <dd className="mt-1"><KalshiPrice kalshi={r.kalshi} /></dd>}
                   </div>
                   <div>
                     <dt className="text-xs text-dim">Whale entry</dt>
@@ -312,7 +305,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden, kalshiOnly = fa
               <tr>
                 <td colSpan={COLUMNS.length + 2} className="px-3 py-10 text-center text-dim">
                   {pool.length === 0
-                    ? emptyText
+                    ? "No signals yet. They appear after the next refresh."
                     : "No signals match these filters."}
                 </td>
               </tr>
@@ -366,7 +359,6 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden, kalshiOnly = fa
                         <div>
                           <div className="font-mono text-base font-semibold">{cents(r.curPrice)}</div>
                           <div className="text-xs text-dim">pays <span className="font-mono">{(1 / r.curPrice).toFixed(r.curPrice < 0.5 ? 1 : 2)}</span>x</div>
-                          <KalshiPrice kalshi={r.kalshi} className="mt-1" />
                         </div>
                       </div>
                     </td>

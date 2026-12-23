@@ -102,9 +102,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/methodology" className="transition-colors duration-150 hover:text-fg">
                 Methodology
               </Link>
-              <Link href="/docs/api" className="transition-colors duration-150 hover:text-fg">
-                API docs
-              </Link>
               <Link href="/disclaimer" className="transition-colors duration-150 hover:text-fg">
                 Disclaimer
               </Link>

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type Stripe from "stripe";
 import { canSellTo } from "./countries";
 import { siteUrl, supabaseAdmin } from "./plan";
-import { pickSubscription, planOf, priceFor, stripe, type Interval, type Plan } from "./stripe";
+import { pickSubscription, priceFor, stripe, type Interval } from "./stripe";
 
 export interface Operation {
   id: string;
@@ -65,10 +65,10 @@ export async function stopBilling(userId: string): Promise<void> {
 
 // Returns where to send the browser. The same request key and price always resolve to the same operation.
 export async function startPlan(
-  user: { id: string; email: string | null }, plan: Plan, interval: Interval, requestKey: string, country: string | null = null
+  user: { id: string; email: string | null }, interval: Interval, requestKey: string, country: string | null = null
 ): Promise<string> {
   const db = supabaseAdmin();
-  const price = priceFor(plan, interval)!;
+  const price = priceFor(interval)!;
   const find = (): Promise<Operation | null> =>
     must(db.from("billing_operations").select("*").eq("user_id", user.id).eq("request_key", requestKey).eq("price", price).maybeSingle());
 
@@ -88,10 +88,8 @@ export async function startPlan(
   let operation: Pick<Operation, "kind" | "params" | "subscription_id">;
   if (current) {
     const item = current.items.data[0];
-    const samePlan = planOf(subs) === plan;
-    // Only upgrades here: Pro → API, or monthly → yearly on the same plan
-    const upgrade = samePlan ? interval === "year" && item.price.recurring?.interval === "month" : plan === "api";
-    if (!upgrade) return "/account";
+    // The only change offered here is monthly → yearly
+    if (interval !== "year" || item.price.recurring?.interval !== "month") return "/account";
     const params: Stripe.SubscriptionUpdateParams = {
       items: [{ id: item.id, price }],
       proration_behavior: "always_invoice",

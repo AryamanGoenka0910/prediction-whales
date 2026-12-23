@@ -161,11 +161,6 @@ function Markets({ d, pro }: { d: Dashboard; pro: boolean }) {
                   <Link href={`/markets/${m.conditionId}?outcome=${encodeURIComponent(m.outcome)}`} className="line-clamp-2 text-sm font-medium leading-snug hover:underline" title={title}>{title}</Link>
                   <div className="mt-1 flex flex-wrap items-start gap-x-3 gap-y-1.5 text-xs leading-5 text-dim">
                     <Side outcome={m.outcome} />
-                    {m.kalshi && m.data?.finalPrice == null && (
-                      <a href={m.kalshi.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-fg" title={m.kalshi.quality === "exact" ? "Same bet on Kalshi" : "Similar bet on Kalshi (deadline or price source differs)"}>
-                        {m.kalshi.quality === "exact" ? "Same bet" : "Similar bet"} on Kalshi: <span className="font-mono">{cents(m.kalshi.price)}</span>
-                      </a>
-                    )}
                     {d.telegram.enabled && open && pro && <PriceAlert m={m} title={title} />}
                   </div>
                 </div>

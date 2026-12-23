@@ -10,7 +10,7 @@ const POINTS = [
   ["Data can be late or incomplete", "Positions come from Polymarket's public data and are refreshed about every 30 minutes. Prices move between refreshes, and the source can have gaps or errors."],
   ["Past results are not a forecast", "The track record shows what happened to earlier signals. It says nothing certain about the next one."],
   ["Check that you are allowed to trade", "Prediction markets are restricted or unavailable in some places. Whether you may use them is your responsibility."],
-  ["No affiliation", "Prediction Whales is independent and is not affiliated with or endorsed by Polymarket or Kalshi."],
+  ["No affiliation", "Prediction Whales is independent and is not affiliated with or endorsed by Polymarket."],
 ];
 
 export default function DisclaimerPage() {

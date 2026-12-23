@@ -7,7 +7,7 @@ For agents picking these up. Two repos, both on branch `product-gaps`:
 
 Done on this branch: net-side signal counting, live prices for signals that left the feed,
 quality Score column on the leaderboard, hedged legs grouped on profiles, phone cards for Signals.
-Already built before (TODO was stale): URL filters on every page, Kalshi prices, follow a whale, API plan.
+Already built before (TODO was stale): URL filters on every page, follow a whale.
 
 Running locally: API with `NODE_ENV=development PORT=8081 npx tsx src/server.ts` (no API key needed in dev);
 site with `SIGNALS_API_URL=http://localhost:8081 npx next dev -p 3001`. `DEV_UNLOCK_PRO=1` shows Pro features.
@@ -52,7 +52,7 @@ change another user's list.
 
 **Status:** ready to plan in detail; needs a data source decision and an API key from the owner.
 
-Polymarket and Kalshi list "Will <CEO> say <word> on the earnings call?" markets. The idea: price each one from how
+Polymarket lists "Will <CEO> say <word> on the earnings call?" markets. The idea: price each one from how
 often the company has said that word on past calls (a base rate), and show the gap against the market price.
 
 What exists, in `python-mentions/` (not a git repo):
