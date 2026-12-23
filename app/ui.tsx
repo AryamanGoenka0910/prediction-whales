@@ -58,6 +58,43 @@ export function Skeleton({ className = "h-[480px]" }: { className?: string }) {
   );
 }
 
+// Grey bar where one value is still loading
+export function Pulse({ className = "h-4 w-12" }: { className?: string }) {
+  return (
+    <span className={`rounded bg-line align-middle motion-safe:animate-pulse inline-block ${className}`}>
+      <span className="sr-only">Loading</span>
+    </span>
+  );
+}
+
+// The shape of a figure strip over a table, while a page's data loads
+export function TableSkeleton({ rows = 10 }: { rows?: number }) {
+  return (
+    <div aria-busy="true" aria-label="Loading" className="space-y-3">
+      <div aria-hidden className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i} className="flex flex-col gap-2 bg-panel px-4 py-3.5">
+            <Pulse className="h-4 w-20" />
+            <Pulse className="h-7 w-24" />
+          </div>
+        ))}
+      </div>
+      <div aria-hidden className="divide-y divide-line/60 rounded-lg border border-line bg-panel">
+        {Array.from({ length: rows }, (_, i) => (
+          <div key={i} className="flex items-center gap-3 px-4 py-3">
+            <Pulse className="size-9 shrink-0" />
+            <Pulse className="h-4 w-40 max-w-[40%]" />
+            <Pulse className="ml-auto h-4 w-16" />
+            <Pulse className="h-4 w-16 max-md:hidden" />
+            <Pulse className="h-4 w-32 max-lg:hidden" />
+            <Pulse className="h-4 w-16" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // Polymarket returns the wallet as the name for users without a handle
 // (Polymarket sometimes returns it without the 0x)
 export const traderName = (username: string | null, wallet: string) =>

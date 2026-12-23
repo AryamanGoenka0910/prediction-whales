@@ -5,7 +5,7 @@ import { loadTrackRecord, type Performance } from "@/lib/signals";
 import { FREE_DELAY_HOURS, getViewer, publicTrackRecord } from "@/lib/plan";
 import { cents, day, pct } from "@/lib/format";
 import { Bar, EntryTrack } from "../charts";
-import { Category, PageHeader, Side, Skeleton, StatStrip, Unavailable, container } from "../ui";
+import { Category, PageHeader, Side, TableSkeleton, StatStrip, Unavailable, container } from "../ui";
 
 export const metadata: Metadata = { title: "Track record", description: "How past Prediction Whales signals actually performed, resolved and unresolved." };
 
@@ -175,7 +175,7 @@ export default function TrackRecordPage() {
         title="Track record"
         sub="Every signal we have ever flagged, the price when we flagged it, and what happened since. Nothing is removed."
       />
-      <Suspense fallback={<Skeleton />}>
+      <Suspense fallback={<TableSkeleton />}>
         <Record />
       </Suspense>
     </div>

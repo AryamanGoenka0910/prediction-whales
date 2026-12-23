@@ -2,14 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef } from "react";
-import { ChartColumn, DollarSign } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import type { LeaderRow } from "@/lib/signals";
 import { compact, label } from "@/lib/format";
-import { Avatar, CATEGORY_ICONS, CATEGORY_TONES, SearchBox, Segmented, StatStrip, Toggle, traderName } from "../ui";
+import { Avatar, Pulse, SearchBox, StatStrip, Toggle, traderName } from "../ui";
 import { Bar } from "../charts";
 import { useQueryState } from "../use-query-state";
-import { CATEGORIES } from "./options";
 
 type Row = LeaderRow & { signals: number };
 type Key = "rank" | "score" | "pnl" | "vol" | "edge" | "win" | "net" | "signals";
@@ -36,7 +34,7 @@ const value = (r: Row, key: Key): number | null => {
 };
 
 const COLUMNS: { key: Key; text: string; hint: string; className?: string; align?: string }[] = [
-  { key: "score",   text: "Score",            hint: "Our 0–1 quality score from accuracy, profit quality and category expertise (see Methodology). Shown for traders our signals have scored.", className: "hidden md:table-cell" },
+  { key: "score",   text: "Score",            hint: "Our 0–1 quality score from accuracy, profit quality and category expertise (see Methodology). n/a means too few finished bets to judge.", className: "hidden md:table-cell" },
   { key: "vol",     text: "Volume",           hint: "Dollar value traded in the period", className: "hidden sm:table-cell" },
   { key: "win",     text: "Win %",            hint: "Of their last 50 finished bets (sold or settled), the share that made money. Break-even ones are left out." },
   { key: "net",     text: "Recent wins vs losses", hint: "Money made on winning positions vs lost on losing ones, last 50 finished bets. Sorts by the difference.", className: "hidden lg:table-cell", align: "text-left" },
@@ -72,13 +70,12 @@ function WinsVsLosses({ gains, lost }: { gains: number; lost: number }) {
   );
 }
 
-export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]; category: string; sort: string; period: string }) {
+export function LeaderboardTable({ rows, category, sort }: { rows: Row[]; category: string; sort: string }) {
   const router = useRouter();
   const [query, setQuery] = useQueryState("q", "");
   const [onlySignals, setOnlySignals] = useQueryState("live", "0", ["0", "1"]);
   const [key, setKey] = useQueryState("col", "rank", ["rank", "score", "pnl", "vol", "edge", "win", "net", "signals"]);
   const [dir, setDir] = useQueryState("dir", "asc", ["asc", "desc"]);
-  const go = (over: Record<string, string>) => router.push(`/leaderboard?${new URLSearchParams({ period, category, sort, ...over })}`);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -93,12 +90,13 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
   }, [rows, query, onlySignals, key, dir]);
   const loading = rows.filter((r) => !r.stats).length;
   // the API fetches missing win rates in the background, about 5 traders a second: reload until they are in
-  const tries = useRef(0);
+  const [tries, setTries] = useState(0);
+  const waiting = loading > 0 && tries < 10; // some may never load
   useEffect(() => {
-    if (!loading || tries.current >= 10) return; // some may never load
-    const t = setTimeout(() => { tries.current++; router.refresh(); }, 6000);
+    if (!waiting) return;
+    const t = setTimeout(() => { setTries((n) => n + 1); router.refresh(); }, 6000);
     return () => clearTimeout(t);
-  }, [loading, rows, router]);
+  }, [waiting, tries, router]);
 
   const header = (c: { key: Key; text: string; hint: string; className?: string; align?: string }) => {
     const active = key === c.key;
@@ -122,6 +120,10 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
     );
   };
 
+  // no stats yet: still loading. Stats without this number: there is none
+  const missing = (r: Row, why: string, size?: string) =>
+    !r.stats && waiting ? <Pulse className={size} /> : <span className="font-sans text-dim" title={r.stats ? why : "Couldn't load this trader"}>n/a</span>;
+
   const best = shown.reduce<Row | null>((b, r) => (!b || r.pnl > b.pnl ? r : b), null);
   const profit = shown.reduce((a, r) => a + r.pnl, 0);
   const live = shown.filter((r) => r.signals > 0).length;
@@ -136,23 +138,9 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
           { name: "Top profit", tone: best ? toneOf(best.pnl) : "", value: best ? short(best.pnl) : "n/a", sub: best ? traderName(best.userName, best.proxyWallet) : "n/a" },
         ]}
       />
-      <div className="flex flex-wrap items-center gap-3">
-        <Segmented
-          label="Category"
-          value={category}
-          onChange={(v) => go({ category: v })}
-          options={CATEGORIES.map(([v, text]) => ({ value: v, label: text, icon: CATEGORY_ICONS[v], tone: CATEGORY_TONES[v] }))}
-        />
-        <Segmented
-          label="Ranked by"
-          value={sort}
-          onChange={(v) => go({ sort: v })}
-          options={[{ value: "pnl", label: "Profit", icon: DollarSign }, { value: "volume", label: "Volume", icon: ChartColumn }]}
-        />
-      </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <Toggle label="In live signals only" checked={onlySignals === "1"} onChange={(v) => setOnlySignals(v ? "1" : "0")} />
-        {loading > 0 && <span className="text-xs text-dim">Loading win rates for {loading} traders. They fill in by themselves.</span>}
+        {waiting && <span role="status" className="text-xs text-dim">Loading win rates and scores for {loading} traders. They fill in by themselves.</span>}
         <div className="ml-auto">
           <SearchBox value={query} onChange={setQuery} placeholder="Search trader or wallet" />
         </div>
@@ -187,14 +175,14 @@ export function LeaderboardTable({ rows, category, sort, period }: { rows: Row[]
                     </Link>
                   </td>
                   <td className="hidden w-[9%] px-3 py-2.5 text-right font-mono tabular-nums md:table-cell">
-                    {r.score == null ? <span className="font-sans text-dim">n/a</span> : <><div className="font-semibold">{r.score.toFixed(2)}</div><Bar value={r.score} max={1} className="bg-whale" /></>}
+                    {r.score == null ? missing(r, "Too few finished bets to score") : <><div className="font-semibold">{r.score.toFixed(2)}</div><Bar value={r.score} max={1} className="bg-whale" /></>}
                   </td>
                   <td className="hidden px-3 py-2.5 text-right font-mono tabular-nums sm:table-cell">{short(r.vol)}</td>
                   <td className="px-3 py-2.5 text-right" title={r.stats ? `${r.stats.wins} won, ${r.stats.losses} lost of ${r.stats.closed} finished` : undefined}>
-                    {win == null ? <span className="text-dim">n/a</span> : <span className={`font-mono tabular-nums ${win >= 0.5 ? "text-yes" : "text-no"}`}>{(win * 100).toFixed(1)}%</span>}
+                    {win == null ? missing(r, "No finished bets yet") : <span className={`font-mono tabular-nums ${win >= 0.5 ? "text-yes" : "text-no"}`}>{(win * 100).toFixed(1)}%</span>}
                   </td>
                   <td className="hidden px-3 py-2.5 lg:table-cell">
-                    {r.stats ? <WinsVsLosses gains={r.stats.gains} lost={r.stats.lost} /> : <span className="text-dim">n/a</span>}
+                    {r.stats ? <WinsVsLosses gains={r.stats.gains} lost={r.stats.lost} /> : missing(r, "No finished bets yet", "h-2 w-44")}
                   </td>
                   <td className="hidden px-3 py-2.5 text-right font-mono tabular-nums xl:table-cell">
                     {edge == null ? <span className="text-dim">n/a</span> : perDollar(edge)}

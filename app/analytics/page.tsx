@@ -5,7 +5,7 @@ import { loadAnalytics, type Flow } from "@/lib/signals";
 import { FREE_DELAY_HOURS, getViewer } from "@/lib/plan";
 import { usd } from "@/lib/format";
 import { ActivityGrid, Bar, FlowColumns, Legend, SplitBar } from "../charts";
-import { Category, MarketImage, PageHeader, Pills, Side, Skeleton, StatStrip, Unavailable, container } from "../ui";
+import { Category, MarketImage, PageHeader, Pills, Side, TableSkeleton, StatStrip, Unavailable, container } from "../ui";
 
 export const metadata: Metadata = { title: "Analytics", description: "Whale flow by category and market over the last 24 hours, 7 days or 30 days." };
 
@@ -168,7 +168,7 @@ export default function AnalyticsPage({ searchParams }: { searchParams: Promise<
         title="Analytics"
         sub="Where the scored traders are putting money and taking it out, built from their individual trades."
       />
-      <Suspense fallback={<Skeleton />}>
+      <Suspense fallback={<TableSkeleton />}>
         <Analytics searchParams={searchParams} />
       </Suspense>
     </div>

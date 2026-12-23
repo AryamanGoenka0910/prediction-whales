@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { MOVES_LIMIT, loadMoves } from "@/lib/signals";
 import { FREE_DELAY_HOURS, getViewer } from "@/lib/plan";
 import { MovesFeed } from "./moves-feed";
-import { PageHeader, Skeleton, Unavailable, container } from "../ui";
+import { PageHeader, TableSkeleton, Unavailable, container } from "../ui";
 
 export const metadata: Metadata = { title: "Whale moves", description: "Recent buys and sells by top Polymarket traders, as they happen." };
 
@@ -24,7 +24,7 @@ export default function MovesPage() {
         title="Whale moves"
         sub="Every trade of $500 or more by the traders who pass our scoring, newest first. Filter by size, time, side and category."
       />
-      <Suspense fallback={<Skeleton />}>
+      <Suspense fallback={<TableSkeleton />}>
         <Moves />
       </Suspense>
     </div>

@@ -1,11 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Gauge, Trophy, Users } from "lucide-react";
 import { loadSignals } from "@/lib/signals";
 import { gateSignals, getViewer } from "@/lib/plan";
 import { usd } from "@/lib/format";
 import { TopBoard } from "./top-board";
-import { Skeleton, Unavailable, container } from "./ui";
+import { CATEGORY_ICONS, CATEGORY_TONES, Pulse, Skeleton, Unavailable, container } from "./ui";
 import market from "@/public/screens/market.jpg";
 import signalsShot from "@/public/screens/signals.jpg";
 import whaleShot from "@/public/screens/whale.jpg";
@@ -17,25 +18,36 @@ async function Board() {
   return <TopBoard signals={gateSignals(data.signals, viewer.pro).visible} total={data.signals.length} pro={viewer.pro} minutesAgo={data.minutesAgo} />;
 }
 
+const CATEGORIES = Object.keys(CATEGORY_TONES);
 const STAT_NAMES = ["Live signals", "Whales in play", "Whale capital", "Market categories covered"];
 
 async function LiveStats() {
   const data = await loadSignals();
-  if (!data) return <StatBand values={["n/a", "n/a", "n/a", "7"]} />;
+  if (!data) return <StatBand values={["n/a", "n/a", "n/a"]} />;
   const { signals } = data;
   const wallets = new Set(signals.flatMap((s) => s.traders.map((t) => t.wallet)));
   const capital = signals.reduce((a, s) => a + s.traders.reduce((b, t) => b + t.size, 0) * s.curPrice, 0);
-  return <StatBand values={[String(signals.length), String(wallets.size), usd(capital), "7"]} />;
+  return <StatBand values={[String(signals.length), String(wallets.size), usd(capital)]} />;
 }
 
 // Figures: the live counts set in type, parted by vertical hairlines
-function StatBand({ values }: { values: string[] }) {
+// No values yet: grey bars
+function StatBand({ values }: { values?: string[] }) {
   return (
     <dl className="grid grid-cols-2 gap-y-10 lg:grid-cols-4">
       {STAT_NAMES.map((name, i) => (
         <div key={name} className="flex flex-col-reverse gap-2 border-line px-6 first:pl-0 max-lg:odd:pl-0 lg:border-l lg:first:border-l-0">
           <dt className="text-sm text-dim">{name}</dt>
-          <dd className="font-mono text-display-s font-semibold tabular-nums">{values[i]}</dd>
+          <dd className={`font-mono text-display-s font-semibold tabular-nums ${i === 1 || i === 2 ? "text-whale" : ""}`}>
+            {i === 3 ? (
+              <span className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                {CATEGORIES.length}
+                <span aria-hidden className="flex flex-wrap gap-2.5">
+                  {CATEGORIES.map((c) => { const Icon = CATEGORY_ICONS[c]; return <Icon key={c} className={`size-5 ${CATEGORY_TONES[c]}`} />; })}
+                </span>
+              </span>
+            ) : values?.[i] ?? <Pulse className="h-12 w-28" />}
+          </dd>
         </div>
       ))}
     </dl>
@@ -70,9 +82,9 @@ const PRODUCTS = [
 ];
 
 const STEPS = [
-  { title: "Rank", body: "Take the 100 most profitable Polymarket traders of the month in each category." },
-  { title: "Score", body: "Grade each on recent win rate, win size against loss size, and category focus." },
-  { title: "Agree", body: "Flag every market where three or more of the qualifiers hold the same side." },
+  { title: "Rank", icon: Trophy, tone: "text-accent", body: "Take the 100 most profitable Polymarket traders of the month in each category." },
+  { title: "Score", icon: Gauge, tone: "text-whale", body: "Grade each on recent win rate, win size against loss size, and category focus." },
+  { title: "Agree", icon: Users, tone: "text-yes", body: "Flag every market where three or more of the qualifiers hold the same side." },
 ];
 
 const primaryCta =
@@ -110,7 +122,7 @@ export default function Home() {
       {/* Figures */}
       <section aria-label="Live numbers" className="py-24 lg:py-30">
         <div className={container}>
-          <Suspense fallback={<StatBand values={["n/a", "n/a", "n/a", "7"]} />}>
+          <Suspense fallback={<StatBand />}>
             <LiveStats />
           </Suspense>
         </div>
@@ -148,7 +160,7 @@ export default function Home() {
           <ol className="border-t border-line lg:col-span-8">
             {STEPS.map((s) => (
               <li key={s.title} className="grid gap-2 border-b border-line py-8 sm:grid-cols-[minmax(0,2fr)_minmax(0,5fr)] sm:gap-8">
-                <h3 className="text-title font-semibold">{s.title}</h3>
+                <h3 className="flex items-center gap-3 text-title font-semibold"><s.icon aria-hidden className={`size-6 ${s.tone}`} />{s.title}</h3>
                 <p className="max-w-[52ch] text-dim">{s.body}</p>
               </li>
             ))}

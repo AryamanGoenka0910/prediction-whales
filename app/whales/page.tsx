@@ -5,7 +5,7 @@ import { loadSignals, type Signal } from "@/lib/signals";
 import { gateSignals, getViewer } from "@/lib/plan";
 import { cents, usd } from "@/lib/format";
 import { Bar, EntryTrack } from "../charts";
-import { Avatar, Category, MarketImage, PageHeader, Side, Skeleton, StatStrip, Unavailable, container, traderName } from "../ui";
+import { Avatar, Category, MarketImage, PageHeader, Side, TableSkeleton, StatStrip, Unavailable, container, traderName } from "../ui";
 
 export const metadata: Metadata = { title: "Whales", description: "Every wallet behind the current signals, with its positions and stats." };
 
@@ -176,7 +176,7 @@ export default function WhalesPage() {
         title="Whales"
         sub="Every top-ranked trader behind a live signal, ordered by how much capital they have in those positions."
       />
-      <Suspense fallback={<Skeleton />}>
+      <Suspense fallback={<TableSkeleton />}>
         <Whales />
       </Suspense>
     </div>

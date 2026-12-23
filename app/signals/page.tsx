@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { loadSignals } from "@/lib/signals";
 import { gateSignals, getViewer } from "@/lib/plan";
 import { SignalsTable } from "../signals-table";
-import { PageHeader, Skeleton, Unavailable, container } from "../ui";
+import { PageHeader, TableSkeleton, Unavailable, container } from "../ui";
 
 export const metadata: Metadata = { title: "Signals", description: "Live Polymarket positions where the highest-ranked traders agree, scored by conviction." };
 
@@ -23,7 +23,7 @@ export default function SignalsPage() {
         title="Signals"
         sub="Polymarket positions where three or more top-ranked traders are on the same side. Open a row to see who is in the trade."
       />
-      <Suspense fallback={<Skeleton />}>
+      <Suspense fallback={<TableSkeleton />}>
         <Signals />
       </Suspense>
     </div>

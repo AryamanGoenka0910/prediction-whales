@@ -9,7 +9,7 @@ import { loadDashboard, loadLeaderboard, loadSignals, type Dashboard } from "@/l
 import { EntryTrack } from "../charts";
 import { followWhale, savePriceAlert } from "../account-actions";
 import { FollowButton, TrackButton } from "../follow-buttons";
-import { Avatar, MarketImage, PageHeader, Side, Skeleton, TradeList, Unavailable, UpsellBanner, container, traderName } from "../ui";
+import { Avatar, MarketImage, PageHeader, Side, TableSkeleton, TradeList, Unavailable, UpsellBanner, container, traderName } from "../ui";
 
 export const metadata: Metadata = { title: "Dashboard", description: "The traders and markets you follow, and what they did lately." };
 
@@ -259,7 +259,7 @@ export default function DashboardPage({ searchParams }: { searchParams: Promise<
   return (
     <div className={`${container} py-6`}>
       <PageHeader title="Your dashboard" sub="The traders and markets you follow, in one place." />
-      <Suspense fallback={<Skeleton />}>
+      <Suspense fallback={<TableSkeleton />}>
         <UserDashboard searchParams={searchParams} />
       </Suspense>
     </div>

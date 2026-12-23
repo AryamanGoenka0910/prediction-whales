@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { Signal } from "@/lib/signals";
-import { cents, derive, label, usd } from "@/lib/format";
-import { BadgeList, Side } from "./ui";
+import { cents, derive, label, pct, usd } from "@/lib/format";
+import { Bar, EntryTrack } from "./charts";
+import { BadgeList, CATEGORY_ICONS, CATEGORY_TONES, Side } from "./ui";
 
 // Landing-page board: the strongest signals, switchable by market
 export function TopBoard({ signals, total, pro, minutesAgo }: { signals: Signal[]; total: number; pro: boolean; minutesAgo: number | null }) {
@@ -18,19 +19,23 @@ export function TopBoard({ signals, total, pro, minutesAgo }: { signals: Signal[
   const rows = (market === "all" ? pool : pool.filter((r) => r.market === market)).slice(0, 6);
   const maxScore = Math.max(0, ...rows.map((r) => r.score));
 
-  const pill = (key: string, text: string) => (
+  const pill = (key: string, text: string) => {
+    const Icon = CATEGORY_ICONS[key];
+    return (
     <button
       key={key}
       type="button"
       aria-pressed={market === key}
       onClick={() => setMarket(key)}
-      className={`relative h-8 cursor-pointer whitespace-nowrap rounded-md after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] active:bg-raised px-2.5 text-xs font-medium transition-colors duration-150 ${
-        market === key ? "bg-accent/15 text-accent" : "text-dim hover:bg-raised hover:text-fg"
+      className={`relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] active:bg-raised px-2.5 text-xs font-medium transition-colors duration-150 ${
+        market === key ? "bg-raised text-fg ring-1 ring-line" : "text-dim hover:bg-raised hover:text-fg"
       }`}
     >
+      {Icon && <Icon aria-hidden className={`size-3.5 ${CATEGORY_TONES[key] ?? "text-accent"}`} />}
       {text}
     </button>
-  );
+    );
+  };
 
   return (
     <div className="rounded-lg border border-line bg-panel">
@@ -62,16 +67,18 @@ export function TopBoard({ signals, total, pro, minutesAgo }: { signals: Signal[
                 <div className="flex items-center gap-3 text-xs text-dim">
                   <Side outcome={r.outcome} />
                   <span className="font-mono tabular-nums">{cents(r.curPrice)}</span>
-                  <span><span className="font-mono tabular-nums">{r.whales}</span> whales</span>
+                  <span><span className="font-mono font-semibold tabular-nums text-whale">{r.whales}</span> whales</span>
                   <span className="font-mono tabular-nums">{usd(r.value)}</span>
                 </div>
                 <BadgeList badges={r.badges} />
               </div>
+              <div className="hidden w-24 shrink-0 sm:block">
+                <div className={`mb-1 text-right font-mono text-xs tabular-nums ${r.move >= 0 ? "text-yes" : "text-no"}`}>{pct(r.move)}</div>
+                <EntryTrack entry={r.entry} price={r.curPrice} />
+              </div>
               <div className="w-16 shrink-0 text-right font-mono tabular-nums">
-                <div className="text-sm font-semibold">{r.score.toFixed(2)}</div>
-                <div aria-hidden className="mt-1 h-1 rounded-full bg-raised">
-                  <div className="h-1 rounded-full bg-accent" style={{ width: `${maxScore ? (r.score / maxScore) * 100 : 0}%` }} />
-                </div>
+                <div className="text-sm font-semibold text-whale">{r.score.toFixed(2)}</div>
+                <Bar value={r.score} max={maxScore} className="bg-whale" />
               </div>
             </li>
           ))}
