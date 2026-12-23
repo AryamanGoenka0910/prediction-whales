@@ -4,14 +4,14 @@ import { PageHeader, container } from "../ui";
 export const metadata: Metadata = { title: "Methodology", description: "How Prediction Whales scores traders and builds signals." };
 
 const WEIGHTS = [
-  { pct: 40, name: "Recent win rate", body: "Share of the trader's last 50 finished bets that made money, counting losing bets that settled at $0. Each older trade counts 5% less than the one after it." },
+  { pct: 40, name: "Recent win rate", body: "Share of the trader's last 50 finished bets that made money, counting losing bets that settled at $0 and leaving out break-even ones. Each older trade counts 5% less than the one after it." },
   { pct: 35, name: "Win size vs loss size", body: "Average winning trade divided by average win plus average loss. Rewards traders whose wins outweigh their losses." },
   { pct: 25, name: "Category focus", body: "Share of those closed trades that were in the same category as the signal. A crypto specialist counts for more on crypto." },
 ];
 
 const STEPS = [
   { n: "1", title: "Start from the leaderboard", body: "For each of seven categories we take the 100 most profitable Polymarket traders of the past month: mentions, elections, crypto, sports, economics, politics and finance. Polymarket's own leaderboard credits some wallets with profits they never made, so we check each trader against their profit history and leave out the false ones." },
-  { n: "2", title: "Score every trader", body: "Each trader gets a quality score from 0 to 1 built from three parts, shown below. Traders under 0.50 are dropped." },
+  { n: "2", title: "Score every trader", body: "Each trader gets a quality score from 0 to 1 built from three parts, shown below. Traders under 0.50 are dropped, and so are those with fewer than 10 wins and losses to judge." },
   { n: "3", title: "Find agreement", body: "We read the open positions of the traders who remain. When three or more hold the same side of the same market, that is a signal." },
   { n: "4", title: "Rank by conviction", body: "A signal's conviction is the sum of its traders' quality scores, so more traders and better traders both push it up." },
 ];
@@ -60,7 +60,7 @@ export default function MethodologyPage() {
       <section className="mt-8">
         <h2 className="text-lg font-semibold tracking-tight">What counts as a position</h2>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-dim">
-          <li>Only open positions in markets that have not ended.</li>
+          <li>Only open positions in markets that have not settled, up to two days past their listed end date.</li>
           <li>Only sides priced between 5¢ and 90¢, so lottery tickets and nearly settled markets do not show up.</li>
           <li>Only signals where the traders&rsquo; combined position is worth at least $1,000.</li>
           <li>&ldquo;Whale $&rdquo; is shares held multiplied by the current price, not what the trader paid.</li>
