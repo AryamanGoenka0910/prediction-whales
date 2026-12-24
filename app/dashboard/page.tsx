@@ -3,24 +3,25 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Bell } from "lucide-react";
-import { FEED_MIN_USD, activityFeed } from "@/lib/dashboard";
+import { FEED_MIN_USD, activityFeed, tradeLane } from "@/lib/dashboard";
 import { ago, cents, pct, usd } from "@/lib/format";
 import { FREE_DELAY_HOURS, PRO_FOLLOWS, followLimit, gateSignals, getViewer } from "@/lib/plan";
 import { loadDashboard, loadLeaderboard, loadSignals, type Dashboard } from "@/lib/signals";
-import { Bar, EntryTrack } from "../charts";
+import { EntryTrack, Legend, TradeLane } from "../charts";
 import { followWhale, savePriceAlert } from "../account-actions";
 import { FollowButton, TrackButton } from "../follow-buttons";
 import { Avatar, MarketImage, Side, TableSkeleton, TradeList, Unavailable, UpsellBanner, container, traderName } from "../ui";
 
 export const metadata: Metadata = { title: "Dashboard", description: "The traders and markets you follow, and what they did lately." };
 
+const FEED_SHOWN = 8; // the rest of the feed opens on request, or a phone scrolls through seven screens of it
 const panel = "overflow-hidden rounded-lg border border-line bg-panel";
 const tone = (n: number | null) => (n == null || n === 0 ? "" : n > 0 ? "text-yes" : "text-no");
 const changeTone = (n: number | null) => tone(n == null ? null : Math.round(n * 100)); // no colour on a change that shows as 0%
 const signed = (n: number) => `${n > 0 ? "+" : ""}${usd(n)}`;
 
 // Both watchlists share these columns, so their figures line up down the page
-const cols = "grid grid-cols-3 gap-x-3 gap-y-2 px-4 lg:grid-cols-[minmax(0,1fr)_9rem_4.5rem_4.5rem_5.5rem_4rem] lg:items-center";
+const cols = "grid grid-cols-3 gap-x-3 gap-y-2 px-4 lg:grid-cols-[minmax(0,1fr)_minmax(9rem,0.6fr)_4.5rem_4.5rem_5.5rem_4rem] lg:items-center";
 const first = "col-span-3 flex min-w-0 items-center gap-3 pr-16 lg:col-span-1 lg:pr-0";
 const remove = "absolute right-4 top-2.5 lg:static lg:justify-self-end";
 
@@ -66,39 +67,51 @@ function FollowForm() {
 }
 
 function Traders({ d, pro }: { d: Dashboard; pro: boolean }) {
-  const most = Math.max(0, ...d.traders.map((t) => t.data?.value ?? 0));
+  const visit = d.lastVisit == null ? null : 1 - (d.now - d.lastVisit) / 86_400;
   return (
     <>
-      <ListHead><span className="text-left">Trader</span><span className="text-left">Open positions</span><span>Win rate</span><span>Last trade</span><span>30-day P&amp;L</span></ListHead>
+      <ListHead>
+        <span className="text-left">Trader</span>
+        <span className="flex justify-between"><span>24h ago</span><span>Now</span></span>
+        <span>Open</span><span>Win rate</span><span>30-day P&amp;L</span>
+      </ListHead>
       <ul className="divide-y divide-line/60">
         {d.traders.map((t) => {
           const name = traderName(t.data?.name ?? null, t.wallet);
           const last = t.data?.trades.find((x) => pro || d.now - x.ts >= FREE_DELAY_HOURS * 3600);
           return (
             <li key={t.wallet} className={`${cols} relative py-2.5 transition-colors duration-150 hover:bg-raised/40`}>
-              <Link href={`/whales/${t.wallet}`} className={`${first} text-sm font-medium hover:underline`}>
-                <Avatar wallet={t.wallet} size={28} />
-                <span className="truncate">{name}</span>
-              </Link>
+              <div className={first}>
+                <Avatar wallet={t.wallet} size={32} />
+                <div className="min-w-0">
+                  <Link href={`/whales/${t.wallet}`} className="block truncate text-sm font-medium hover:underline">{name}</Link>
+                  <p className="truncate text-xs leading-5 text-dim" title={last?.title ?? undefined}>
+                    {last ? <>{last.side === "BUY" ? "Bought" : "Sold"} {last.outcome} {ago((d.now - last.ts) / 60)} ago</> : "No recent trades"}
+                  </p>
+                </div>
+              </div>
               {t.data ? (
-                <dl className="contents">
+                <>
                   <div className="max-lg:col-span-3">
-                    <dt className="text-xs text-dim lg:sr-only">Open positions</dt>
-                    <dd className="font-mono text-sm font-semibold tabular-nums text-whale">
-                      {t.data.value == null ? "n/a" : usd(t.data.value)}
-                      <Bar value={t.data.value ?? 0} max={most} className="bg-whale" />
-                    </dd>
+                    <TradeLane {...tradeLane(t.data.trades, d.now, pro)} mark={visit != null && visit >= 0 ? visit : null} locked={pro ? 0 : FREE_DELAY_HOURS / 24} />
                   </div>
-                  <Cell name="Win rate">{t.winRate == null ? "n/a" : `${Math.round(t.winRate * 100)}%`}</Cell>
-                  <Cell name="Last trade" className="font-normal text-dim">{last ? `${ago((d.now - last.ts) / 60)} ago` : "n/a"}</Cell>
-                  <Cell name="30-day P&L" className={tone(t.data.pnl30d)}>{t.data.pnl30d == null ? "n/a" : signed(t.data.pnl30d)}</Cell>
-                </dl>
+                  <dl className="contents">
+                    <Cell name="Open positions" className="text-whale">{t.data.value == null ? "n/a" : usd(t.data.value)}</Cell>
+                    <Cell name="Win rate">{t.winRate == null ? "n/a" : `${Math.round(t.winRate * 100)}%`}</Cell>
+                    <Cell name="30-day P&L" className={tone(t.data.pnl30d)}>{t.data.pnl30d == null ? "n/a" : signed(t.data.pnl30d)}</Cell>
+                  </dl>
+                </>
               ) : <p className="col-span-3 text-sm text-dim lg:col-span-4">Couldn&rsquo;t load this trader just now.</p>}
               <div className={remove}><FollowButton wallet={t.wallet} name={name} following plain /></div>
             </li>
           );
         })}
       </ul>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-2.5 text-xs text-dim">
+        <Legend />
+        <span>Bigger dot: more money.{visit != null && visit >= 0 && " Gold line: your last session."}</span>
+        {!pro && <Link href="/pricing" className="underline hover:text-fg">Striped: the last {FREE_DELAY_HOURS} hours, live with Pro</Link>}
+      </div>
     </>
   );
 }
@@ -188,7 +201,6 @@ function Markets({ d, pro }: { d: Dashboard; pro: boolean }) {
       </ul>
       <p className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-4 py-2.5 text-xs text-dim">
         <span>Gold line: the price when you tracked it. Dot: the price now.</span>
-        {d.telegram.enabled && !pro && <Link href="/pricing" className="underline hover:text-fg">Get price alerts with Pro</Link>}
         {d.telegram.enabled && pro && !d.telegram.linked && <Link href="/account" className="underline hover:text-fg">Connect Telegram to receive price alerts</Link>}
       </p>
     </>
@@ -262,6 +274,7 @@ function SinceLastVisit({ since }: { since: NonNullable<Feed["since"]> }) {
 
 function Activity({ d, pro, feed: { items, hidden, since } }: { d: Dashboard; pro: boolean; feed: Feed }) {
   const fresh = since ? items.filter((x) => x.ts > since.seenUpTo) : [];
+  const earlier = items.slice(fresh.length);
   const list = (rows: Feed["items"]) => <TradeList items={rows.map((x) => ({ ...x, minutesAgo: (d.now - x.ts) / 60, who: { wallet: x.wallet, name: x.name } }))} />;
   const divider = "border-b border-line bg-raised/60 px-4 py-1.5 text-xs font-medium";
   return (
@@ -281,9 +294,17 @@ function Activity({ d, pro, feed: { items, hidden, since } }: { d: Dashboard; pr
         <p className="px-4 py-8 text-center text-sm text-dim">Nothing to show yet.</p>
       ) : (
         <div className="min-h-0 xl:overflow-y-auto">
-          {fresh.length > 0 && <><h3 className={divider}>New since your last session</h3>{list(fresh)}</>}
-          {fresh.length > 0 && fresh.length < items.length && <h3 className={`${divider} border-t text-dim`}>Earlier</h3>}
-          {list(items.slice(fresh.length))}
+          {fresh.length > 0 && <><h3 className={divider}>New since your last session</h3>{list(fresh.slice(0, FEED_SHOWN))}</>}
+          {fresh.length > 0 && fresh.length < FEED_SHOWN && earlier.length > 0 && <h3 className={`${divider} border-t text-dim`}>Earlier</h3>}
+          {fresh.length < FEED_SHOWN && list(earlier.slice(0, FEED_SHOWN - fresh.length))}
+          {items.length > FEED_SHOWN && (
+            <details className="group border-t border-line/60">
+              <summary className="flex h-11 cursor-pointer list-none items-center justify-center text-sm font-medium text-accent hover:bg-raised/60 group-open:hidden [&::-webkit-details-marker]:hidden">Show {items.length - FEED_SHOWN} more trades</summary>
+              {fresh.length > FEED_SHOWN && list(fresh.slice(FEED_SHOWN))}
+              {fresh.length >= FEED_SHOWN && earlier.length > 0 && <h3 className={`${divider} border-t text-dim`}>Earlier</h3>}
+              {list(earlier.slice(Math.max(0, FEED_SHOWN - fresh.length)))}
+            </details>
+          )}
         </div>
       )}
     </section>
@@ -306,6 +327,7 @@ async function UserDashboard({ searchParams }: { searchParams: Promise<{ error?:
         {following && feed.since ? <SinceLastVisit since={feed.since} /> : <p className="mt-1 text-sm text-dim">The traders and markets you follow, in one place.</p>}
       </div>
       {full && !viewer.pro && <UpsellBanner>Free follows up to {max} {full}. Remove one, or follow {PRO_FOLLOWS} with Pro and see their trades live.</UpsellBanner>}
+      {!full && !viewer.pro && d.telegram.enabled && <UpsellBanner>Get Telegram alerts with Pro: new signals, trades by the traders you follow, and your price targets.</UpsellBanner>}
       {full && viewer.pro && <p role="alert" className="text-sm text-no">You follow {max} {full} already. Remove one first.</p>}
       {error === "wallet" && <p role="alert" className="text-sm text-no">That isn&rsquo;t a wallet address. It starts with 0x and has 42 characters; a Polymarket profile link that contains one works too.</p>}
       {error === "price" && <p role="alert" className="text-sm text-no">Enter a price from 1 to 99 cents.</p>}

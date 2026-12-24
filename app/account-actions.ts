@@ -1,5 +1,6 @@
 "use server";
 
+import { ALERT_CATEGORIES } from "@/lib/alerts";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { followLimit, getViewer, supabaseAdmin, supabaseServer } from "@/lib/plan";
@@ -65,6 +66,8 @@ export async function saveAlertSettings(formData: FormData) {
     userId: user.id,
     newSignals: formData.get("newSignals") === "on",
     exits: formData.get("exits") === "on",
+    minScore: Number(formData.get("minScore") ?? 2),
+    muted: ALERT_CATEGORIES.filter((c) => !formData.getAll("category").includes(c)),
   });
   revalidatePath("/account");
 }

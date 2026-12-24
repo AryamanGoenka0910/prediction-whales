@@ -69,7 +69,7 @@ export async function api<T>(path: string, body?: unknown, method?: "DELETE"): P
   return res.json();
 }
 
-// Cached across requests for a few minutes: the API only rebuilds signals every 30 minutes, and several
+// Cached across requests for a few minutes: the API updates signals about every 5 minutes, and several
 // parts of a page (and every visitor) want the same list. Gating per viewer happens after this.
 async function getSignals(): Promise<SignalsResponse> {
   "use cache";

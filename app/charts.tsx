@@ -82,6 +82,27 @@ export function EntryTrack({ entry, price, verb = "Whales entered" }: { entry: n
   );
 }
 
+// One trader's trades over the last 24 hours, now at the right: bigger dots for more money, a gold tick at `mark`.
+// `locked`: the share at the right end that this viewer can't see yet, hatched.
+export function TradeLane({ from, dots, mark, locked }: { from: number; dots: { at: number; side: "BUY" | "SELL"; usd: number }[]; mark: number | null; locked: number }) {
+  const sum = (side: string) => usd(dots.reduce((a, d) => (d.side === side ? a + d.usd : a), 0));
+  const text = dots.length ? `Last 24 hours: ${sum("BUY")} bought, ${sum("SELL")} sold` : "No trades to show in the last 24 hours";
+  return (
+    <div role="img" aria-label={text} title={text} className="relative h-4 w-full">
+      <span className="absolute right-0 top-1.5 h-1 rounded-full bg-raised" style={{ left: `${from * 100}%` }} />
+      {locked > 0 && <span className="absolute inset-y-0 right-0 rounded-sm bg-[repeating-linear-gradient(135deg,var(--color-line)_0_2px,transparent_2px_6px)]" style={{ width: `${locked * 100}%` }} />}
+      {mark != null && <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 rounded-full bg-whale" style={{ left: `${mark * 100}%` }} />}
+      {dots.map((d, i) => (
+        <span
+          key={i}
+          className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-80 ${d.usd >= 100_000 ? "size-4" : d.usd >= 10_000 ? "size-3" : d.usd >= 1000 ? "size-2" : "size-1.5"} ${d.side === "BUY" ? "bg-buy" : "bg-sell"}`}
+          style={{ left: `${d.at * 100}%` }}
+        />
+      ))}
+    </div>
+  );
+}
+
 // Buying above the baseline, selling below, one column per time bucket. One shared scale.
 export function FlowColumns({ buckets }: { buckets: { label: string; tick: string | null; buyUsd: number; sellUsd: number }[] }) {
   const maxBuy = Math.max(1, ...buckets.map((b) => b.buyUsd));

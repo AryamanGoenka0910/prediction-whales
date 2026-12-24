@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { activityFeed } from "./dashboard";
+import { activityFeed, tradeLane } from "./dashboard";
 import type { Dashboard } from "./signals";
 
 const NOW = 1_000_000;
@@ -38,4 +38,15 @@ test("since the last visit: counts new orders; Free counts what the delay was hi
   const pro = activityFeed(visited, true).since!;
   assert.deepEqual([pro.trades, pro.traders, pro.biggest?.usd, pro.more], [1, 1, 1000, false]); // t1 + t2 merged
   assert.equal(activityFeed(visited, false).since!.trades, 2); // t2, and m1 from 6h ago was hidden at the last visit
+});
+
+test("tradeLane: the last 24 hours, never the delayed part on Free, starting late for a very busy trader", () => {
+  const t = (hoursAgo: number, usd = 1000) => ({ side: "BUY" as const, size: usd * 2, price: 0.5, ts: NOW - hoursAgo * 3600 });
+  const trades = [t(1), t(6), t(12, 50), t(30)]; // 12h ago is under the $100 floor, 30h ago is too old
+  assert.deepEqual(tradeLane(trades, NOW, true).dots.map((d) => Math.round((1 - d.at) * 24)), [1, 6]);
+  assert.deepEqual(tradeLane(trades, NOW, false).dots.map((d) => Math.round((1 - d.at) * 24)), [6]);
+  assert.equal(tradeLane(trades, NOW, true).from, 0);
+  assert.equal(tradeLane(Array.from({ length: 50 }, (_, i) => t(i * 12 / 49)), NOW, true).from, 0.5);
+  assert.deepEqual(tradeLane([t(6.1), t(6.2), { ...t(6.3), side: "SELL" as const }], NOW, true).dots.map((d) => [d.side, d.usd]), [["BUY", 2000], ["SELL", 1000]]);
+  assert.deepEqual(tradeLane([], NOW, true), { from: 0, dots: [] });
 });

@@ -4,6 +4,27 @@ import type { Dashboard, TraderTrade } from "./signals";
 export const FEED_MIN_USD = 100; // busy traders make many tiny trades that would bury everyone else's
 const FEED_ROWS = 30;
 
+const LANE_S = 24 * 3600;
+
+// One trader's last 24 hours as points from 0 (a day ago) to 1 (now). Free gets nothing newer than its delay.
+export function tradeLane(trades: Pick<TraderTrade, "side" | "size" | "price" | "ts">[], now: number, pro: boolean) {
+  const at = (ts: number) => Math.min(1, 1 - (now - ts) / LANE_S);
+  const oldest = Math.min(...trades.map((t) => t.ts));
+  // a burst of fills would smear into one blob, so each hour gets at most one dot per side, at its latest trade
+  const dots = new Map<string, { at: number; side: "BUY" | "SELL"; usd: number }>();
+  for (const t of trades) {
+    const x = at(t.ts), usd = t.size * t.price;
+    if (x < 0 || usd < FEED_MIN_USD || !(pro || x <= 1 - FREE_DELAY_HOURS / 24)) continue;
+    const key = `${t.side}:${Math.floor((now - t.ts) / 3600)}`, dot = dots.get(key);
+    dots.set(key, { at: Math.max(x, dot?.at ?? 0), side: t.side, usd: usd + (dot?.usd ?? 0) });
+  }
+  return {
+    // the API sends the latest 50 trades: for a very busy trader the line starts where they do, not at an empty stretch
+    from: trades.length >= 50 ? Math.max(0, at(oldest)) : 0,
+    dots: [...dots.values()],
+  };
+}
+
 export type FeedItem = Omit<TraderTrade, "eventSlug"> & { wallet: string; name: string | null; usd: number; fills: number };
 
 // Trades by followed traders plus whale moves on tracked markets, newest first. Free users get them after the

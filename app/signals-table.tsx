@@ -128,7 +128,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
     <div className="space-y-3">
       {!pro && hidden > 0 && (
         <UpsellBanner>
-          You&rsquo;re seeing the top {signals.length} signals from at least 4 hours ago. Pro shows all {signals.length + hidden} live signals, refreshed about every 30 minutes.
+          You&rsquo;re seeing the top {signals.length} signals from at least 4 hours ago. Pro shows all {signals.length + hidden} live signals, checked about every 5 minutes.
         </UpsellBanner>
       )}
 

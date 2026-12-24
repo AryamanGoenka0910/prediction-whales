@@ -15,6 +15,7 @@
 /* Hallmark · redesign: full, app screens (/dashboard, /moves, /analytics, /leaderboard, /whales, /whales/[wallet]) · shell: kept · signature: price against entry in every row, the trader's 30-day P&L beside their record · v2.0.0 */
 /* Hallmark · redesign: full, app screens (/dashboard, /account) · shell: kept · signature: every tracked market on one 0 to 100¢ scale · v2.0.0 */
 /* Hallmark · reworded "Your plan and billing." out of /account and the repeated "trades ≥ $1,000" to one line · the page also holds alerts and keys; one threshold needs saying once */
+/* Hallmark · redesign: full, app screen (/dashboard) · shell: kept · signature: every followed trader's day on one 24-hour line, beside every market on one 0 to 100¢ line · v2.0.0 */
 @import "tailwindcss";
 
 @theme {

@@ -65,7 +65,7 @@ export default function MethodologyPage() {
           <li>Only signals where the traders&rsquo; combined position is worth at least $1,000.</li>
           <li>&ldquo;Whale $&rdquo; is shares held multiplied by the current price, not what the trader paid.</li>
           <li>&ldquo;Whale entry&rdquo; is the average entry price across the traders, weighted by position size.</li>
-          <li>Signals are rebuilt about every 30 minutes.</li>
+          <li>We look for new trades about every 5 minutes and update the signals they change. Scores, prices and every position are reloaded about every 30 minutes.</li>
         </ul>
       </section>
 

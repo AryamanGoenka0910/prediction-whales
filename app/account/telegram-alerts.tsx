@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { connectTelegram, disconnectTelegram, saveAlertSettings } from "../account-actions";
 import { FollowButton } from "../follow-buttons";
-import { Avatar } from "../ui";
+import { ALERT_CATEGORIES } from "@/lib/alerts";
+import { Avatar, Category } from "../ui";
 import { Section } from "./section";
 
 export interface AlertSettings {
-  enabled: boolean; linked: boolean; newSignals: boolean; exits: boolean;
+  enabled: boolean; linked: boolean; newSignals: boolean; exits: boolean; minScore: number; muted: string[];
   follows: { wallet: string; minUsd: number }[];
 }
 
 const button = "inline-flex h-9 cursor-pointer items-center rounded-md px-3 text-sm font-semibold transition-colors duration-150";
+const STRENGTHS = [[0, "Every signal"], [2, "Strong, score 2 or more"], [3, "Strongest, score 3 or more"]] as const;
 const short = (w: string) => `${w.slice(0, 6)}…${w.slice(-4)}`;
 
 export function TelegramAlerts({ settings }: { settings: AlertSettings }) {
@@ -19,14 +21,40 @@ export function TelegramAlerts({ settings }: { settings: AlertSettings }) {
   return (
     <Section
       id="tg-alerts" title="Telegram alerts"
-      about="One message after each refresh, and within a few minutes for whales you follow."
+      about="Usually within about 5 minutes for new signals, and sooner for whales you follow."
     >
       {settings.linked ? (
-        <form action={saveAlertSettings} className="space-y-3 text-sm">
+        <form action={saveAlertSettings} className="group space-y-3 text-sm">
           <label className="flex w-fit cursor-pointer items-center gap-2.5">
             <input type="checkbox" name="newSignals" defaultChecked={settings.newSignals} className="size-4 accent-brand" />
             New signals
           </label>
+          {/* hidden, not removed, while signals are off: the choices are still sent and kept */}
+          <div className="ml-6.5 space-y-4 border-l border-line pb-1 pl-4 group-has-[[name=newSignals]:not(:checked)]:hidden">
+            <fieldset>
+              <legend className="text-dim">Categories</legend>
+              <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1">
+                {ALERT_CATEGORIES.map((c) => (
+                  <label key={c} className="flex min-h-9 cursor-pointer items-center gap-2">
+                    <input type="checkbox" name="category" value={c} defaultChecked={!settings.muted.includes(c)} className="size-4 accent-brand" />
+                    <Category market={c} />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend className="text-dim">Strength</legend>
+              <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1">
+                {STRENGTHS.map(([score, name]) => (
+                  <label key={score} className="flex min-h-9 cursor-pointer items-center gap-2">
+                    <input type="radio" name="minScore" value={score} defaultChecked={settings.minScore === score} className="size-4 accent-brand" />
+                    {name}
+                  </label>
+                ))}
+              </div>
+              <p className="mt-1 max-w-prose text-dim">The score rises with more whales, and better ones, on the same side. Higher means fewer alerts, not a better chance of winning.</p>
+            </fieldset>
+          </div>
           <label className="flex w-fit cursor-pointer items-center gap-2.5">
             <input type="checkbox" name="exits" defaultChecked={settings.exits} className="size-4 accent-brand" />
             Whales selling out of a signal
