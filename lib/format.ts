@@ -68,3 +68,7 @@ export function byMarket<T extends { conditionId: string }>(positions: T[]): T[]
   for (const p of positions) (groups.get(p.conditionId) ?? groups.set(p.conditionId, []).get(p.conditionId)!).push(p);
   return [...groups.values()];
 }
+
+export const traderName = (username: string | null, wallet: string) =>
+  // also "<wallet>-<timestamp>", Polymarket's default name for accounts that never set one
+  username && !/^(0x)?[0-9a-f]{40}(-\d+)?$/i.test(username) ? username : `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;

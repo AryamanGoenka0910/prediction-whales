@@ -1,6 +1,6 @@
 // Shared presentational pieces. No hooks, so usable from server and client components.
 import Link from "next/link";
-import { ago, cents, label, usd } from "@/lib/format";
+import { ago, cents, label, traderName, usd } from "@/lib/format";
 import {
   Bitcoin, ChartCandlestick, ChevronDown, Landmark, LayoutGrid, Mic, Search, TrendingUp, Trophy, Vote,
   type LucideIcon,
@@ -97,9 +97,7 @@ export function TableSkeleton({ rows = 10, strip = true }: { rows?: number; stri
 
 // Polymarket returns the wallet as the name for users without a handle
 // (Polymarket sometimes returns it without the 0x)
-export const traderName = (username: string | null, wallet: string) =>
-  // also "<wallet>-<timestamp>", Polymarket's default name for accounts that never set one
-  username && !/^(0x)?[0-9a-f]{40}(-\d+)?$/i.test(username) ? username : `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
+export { traderName };
 
 // ─── Controls ─────────────────────────────────────────────────────────────────
 

@@ -87,6 +87,10 @@ export async function loadSignals(): Promise<SignalsResponse | null> {
   }
 }
 
+// For data shared by every visitor: at most a minute old while a page is in use, five minutes after a quiet spell.
+// Errors are thrown out of the cached functions, never returned, so a failed call isn't remembered.
+const briefly = { stale: 60, revalidate: 60, expire: 300 };
+
 // ─── Track record ─────────────────────────────────────────────────────────────
 
 export interface Performance {
@@ -119,9 +123,15 @@ export interface TrackRecord {
   signals: TrackedSignal[];
 }
 
+async function getTrackRecord(): Promise<TrackRecord> {
+  "use cache";
+  cacheLife(briefly);
+  return api("/api/track-record");
+}
+
 export async function loadTrackRecord(): Promise<TrackRecord | null> {
   try {
-    return await api<TrackRecord>("/api/track-record");
+    return await getTrackRecord();
   } catch {
     return null;
   }
@@ -149,11 +159,18 @@ export interface Move {
 
 export const MOVES_LIMIT = 5000; // the API's maximum; if a page comes back full, older moves were cut off
 
+// minutesAgo is as old as the cache, so a move can only look newer than it is: Free's delay never opens early
+async function getMoves(): Promise<Move[]> {
+  "use cache";
+  cacheLife(briefly);
+  const moves = await api<Omit<Move, "minutesAgo">[]>(`/api/moves?hours=168&minUsd=500&limit=${MOVES_LIMIT}`);
+  const now = Math.floor(Date.now() / 1000);
+  return moves.map((m) => ({ ...m, minutesAgo: Math.max(0, Math.floor((now - m.ts) / 60)) }));
+}
+
 export async function loadMoves(): Promise<Move[] | null> {
   try {
-    const moves = await api<Omit<Move, "minutesAgo">[]>(`/api/moves?hours=168&minUsd=500&limit=${MOVES_LIMIT}`);
-    const now = Math.floor(Date.now() / 1000);
-    return moves.map((m) => ({ ...m, minutesAgo: Math.max(0, Math.floor((now - m.ts) / 60)) }));
+    return await getMoves();
   } catch {
     return null;
   }
@@ -182,11 +199,17 @@ export interface Analytics {
   end: number; // unix seconds when this was loaded; the right edge of the time charts
 }
 
+async function getAnalytics(hours: number, delayHours: number): Promise<Analytics> {
+  "use cache";
+  cacheLife(briefly);
+  const data = await api<Omit<Analytics, "end">>(`/api/analytics?hours=${hours}&delayHours=${delayHours}`);
+  return { ...data, end: Math.floor(Date.now() / 1000) - delayHours * 3600 };
+}
+
 // delayHours: the window ends this long ago (Free users see the same delay as on Moves)
 export async function loadAnalytics(hours: number, delayHours: number): Promise<Analytics | null> {
   try {
-    const data = await api<Omit<Analytics, "end">>(`/api/analytics?hours=${hours}&delayHours=${delayHours}`);
-    return { ...data, end: Math.floor(Date.now() / 1000) - delayHours * 3600 };
+    return await getAnalytics(hours, delayHours);
   } catch {
     return null;
   }
