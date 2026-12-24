@@ -109,10 +109,10 @@ export default function PricingPage() {
   return (
     <>
       {/* Banner: a short head, the tiers start inside the first screen */}
-      <section className="flex items-center py-16 lg:min-h-[50svh] lg:py-0">
+      <section className="pt-10 pb-8 lg:pt-14 lg:pb-10">
         <div className={container}>
           <h1 className="text-display-s font-semibold">Plans</h1>
-          <p className="mt-5 max-w-[44ch] text-lead text-dim">Free shows you what the whales did. Pro shows you what they are doing now.</p>
+          <p className="mt-3 text-lead text-dim">Free shows you what the whales did. Pro shows you what they are doing now.</p>
         </div>
       </section>
 
