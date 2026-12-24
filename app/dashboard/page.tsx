@@ -241,19 +241,19 @@ async function SuggestedMarkets({ pro }: { pro: boolean }) {
 type Feed = ReturnType<typeof activityFeed>;
 
 // What changed while they were away: the first thing the page says
-function SinceLastVisit({ d, since }: { d: Dashboard; since: NonNullable<Feed["since"]> }) {
+function SinceLastVisit({ since }: { since: NonNullable<Feed["since"]> }) {
   const big = since.biggest;
   return (
     <>
       <p className="mt-2 text-lg">
         {since.trades === 0 ? "Nothing new" : <>
           <span className="font-semibold text-whale">{since.trades}{since.more && "+"} new trade{since.trades === 1 ? "" : "s"}</span> by {since.traders} trader{since.traders === 1 ? "" : "s"}
-        </>} since your last visit {ago((d.now - d.lastVisit!) / 60)} ago.
+        </>} since your last session.
       </p>
       {big && (
         <p className="mt-1 max-w-3xl text-sm text-dim">
-          Biggest: <Link href={`/whales/${big.wallet}`} className="font-medium text-whale hover:underline">{traderName(big.name, big.wallet)}</Link> {big.side === "BUY" ? "bought" : "sold"} <span className="font-mono text-fg">{usd(big.usd)}</span> of {big.outcome},{" "}
-          <Link href={`/markets/${big.conditionId}?outcome=${encodeURIComponent(big.outcome)}`} className="text-fg hover:underline">{big.title ?? "unknown market"}</Link>
+          Biggest: <Link href={`/whales/${big.wallet}`} className="font-medium text-whale hover:underline">{traderName(big.name, big.wallet)}</Link> {big.side === "BUY" ? "bought" : "sold"} <span className="font-mono text-fg">{usd(big.usd)}</span> of <span className="text-fg">{big.outcome}</span> in{" "}
+          <Link href={`/markets/${big.conditionId}?outcome=${encodeURIComponent(big.outcome)}`} className="text-fg hover:underline">{big.title ? `“${big.title}”` : "an unknown market"}</Link>
         </p>
       )}
     </>
@@ -281,7 +281,7 @@ function Activity({ d, pro, feed: { items, hidden, since } }: { d: Dashboard; pr
         <p className="px-4 py-8 text-center text-sm text-dim">Nothing to show yet.</p>
       ) : (
         <div className="min-h-0 xl:overflow-y-auto">
-          {fresh.length > 0 && <><h3 className={divider}>New since your last visit</h3>{list(fresh)}</>}
+          {fresh.length > 0 && <><h3 className={divider}>New since your last session</h3>{list(fresh)}</>}
           {fresh.length > 0 && fresh.length < items.length && <h3 className={`${divider} border-t text-dim`}>Earlier</h3>}
           {list(items.slice(fresh.length))}
         </div>
@@ -303,7 +303,7 @@ async function UserDashboard({ searchParams }: { searchParams: Promise<{ error?:
   return (
     <div className="space-y-4">
       <div className="mb-5">
-        {following && feed.since ? <SinceLastVisit d={d} since={feed.since} /> : <p className="mt-1 text-sm text-dim">The traders and markets you follow, in one place.</p>}
+        {following && feed.since ? <SinceLastVisit since={feed.since} /> : <p className="mt-1 text-sm text-dim">The traders and markets you follow, in one place.</p>}
       </div>
       {full && !viewer.pro && <UpsellBanner>Free follows up to {max} {full}. Remove one, or follow {PRO_FOLLOWS} with Pro and see their trades live.</UpsellBanner>}
       {full && viewer.pro && <p role="alert" className="text-sm text-no">You follow {max} {full} already. Remove one first.</p>}
