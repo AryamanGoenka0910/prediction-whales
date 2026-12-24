@@ -224,6 +224,10 @@ test("webhook: cancelling a deleted account's subscription is accepted, not retr
   st.subs = [sub("canceled")];
   saveError = "23503";
   assert.equal(await subEvent(), 200);
+  assert.deepEqual(cancelled, []);
+  st.subs = [sub("active")]; // paid in another tab while the account was being deleted
+  assert.equal(await subEvent(), 200);
+  assert.deepEqual(cancelled, ["sub_1"]);
   saveError = "08006";
   assert.equal(await subEvent(), 500);
 });

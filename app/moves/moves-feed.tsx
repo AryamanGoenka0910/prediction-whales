@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import type { Move } from "@/lib/signals";
-import { ago, cents, compact, label, toCsv, usd } from "@/lib/format";
+import { ago, cents, compact, label, usd } from "@/lib/format";
 import { Legend, SplitBar } from "../charts";
 import { ArrowDownRight, ArrowDownUp, ArrowUpRight, DollarSign } from "lucide-react";
-import { Action, Avatar, CATEGORY_ICONS, CATEGORY_TONES, Category, CsvButton, MarketImage, SearchBox, Segmented, Select, Side, StatStrip, TradeList, UpsellBanner, traderName } from "../ui";
-import { downloadCsv, useQueryState } from "../use-query-state";
+import { Action, Avatar, CATEGORY_ICONS, CATEGORY_TONES, Category, MarketImage, SearchBox, Segmented, Select, Side, StatStrip, TradeList, UpsellBanner, traderName } from "../ui";
+import { useQueryState } from "../use-query-state";
 
 const SHOWN = 200;
 
@@ -41,15 +41,6 @@ export function MovesFeed({ moves, pro, hidden, truncated }: { moves: Move[]; pr
   const cutOff = truncated && Number(window) > oldestLoaded;
 
   const empty = moves.length === 0 ? "No moves recorded yet. They appear after the next refresh." : "No moves match these filters. Try a longer window or a smaller size.";
-
-  const exportCsv = () =>
-    downloadCsv(
-      "prediction-whales-moves.csv",
-      toCsv(
-        ["Time (UTC)", "Trader", "Wallet", "Action", "Side", "Market", "Price", "Shares", "Value", "Trader category", "Transaction"],
-        rows.map((m) => [new Date(m.ts * 1000).toISOString(), traderName(m.username, m.wallet), m.wallet, m.side, m.outcome, m.title, m.price, m.size, Math.round(m.usd), m.market, m.tx])
-      )
-    );
 
   return (
     <div className="space-y-3">
@@ -88,7 +79,6 @@ export function MovesFeed({ moves, pro, hidden, truncated }: { moves: Move[]; pr
             options={["all", ...markets].map((m) => ({ value: m, label: m === "all" ? "All" : label(m), icon: CATEGORY_ICONS[m], tone: CATEGORY_TONES[m] }))}
           />
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3 sm:ml-auto">
-            <CsvButton pro={pro} onClick={exportCsv} />
             <SearchBox value={query} onChange={setQuery} placeholder="Search market or trader" className="w-60" />
           </div>
         </div>

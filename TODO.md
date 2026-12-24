@@ -65,9 +65,9 @@ Do not start until the track record shows the signals are worth paying for.
 
 ### Plumbing
 
-- [x] Accounts: Supabase magic-link sign-in (`/login`, `/account`), session refresh in `proxy.ts`.
+- [x] Accounts: Supabase sign-in with password, Google or Telegram (`/login`, `/signup`, `/account`), session refresh in `proxy.ts`.
 - [x] Stripe subscription: checkout, billing portal, webhook → `subscriptions` table (`supabase/migrations/0001_subscriptions.sql`).
-- [x] Free/Pro gate, enforced on the server (`lib/plan.ts`): signals and moves 4h late and top 10 on Free; profile and market tables cut to 5 rows; CSV is Pro.
+- [x] Free/Pro gate, enforced on the server (`lib/plan.ts`): signals and moves 4h late and top 10 on Free; profile and market tables cut to 5 rows.
 - [x] **You:** Supabase project, Stripe products (Pro $15, test mode) and `.env.local` done. Still to do: the production webhook endpoint and the customer portal in the Stripe dashboard.
 - [ ] Deploy (API needs a persistent disk for its SQLite file; back it up).
 - [ ] Per-user watchlist: needs a product decision first, see `PLAN.md`.
@@ -79,7 +79,6 @@ Do not start until the track record shows the signals are worth paying for.
 - [x] Market pages (`/markets/[conditionId]`): price chart with whale trades marked, top holders with P&L, whale moves, signal.
 - [x] Quality score on the leaderboard.
 - [x] Signals and Moves filters kept in the URL.
-- [x] CSV export of signals and moves (Pro).
 
 ### Next
 
@@ -90,7 +89,7 @@ Do not start until the track record shows the signals are worth paying for.
 
 1. [ ] **Alerts.** New signal formed, whale added, whale trimmed or exited. Exit and trim detection and Discord delivery already exist in `monitor.ts`; make them per user and add Telegram or email.
 2. [x] **Follow a whale.** Alerts on one trader's moves, plus their full position history.
-3. [ ] **Full track record.** Per-signal history and CSV export. The summary stays free.
+3. [ ] **Full track record.** Per-signal history. The summary stays free.
 4. [ ] **Mentions tab.** Earnings-call word markets priced from historical base rates, using the approach in `../python-mentions/predict_mentions.ipynb`, not the OpenAI over/underpriced script. Needs transcripts for far more than the three companies on hand. Plan in `PLAN.md`.
 
 ### Free vs Pro
@@ -98,6 +97,6 @@ Do not start until the track record shows the signals are worth paying for.
 | | Free | Pro |
 |---|---|---|
 | Signals | Delayed, top 10 | Real time, full table |
-| Track record | Summary | Full history, export |
+| Track record | Summary | Full history |
 | Alerts | None | New signals, entries, exits |
 | Whales | Leaderboard | Profiles, follow |

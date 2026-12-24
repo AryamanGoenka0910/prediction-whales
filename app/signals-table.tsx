@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { Fragment, useMemo, useState } from "react";
 import type { Signal } from "@/lib/signals";
-import { ago, cents, compact, day, derive, label, pct, toCsv, usd, type Row } from "@/lib/format";
+import { ago, cents, compact, day, derive, label, pct, usd, type Row } from "@/lib/format";
 import { Bar, EntryTrack, Sparkline } from "./charts";
 import { ArrowDownWideNarrow, Clock, DollarSign, Tag, Users } from "lucide-react";
-import { Avatar, BadgeList, CATEGORY_ICONS, CATEGORY_TONES, CsvButton, SearchBox, Segmented, Select, Side, StatStrip, UpsellBanner, traderName } from "./ui";
-import { downloadCsv, useQueryState } from "./use-query-state";
+import { Avatar, BadgeList, CATEGORY_ICONS, CATEGORY_TONES, SearchBox, Segmented, Select, Side, StatStrip, UpsellBanner, traderName } from "./ui";
+import { useQueryState } from "./use-query-state";
 
 type SortKey = "score" | "curPrice" | "move" | "whales" | "value" | "ends";
 const SORT_KEYS: readonly SortKey[] = ["score", "curPrice", "move", "whales", "value", "ends"];
@@ -124,15 +124,6 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
   const top = rows.reduce<Row | null>((best, r) => (!best || r.score > best.score ? r : best), null);
   const biggest = rows.reduce<Row | null>((best, r) => (!best || r.value > best.value ? r : best), null);
 
-  const exportCsv = () =>
-    downloadCsv(
-      "prediction-whales-signals.csv",
-      toCsv(
-        ["Market", "Side", "Category", "Price", "Whale entry", "Whales", "Whale $", "Conviction", "Ends", "Badges", "Polymarket"],
-        rows.map((r) => [r.title, r.outcome, r.market, r.curPrice, r.entry.toFixed(4), r.whales, Math.round(r.value), r.score.toFixed(2), r.endDate, r.badges.join(" "), r.tradeUrl])
-      )
-    );
-
   return (
     <div className="space-y-3">
       {!pro && hidden > 0 && (
@@ -169,7 +160,6 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
             options={[{ value: "all", label: "Any side" }, { value: "Yes", label: "Yes" }, { value: "No", label: "No" }]}
           />
           <div className="flex min-w-0 sm:ml-auto max-w-full flex-wrap items-center gap-3">
-            <CsvButton pro={pro} onClick={exportCsv} />
             <SearchBox value={query} onChange={setQuery} placeholder="Search markets" className="w-56" />
           </div>
         </div>

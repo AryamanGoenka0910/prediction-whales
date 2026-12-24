@@ -4,5 +4,5 @@ export const LEGAL = {
   BUSINESS_NAME: "{{BUSINESS_NAME}}",
   CONTACT_EMAIL: "{{CONTACT_EMAIL}}",
   JURISDICTION: "{{JURISDICTION}}",
-  LAST_UPDATED: "November 27, 2026",
+  LAST_UPDATED: "December 23, 2026", // changing this asks every account to agree again
 };

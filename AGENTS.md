@@ -36,7 +36,8 @@ If the dev server says an existing export "is not a function" after a merge, sto
 | `lib/plan.ts` | Who is Free or Pro, and what each one gets |
 | `lib/checkout.ts`, `lib/stripe.ts` | Checkout, cancelling, syncing Stripe to Supabase |
 | `app/api/stripe/webhook/route.ts` | Stripe webhook |
-| `app/actions.ts`, `app/account-actions.ts` | Server actions |
+| `app/actions.ts`, `app/account-actions.ts`, `app/auth-actions.ts` | Server actions |
+| `lib/terms.ts`, `proxy.ts` | Holds back accounts that haven't agreed to the current terms |
 | `app/ui.tsx` | Shared components, and `LINKS`: the tabs and sub-tabs |
 | `lib/format.ts` | Money, percent, cents and time formatting |
 | `supabase/migrations/` | Database changes, numbered; add a new file, never edit an old one |
@@ -50,10 +51,12 @@ If the dev server says an existing export "is not a function" after a merge, sto
   can pay for an account that no longer exists.
 - **A signal needs 3 or more scored whales on one side.** One whale's trade is not a signal; keep the wording clear.
 - **Prices are written in two places:** the Stripe price ids in the env file and the amounts in `app/pricing/page.tsx`.
+- **`LAST_UPDATED` in `app/legal.ts` is the terms version.** Change it and every account must agree again.
 - **The Plans page lives at `/pricing`.** Keep that address; links and the Stripe flow use it.
 
 ## Rules
 
+- Legal limits: individuals only, no raw data export or public API, no Polymarket logo, no Polymarket US data.
 - Secrets stay on the server: no `NEXT_PUBLIC_` keys, no logging them, no returning them.
 - Reuse `app/ui.tsx`, `lib/format.ts` and the colors in `app/globals.css` before adding new ones.
 - Check pages at phone width (375px) as well as desktop.

@@ -6,7 +6,8 @@ import { getViewer } from "@/lib/plan";
 import { api } from "@/lib/signals";
 import { operationOutcome, type Outcome } from "@/lib/checkout";
 import { billingEnabled, yearlyEnabled } from "@/lib/stripe";
-import { deleteAccount, openBillingPortal, signOut } from "../account-actions";
+import { deleteAccount, openBillingPortal } from "../account-actions";
+import { signOut } from "../auth-actions";
 import { Skeleton, container } from "../ui";
 import { Section } from "./section";
 import { TelegramAlerts, type AlertSettings } from "./telegram-alerts";
@@ -73,12 +74,15 @@ async function Account({ searchParams }: { searchParams: Promise<Params> }) {
           </div>
         </Section>
         {alerts?.enabled && <TelegramAlerts settings={alerts} />}
-        <Section id="sign-in" title="Email">
+        <Section id="sign-in" title="Sign-in">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <p className="min-w-0 break-words">{viewer.user.email}</p>
-            <form action={signOut}>
-              <button type="submit" className={`${button} border border-line hover:bg-raised`}>Sign out</button>
-            </form>
+            <p className="min-w-0 break-words">{viewer.user.email ?? "Signed in with Telegram"}</p>
+            <div className="flex flex-wrap gap-2">
+              {viewer.user.email && <Link href="/forgot-password" className={`${button} border border-line hover:bg-raised`}>Change password</Link>}
+              <form action={signOut}>
+                <button type="submit" className={`${button} border border-line hover:bg-raised`}>Sign out</button>
+              </form>
+            </div>
           </div>
         </Section>
         <Section id="delete" title="Delete account">

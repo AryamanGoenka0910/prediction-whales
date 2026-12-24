@@ -13,6 +13,17 @@ Start the backend first (`API_KEY=... npm run serve` in `../mentions-leaderboard
 
 1. **Supabase:** create a project, then run the files in `supabase/migrations/` in order in its SQL editor.
    Under Authentication → URL Configuration add `<SITE_URL>/auth/callback` as a redirect URL.
+   - **Google:** make a web OAuth client in Google Cloud with `<SUPABASE_URL>/auth/v1/callback` as its redirect URI,
+     then paste its id and secret under Authentication → Providers → Google.
+   - **Telegram:** in @BotFather's mini app pick the bot → Login Widget → switch to OpenID Connect, and add the same
+     redirect URI. Then Authentication → Providers → New Provider: auto-discovery, identifier `custom:telegram`, issuer
+     `https://oauth.telegram.org`, scopes `openid, profile`, and allow sign-in without an email.
+   - **Bots:** add a Turnstile widget in Cloudflare (with `localhost` as a hostname too), put its site key in
+     `TURNSTILE_SITE_KEY`, then its secret under Authentication → Attack Protection. Do it in that order: once Supabase
+     requires the check, forms without it fail. Under Authentication → Rate Limits turn on IP address forwarding.
+   - **Reset links:** keep Email OTP Expiration (Authentication → Providers → Email) at 3600 seconds or less. The site
+     itself also refuses a reset more than an hour after the email was sent.
+   - **Email:** Supabase's built-in mailer is only for testing. Set up custom SMTP before launch.
 2. **Stripe:** checkout uses [Managed Payments](https://docs.stripe.com/payments/managed-payments): Stripe is the
    seller of record and handles sales tax, disputes and receipts. Turn it on under Settings → Managed Payments. Create
    the Pro product with an eligible tax code (the sandbox uses `txcd_10103000`), with a monthly and a

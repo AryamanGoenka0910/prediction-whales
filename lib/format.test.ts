@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { badgesFor, byMarket, compact, day, toCsv } from "./format";
+import { badgesFor, byMarket, compact, day } from "./format";
 import { gateSignals, publicTrackRecord } from "./plan";
 import type { Signal } from "./signals";
 
@@ -18,11 +18,6 @@ test("badges", () => {
   assert.deepEqual(badgesFor(sig({ whaleSellUsd24h: 4000 }), 100_000, 0.5), []);       // under 5% of $100K
   assert.deepEqual(badgesFor(sig({ curPrice: 0.48 }), 150, 0.5), ["discount"]);        // 4% under entry
   assert.deepEqual(badgesFor(sig({ curPrice: 0.49 }), 150, 0.5), []);                  // 2%: not enough
-});
-
-test("csv quotes and defuses formulas", () => {
-  assert.equal(toCsv(["a", "b"], [["x,y", '=HYPERLINK("evil")'], [null, 3]]), 'a,b\r\n"x,y","\'=HYPERLINK(""evil"")"\r\n,3');
-  assert.equal(toCsv(["a"], [["\t=1+1"]]), "a\r\n'\t=1+1");
 });
 
 test("free users get the strongest delayed signals only", () => {

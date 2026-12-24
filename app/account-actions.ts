@@ -2,33 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { authEnabled, followLimit, getViewer, safePath, siteUrl, supabaseAdmin, supabaseServer } from "@/lib/plan";
+import { followLimit, getViewer, supabaseAdmin, supabaseServer } from "@/lib/plan";
 import { api, ApiError } from "@/lib/signals";
 import { visitorCountry } from "@/lib/countries";
 import { billingPortalUrl, startPlan, stopBilling } from "@/lib/checkout";
 import { billingEnabled, priceFor } from "@/lib/stripe";
-
-export type FormState = { ok: boolean; message: string } | null;
-
-export async function sendMagicLink(_prev: FormState, formData: FormData): Promise<FormState> {
-  if (!authEnabled) return { ok: false, message: "Sign-in isn't set up on this server yet." };
-  const email = String(formData.get("email") ?? "").trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, message: "Enter a valid email address." };
-  const next = safePath(formData.get("next"));
-  const supabase = await supabaseServer();
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo: `${siteUrl()}/auth/callback?next=${encodeURIComponent(next)}` },
-  });
-  if (error) return { ok: false, message: "Could not send the link just now. Try again in a minute." };
-  return { ok: true, message: `Check ${email} for a sign-in link. It works once and expires in an hour.` };
-}
-
-export async function signOut() {
-  if (authEnabled) await (await supabaseServer()).auth.signOut();
-  revalidatePath("/", "layout"); // drop pages the browser cached while signed in
-  redirect("/");
-}
 
 // Cancels any subscription immediately (no refund for the rest of the period), then deletes the user's
 // data on the API server and the Supabase user. Deleting the user ends their sessions on every device,
@@ -41,9 +19,13 @@ export async function deleteAccount(formData: FormData) {
 
   // Billing stops first: if any step fails, nothing is deleted and they can retry
   if (billingEnabled) await stopBilling(id);
-  await api(`/api/users?${new URLSearchParams({ userId: id })}`, undefined, "DELETE");
+  const deleteData = () => api(`/api/users?${new URLSearchParams({ userId: id })}`, undefined, "DELETE");
+  await deleteData();
   const { error } = await supabaseAdmin().auth.admin.deleteUser(id);
-  if (error) throw error;
+  if (error && error.code !== "user_not_found") throw error; // already gone: a double click, or a second tab
+  // Again, for anything another tab saved in between; from here on no request can sign in as them.
+  // A checkout paid in that gap is cancelled by the webhook (syncCustomer).
+  await deleteData().catch((e) => console.error(`[account] data saved during deletion of ${id} may remain`, e));
 
   await (await supabaseServer()).auth.signOut({ scope: "local" }); // the user is gone; just clear this browser's cookies
   revalidatePath("/", "layout");

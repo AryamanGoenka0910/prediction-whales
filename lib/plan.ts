@@ -1,9 +1,10 @@
 // Who is viewing, and whether they get Pro. Server-only: reads the session cookie.
 import { cache } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { connection } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
+import { authKey, forwardedIp } from "./visitor-ip";
 
 export const FREE_DELAY_HOURS = 4;  // free users see a signal or move this long after it happens
 export const FREE_SIGNAL_LIMIT = 10;
@@ -30,9 +31,11 @@ export function safePath(next: unknown, fallback = "/signals"): string {
 
 export const siteUrl = () => (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
-export async function supabaseServer() {
+// forAuth: for sign-in, sign-up and reset calls only. It can carry a secret key, so never read data with it
+export async function supabaseServer(forAuth = false) {
   const store = await cookies();
-  return createServerClient(SUPABASE_URL!, ANON!, {
+  return createServerClient(SUPABASE_URL!, forAuth ? authKey()! : ANON!, {
+    global: { headers: forAuth ? forwardedIp(await headers()) : {} },
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {
@@ -75,7 +78,7 @@ export const getViewer = cache(async (): Promise<Viewer> => {
   const { data: sub } = await supabase.from("subscriptions").select("status, billing_interval").eq("user_id", id).maybeSingle();
   const active = ACTIVE.has(sub?.status ?? "");
   return {
-    user: { id, email: data.claims.email ?? null },
+    user: { id, email: data.claims.email || null },
     pro: devPro || active,
     interval: active ? (sub?.billing_interval ?? null) : null,
     stopped: ["past_due", "unpaid"].includes(sub?.status ?? "") ? "failed" : sub?.status === "paused" ? "paused" : null,

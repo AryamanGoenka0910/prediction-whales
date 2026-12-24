@@ -116,7 +116,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </Link>
             </nav>
             <p className="w-full text-xs md:w-auto">
-              Trader data from Polymarket. Signals are information, not financial advice.
+              Not affiliated with Polymarket. Uses its public trader data. Signals are information, not financial advice.
             </p>
           </div>
         </footer>

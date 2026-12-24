@@ -247,12 +247,6 @@ export function UpsellBanner({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function CsvButton({ pro, onClick }: { pro: boolean; onClick: () => void }) {
-  const cls = "flex h-10 shrink-0 items-center rounded-md border border-line px-3 text-sm font-medium transition-colors duration-150 hover:bg-raised md:h-8";
-  if (!pro) return <Link href="/pricing" className={`${cls} text-dim`} title="CSV export is a Pro feature">CSV (Pro)</Link>;
-  return <button type="button" onClick={onClick} className={`${cls} cursor-pointer`}>Export CSV</button>;
-}
-
 // ─── Shared blocks ────────────────────────────────────────────────────────────
 
 // Several figures in one panel, divided by hairlines; children sit in a full-width row under them

@@ -35,6 +35,7 @@ export interface SyncDeps {
   customerUserId(customerId: string): Promise<string | undefined>;
   apply(args: Record<string, string | number | null>): Promise<{ error: unknown }>;
   revokeAlerts(userId: string): Promise<unknown>;
+  cancel(subscriptionId: string): Promise<unknown>;
 }
 
 // Stripe → subscriptions table for one customer. Returns the HTTP status for the webhook (non-2xx makes Stripe retry).
@@ -66,8 +67,20 @@ export async function syncCustomer(eventId: string, customerId: string, d: SyncD
       p_plan: "pro",
       p_interval: best.items.data[0]?.price.recurring?.interval ?? null,
     });
-    // 23503 (foreign key): the user deleted their account, and this is the cancellation that deletion caused
-    if ((error as { code?: string } | null)?.code === "23503") return 200;
+    // 23503 (foreign key): the user deleted their account. Usually this is the cancellation that deletion caused, but
+    // a checkout paid while it ran is still live: cancel it, or they'd be charged for an account that is gone.
+    if ((error as { code?: string } | null)?.code === "23503") {
+      try {
+        for (const s of subs) {
+          if (s.status === "canceled" || s.status === "incomplete_expired") continue;
+          await d.cancel(s.id);
+          console.error(`[stripe] cancelled ${s.id}: its account was deleted during checkout; consider a refund`);
+        }
+      } catch {
+        return 500; // Stripe retries
+      }
+      return 200;
+    }
     if (error) continue;
     // No longer paying: Pro's Telegram alerts stop now (their follows are kept for if they return).
     // A failure returns 5xx so Stripe retries; that retry is a duplicate event, so duplicates must reach these lines too.

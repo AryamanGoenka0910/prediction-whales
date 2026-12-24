@@ -59,6 +59,7 @@ export async function POST(req: Request) {
       return c.deleted ? undefined : c.metadata?.user_id;
     },
     apply: async (args) => db.rpc("apply_subscription", args),
+    cancel: (id) => stripe().subscriptions.cancel(id),
     revokeAlerts: (userId) => api(`/api/alerts?${new URLSearchParams({ userId })}`, undefined, "DELETE"),
   });
   if (status !== 200) return new Response("could not save or revoke", { status });
