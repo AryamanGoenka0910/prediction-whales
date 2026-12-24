@@ -141,6 +141,13 @@ test("checkout: a retry after payment returns that purchase, never a second chec
   assert.equal(await operationOutcome(op.id, "someone-else"), null);
 });
 
+test("checkout: starting again in another tab closes the first, so only one can be paid", async () => {
+  const { startPlan } = await load();
+  await startPlan(user, "month", randomUUID());
+  assert.equal(await startPlan(user, "year", randomUUID()), "https://checkout/cs_2");
+  assert.deepEqual([...st.sessions.values()].map((s) => s.status), ["expired", "open"]);
+});
+
 test("existing subscribers change plan once, and are never sent to a second checkout", async () => {
   const { startPlan, operationOutcome } = await load();
   st.subs = [sub("active", "pro_m")];

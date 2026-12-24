@@ -18,7 +18,7 @@ const dayFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric"
 // Hourly columns for a day, daily columns beyond that, with empty buckets filled so time is to scale
 function buckets(hourly: { t: number; buyUsd: number; sellUsd: number }[], hours: number, end: number) {
   const step = hours <= 24 ? 3600 : 86400;
-  const count = hours <= 24 ? 24 : hours / 24;
+  const count = (hours <= 24 ? 24 : hours / 24) + 1; // the window starts partway through its first hour or day
   const last = Math.floor(end / step) * step;
   const sums = new Map<number, { buyUsd: number; sellUsd: number }>();
   for (const h of hourly) {

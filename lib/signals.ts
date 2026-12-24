@@ -47,6 +47,7 @@ export class ApiError extends Error {
 // The one place that talks to the signals API. The timeout keeps a slow Polymarket from freezing pages:
 // the page shows its "unavailable" state instead, and the API's own cache makes the retry fast.
 export async function api<T>(path: string, body?: unknown, method?: "DELETE"): Promise<T> {
+  const route = path.split("?")[0]; // for the log: the query can hold a user id
   const res = await fetch(`${process.env.SIGNALS_API_URL ?? "http://localhost:8080"}${path}`, {
     method: method ?? (body === undefined ? "GET" : "POST"),
     headers: {
@@ -55,8 +56,16 @@ export async function api<T>(path: string, body?: unknown, method?: "DELETE"): P
     },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(15_000),
+  }).catch((e) => {
+    // Next cancels leftover fetches when it finishes prerendering a page; that isn't the API failing
+    if (e?.digest !== "HANGING_PROMISE_REJECTION") console.error(`[api] ${route} failed`, e);
+    throw e;
   });
-  if (!res.ok) throw new ApiError(res.status);
+  if (!res.ok) {
+    // 404 (no such market) and 409 (list full) are normal answers
+    if (res.status !== 404 && res.status !== 409) console.error(`[api] ${route} responded ${res.status}`);
+    throw new ApiError(res.status);
+  }
   return res.json();
 }
 

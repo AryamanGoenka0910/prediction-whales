@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { authEnabled, getViewer, safePath, siteUrl, supabaseAdmin, supabaseServer } from "@/lib/plan";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+import { isEmail } from "@/lib/format";
 import { mayResetPassword } from "@/lib/reset";
 import { mustAgree } from "@/lib/terms";
 import { LEGAL } from "./legal";
@@ -11,7 +12,6 @@ import { LEGAL } from "./legal";
 export type FormState = { ok: boolean; message: string; email?: string } | null;
 
 const OFF: FormState = { ok: false, message: "Sign-in isn't set up on this server yet." };
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NOT_SAVED = "Could not save it just now, so your password hasn't changed. Try again in a minute.";
 const NOT_CHECKED = "Finish the \"are you human\" check, then try again.";
 const captcha = (form: FormData) => String(form.get("cf-turnstile-response") ?? "") || undefined;
@@ -33,7 +33,7 @@ function passwordProblem(password: string): string | null {
 export async function signUp(_prev: FormState, formData: FormData): Promise<FormState> {
   if (!authEnabled) return OFF;
   const email = String(formData.get("email") ?? "").trim(), password = String(formData.get("password") ?? "");
-  if (!EMAIL.test(email)) return { ok: false, message: "Enter a valid email address.", email };
+  if (!isEmail(email)) return { ok: false, message: "Enter a valid email address.", email };
   const problem = passwordProblem(password);
   if (problem) return { ok: false, message: problem, email };
   if (formData.get("agree") !== "on") return { ok: false, message: "Agree to the terms to create an account.", email };
@@ -100,7 +100,7 @@ export async function signInWith(_prev: FormState, formData: FormData): Promise<
 export async function sendReset(_prev: FormState, formData: FormData): Promise<FormState> {
   if (!authEnabled) return OFF;
   const email = String(formData.get("email") ?? "").trim();
-  if (!EMAIL.test(email)) return { ok: false, message: "Enter a valid email address.", email };
+  if (!isEmail(email)) return { ok: false, message: "Enter a valid email address.", email };
   const { error } = await (await supabaseServer(true)).auth.resetPasswordForEmail(email, { redirectTo: callback("/reset-password"), captchaToken: captcha(formData) });
   if (error) return { ok: false, message: error.code === "captcha_failed" ? NOT_CHECKED : "Could not send the email just now. Try again in a few minutes.", email };
   return { ok: true, message: `If ${email} has an account, a link to set a new password is on its way. It works for 1 hour.` };

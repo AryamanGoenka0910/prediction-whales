@@ -1,5 +1,7 @@
 import type { Signal } from "./signals";
 
+export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+
 // Hand-rolled: Intl compact notation differs between Node and browsers ("$39.0K" vs "$39K"), which breaks hydration
 export function compact(n: number): string {
   const a = Math.abs(n);

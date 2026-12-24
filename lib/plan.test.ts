@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { safePath } from "./plan";
+import { safePath, siteUrl } from "./plan";
 import { pickSubscription } from "./stripe";
 
 test("sign-in redirects stay on this site", () => {
@@ -11,6 +11,16 @@ test("sign-in redirects stay on this site", () => {
   }
   assert.equal(safePath(null), "/signals");
   assert.equal(safePath(""), "/signals");
+});
+
+test("a live server without SITE_URL fails instead of linking to localhost", () => {
+  const env = process.env as Record<string, string | undefined>;
+  const saved = { NODE_ENV: env.NODE_ENV, SITE_URL: env.SITE_URL };
+  Object.assign(env, { NODE_ENV: "production", SITE_URL: "" });
+  assert.throws(siteUrl, /SITE_URL/);
+  env.SITE_URL = "https://whales.example/";
+  assert.equal(siteUrl(), "https://whales.example");
+  for (const [k, v] of Object.entries(saved)) if (v === undefined) delete env[k]; else env[k] = v;
 });
 
 test("a user keeps Pro while any of their subscriptions is active", () => {

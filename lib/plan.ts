@@ -29,7 +29,12 @@ export function safePath(next: unknown, fallback = "/signals"): string {
   }
 }
 
-export const siteUrl = () => (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+// Throws on a live server without SITE_URL: reset emails and Stripe would otherwise send people to localhost
+export function siteUrl(): string {
+  const url = process.env.SITE_URL || (process.env.NODE_ENV === "production" ? "" : "http://localhost:3000");
+  if (!url) throw new Error("SITE_URL is not set");
+  return url.replace(/\/$/, "");
+}
 
 // forAuth: for sign-in, sign-up and reset calls only. It can carry a secret key, so never read data with it
 export async function supabaseServer(forAuth = false) {
@@ -75,7 +80,8 @@ export const getViewer = cache(async (): Promise<Viewer> => {
   const { data } = await supabase.auth.getClaims();
   const id = data?.claims.sub;
   if (!id) return { user: null, pro: devPro, interval: null, stopped: null };
-  const { data: sub } = await supabase.from("subscriptions").select("status, billing_interval").eq("user_id", id).maybeSingle();
+  const { data: sub, error } = await supabase.from("subscriptions").select("status, billing_interval").eq("user_id", id).maybeSingle();
+  if (error) console.error("[plan] subscription lookup failed; showing Free", error);
   const active = ACTIVE.has(sub?.status ?? "");
   return {
     user: { id, email: data.claims.email || null },

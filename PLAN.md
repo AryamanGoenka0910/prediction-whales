@@ -1,18 +1,6 @@
-# Plan: work left after the product-gaps pass
+# Plan: work left
 
-For agents picking these up. Two repos, both on branch `product-gaps`:
-
-- Site (Next.js): `prediction-whales-gaps/`, worktree of `prediction-whales`
-- API (Express + SQLite): `mentions-leaderboard-gaps/`, worktree of `mentions-leaderboard`
-
-Done on this branch: net-side signal counting, live prices for signals that left the feed,
-quality Score column on the leaderboard, hedged legs grouped on profiles, phone cards for Signals.
-Already built before (TODO was stale): URL filters on every page, follow a whale.
-
-Running locally: API with `NODE_ENV=development PORT=8081 npx tsx src/server.ts` (no API key needed in dev);
-site with `SIGNALS_API_URL=http://localhost:8081 npx next dev -p 3001`. `DEV_UNLOCK_PRO=1` shows Pro features.
-A fresh site worktree needs `npx next typegen` before `tsc` passes. API data lives in `data/` (gitignored).
-Tests: `npm test` in each repo. Commit one feature per commit.
+Two repos: this site, and the API in `../mentions-leaderboard`. How to run and test each is in its `AGENTS.md`.
 
 ---
 
@@ -40,7 +28,7 @@ If A or B:
 2. Site: server actions `saveSignal` / `unsaveSignal` in `app/account-actions.ts` following `followWhale`
    (gate with `proUser`, or decide whether Free gets a few). A star button in `app/signals-table.tsx`
    (table row and phone card) and on `/markets/[conditionId]`. A "Saved signals" section on `/account`.
-3. Price: reuse the signal's current price from the feed; for ones that left it, `signal_prices` (added on this branch).
+3. Price: reuse the signal's current price from the feed; for ones that left it, `signal_prices`.
 4. Tests: DB functions in the API tests; limit and ownership checks.
 
 **Done when:** a signed-in user can star and unstar a signal, see it on `/account` after reload, and can't see or

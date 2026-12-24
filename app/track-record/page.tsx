@@ -45,12 +45,15 @@ function Breakdown({ title, first, rows, format }: { title: string; first: strin
   );
 }
 
-async function Record() {
-  const [data, viewer] = await Promise.all([loadTrackRecord(), getViewer()]);
+const FIRST_ROWS = 100;
+
+async function Record({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+  const [data, viewer, { show }] = await Promise.all([loadTrackRecord(), getViewer(), searchParams]);
   if (!data) return <Unavailable />;
   const { overall, byMarket, byBand } = data;
   // free: recent open signals stay Pro-first; filtered on the server so they never reach the browser
   const signals = publicTrackRecord(data.signals, viewer.pro, clock());
+  const rows = show === "all" ? signals : signals.slice(0, FIRST_ROWS);
 
   if (!data.since) {
     return (
@@ -112,7 +115,7 @@ async function Record() {
         <table className="w-full border-collapse text-sm">
           <caption className="border-b border-line px-3 py-2 text-left font-semibold">
             Every signal, newest first
-            {data.signals.length < overall.signals && <span className="font-normal text-dim"> (latest {data.signals.length})</span>}
+            {rows.length < overall.signals && <span className="font-normal text-dim"> (latest {rows.length})</span>}
           </caption>
           <thead>
             <tr className="border-b border-line text-xs text-dim">
@@ -125,7 +128,7 @@ async function Record() {
             </tr>
           </thead>
           <tbody>
-            {signals.map((s) => {
+            {rows.map((s) => {
               const status = s.finalPrice == null ? "Open" : s.finalPrice > 0.5 ? "Won" : "Lost";
               const now = s.finalPrice ?? s.lastPrice;
               return (
@@ -161,6 +164,12 @@ async function Record() {
         </table>
       </section>
 
+      {rows.length < signals.length && (
+        <Link href="/track-record?show=all" scroll={false} className="inline-block text-sm font-medium text-accent hover:underline">
+          Show all {signals.length}
+        </Link>
+      )}
+
       {signals.length < data.signals.length && (
         <p className="text-sm text-dim">
           Open signals from the last {FREE_DELAY_HOURS} hours are on Pro.{" "}
@@ -177,7 +186,7 @@ async function Record() {
   );
 }
 
-export default function TrackRecordPage() {
+export default function TrackRecordPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
   return (
     <div className={`${container} py-6`}>
       <PageHeader
@@ -186,7 +195,7 @@ export default function TrackRecordPage() {
         sub="Every signal we have flagged at 5¢ or more, the price when we flagged it, and what happened since. Losing signals stay in."
       />
       <Suspense fallback={<TableSkeleton />}>
-        <Record />
+        <Record searchParams={searchParams} />
       </Suspense>
     </div>
   );

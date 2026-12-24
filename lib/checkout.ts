@@ -51,13 +51,17 @@ export async function billingPortalUrl(userId: string): Promise<string> {
   return (await stripe().billingPortal.sessions.create({ customer: row.stripe_customer_id, return_url: `${siteUrl()}/account` })).url;
 }
 
+async function closeCheckouts(customer: string): Promise<void> {
+  for (const s of (await stripe().checkout.sessions.list({ customer, status: "open", limit: 100 })).data) await stripe().checkout.sessions.expire(s.id);
+}
+
 // Before an account is deleted: cancels its subscriptions now (no refund), and closes checkouts left open in
 // another tab first, so nobody can still pay for an account that is gone
 export async function stopBilling(userId: string): Promise<void> {
   const row = await must(supabaseAdmin().from("subscriptions").select("stripe_customer_id").eq("user_id", userId).maybeSingle());
   const customer = row?.stripe_customer_id;
   if (!customer) return;
-  for (const s of (await stripe().checkout.sessions.list({ customer, status: "open", limit: 100 })).data) await stripe().checkout.sessions.expire(s.id);
+  await closeCheckouts(customer);
   for (const s of (await stripe().subscriptions.list({ customer, status: "all", limit: 100 })).data) {
     if (s.status !== "canceled" && s.status !== "incomplete_expired") await stripe().subscriptions.cancel(s.id);
   }
@@ -76,6 +80,10 @@ export async function startPlan(
   if (existing) return run(existing);
 
   const customer = await customerFor(user);
+  // A checkout left open in another tab could still be paid on top of this one. Closed before the subscriptions are
+  // read, so one paid a moment ago shows up there.
+  // shortcut: two tabs submitted within the same second can both stay open; add a per-user lock if that ever happens
+  await closeCheckouts(customer);
   // Asked of Stripe, not our table: right after a checkout the webhook may not have landed yet
   const subs = (await stripe().subscriptions.list({ customer, status: "all", limit: 100 })).data;
   // A failed card leaves past_due/unpaid (treated as Free) and still retries, and a paused subscription resumes:

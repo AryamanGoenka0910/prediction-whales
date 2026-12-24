@@ -1,12 +1,13 @@
 "use server";
 
+import { isEmail } from "@/lib/format";
 import { api } from "@/lib/signals";
 
 export type WaitlistState = { ok: boolean; message: string } | null;
 
 export async function joinWaitlist(_prev: WaitlistState, formData: FormData): Promise<WaitlistState> {
   const email = String(formData.get("email") ?? "").trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!isEmail(email)) {
     return { ok: false, message: "Enter a valid email address." };
   }
   try {
