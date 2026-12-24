@@ -12,7 +12,7 @@ export const container = "mx-auto w-full max-w-[1400px] px-4 md:px-6";
 // The main tabs; a tab with several pages shows them as sub-tabs above the page title
 export const LINKS: { label: string; pages: [href: string, label: string][] }[] = [
   { label: "Dashboard", pages: [["/dashboard", "Dashboard"]] },
-  { label: "Signals", pages: [["/signals", "Live signals"], ["/track-record", "Track record"]] },
+  { label: "Signals", pages: [["/signals", "Live signals"]] },
   { label: "Activity", pages: [["/moves", "Whale moves"], ["/analytics", "Analytics"]] },
   { label: "Traders", pages: [["/leaderboard", "Leaderboard"], ["/whales", "Whales in signals"]] },
   { label: "Plans", pages: [["/pricing", "Plans"]] },

@@ -100,52 +100,6 @@ export async function loadSignals(): Promise<SignalsResponse | null> {
 // Errors are thrown out of the cached functions, never returned, so a failed call isn't remembered.
 const briefly = { stale: 60, revalidate: 60, expire: 300 };
 
-// ─── Track record ─────────────────────────────────────────────────────────────
-
-export interface Performance {
-  name: string;
-  signals: number;
-  resolved: number;
-  wins: number;
-  hitRate: number | null;
-  avgReturn: number | null;
-}
-
-export interface TrackedSignal {
-  conditionId: string;
-  outcome: string;
-  title: string | null;
-  market: string;
-  firstPrice: number;
-  firstAt: string;
-  firstScore: number;
-  lastPrice: number;
-  finalPrice: number | null;
-  return: number;
-}
-
-export interface TrackRecord {
-  since: string | null; // when the first signal was flagged; `signals` holds only the latest 500
-  overall: Performance;
-  byMarket: Performance[];
-  byBand: Performance[];
-  signals: TrackedSignal[];
-}
-
-async function getTrackRecord(): Promise<TrackRecord> {
-  "use cache";
-  cacheLife(briefly);
-  return api("/api/track-record");
-}
-
-export async function loadTrackRecord(): Promise<TrackRecord | null> {
-  try {
-    return await getTrackRecord();
-  } catch {
-    return null;
-  }
-}
-
 // ─── Whale moves, analytics, leaderboard ──────────────────────────────────────
 
 export interface Move {

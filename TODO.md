@@ -22,7 +22,7 @@ Goal: a public site worth visiting daily, that also proves whether the signals w
 - [x] **API** First-flagged time and price per signal, read from `conviction_snapshots`.
 - [x] **API** Resolution check after every refresh (`src/track-record.ts`). Not yet seen working on a real settlement: nothing has resolved since tracking began on Nov 17, 2026.
 - [x] **API** `GET /api/track-record`: hit rate and average return, overall, by category and by conviction band.
-- [x] **UI** Track Record tab with those numbers and a table of past signals.
+- [x] **UI** Track Record tab: built, then taken down Dec 2026. The API still records results; bring the page back, losers included, at about 100 settled signals.
 - [x] **UI** "Flagged N days ago at X¢" on each signal row.
 - [x] **API** Live price for open signals that have dropped out of the feed. Until then their return uses the last price seen.
 
@@ -57,7 +57,7 @@ whale-move and analytics pages were showing "no data" at the time. Build order i
 - [x] **Trader scores on the leaderboard.** We already compute a quality score; theirs is win rate, ROI and consistency.
 - [ ] **Weekly email digest.** *Deferred by you for now.* Needs an email provider; the waitlist table already collects addresses.
 
-Already ahead of them: a public track record, per-signal trader breakdown with entries and sizes, a published
+Already ahead of them: per-signal trader breakdown with entries and sizes, a published
 methodology, and a noise floor on signals. Planned and not on their site: the mentions tab.
 
 ## Paid tier (Pro $15/month)
@@ -90,7 +90,7 @@ Do not start until the track record shows the signals are worth paying for.
 
 1. [ ] **Alerts.** New signal formed, whale added, whale trimmed or exited. Exit and trim detection and Discord delivery already exist in `monitor.ts`; make them per user and add Telegram or email.
 2. [x] **Follow a whale.** Alerts on one trader's moves, plus their full position history.
-3. [ ] **Full track record.** Per-signal history. The summary stays free.
+3. [ ] **Track record.** Deferred until about 100 signals have settled.
 4. [ ] **Mentions tab.** Earnings-call word markets priced from historical base rates, using the approach in `../python-mentions/predict_mentions.ipynb`, not the OpenAI over/underpriced script. Needs transcripts for far more than the three companies on hand. Plan in `PLAN.md`.
 
 ### Free vs Pro
@@ -98,6 +98,5 @@ Do not start until the track record shows the signals are worth paying for.
 | | Free | Pro |
 |---|---|---|
 | Signals | Delayed, top 10 | Real time, full table |
-| Track record | Summary | Full history |
 | Alerts | None | New signals, entries, exits |
 | Whales | Leaderboard | Profiles, follow |

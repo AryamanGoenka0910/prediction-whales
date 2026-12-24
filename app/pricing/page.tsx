@@ -23,7 +23,7 @@ const yearlyOnly = "group-not-has-[#billing-year:checked]/plans:hidden";
 
 // Prices must match the Stripe prices in .env; yearly is 30% off twelve months
 const TIERS = [
-  { name: "Free", price: "$0", period: "forever", yearly: null, who: "For following what the whales did.", features: [`Your own dashboard: ${FREE_FOLLOWS} traders, ${FREE_FOLLOWS} markets`, `Top ${FREE_SIGNAL_LIMIT} signals, ${FREE_DELAY_HOURS} hours late`, `Whale moves feed, ${FREE_DELAY_HOURS} hours late`, "Charts, analytics and track record", `Top ${FREE_ROWS} rows per page`] },
+  { name: "Free", price: "$0", period: "forever", yearly: null, who: "For following what the whales did.", features: [`Your own dashboard: ${FREE_FOLLOWS} traders, ${FREE_FOLLOWS} markets`, `Top ${FREE_SIGNAL_LIMIT} signals, ${FREE_DELAY_HOURS} hours late`, `Whale moves feed, ${FREE_DELAY_HOURS} hours late`, "Charts and analytics", `Top ${FREE_ROWS} rows per page`] },
   { name: "Pro", price: "$15", period: "per month", yearly: { perMonth: "$10.50", total: "$126" }, who: "For acting on whale moves while they are fresh.", features: [`Follow ${PRO_FOLLOWS} traders and ${PRO_FOLLOWS} markets, live`, "Every signal, refreshed about every 30 minutes", "Live badges: new, adding, exiting", "Every trader position and trade", "Telegram alerts"] },
 ] as const;
 
@@ -36,7 +36,7 @@ const ROWS: [string, string | boolean, string | boolean][] = [
   ["Whale moves feed", `${FREE_DELAY_HOURS}h late`, "Live"],
   ["Trader profile positions and trades", `Top ${FREE_ROWS}`, "All"],
   ["Market page holders and moves", `Top ${FREE_ROWS}`, "All"],
-  ["Analytics, leaderboard, track record", true, true],
+  ["Analytics, leaderboard", true, true],
 ];
 
 const FAQ: [string, React.ReactNode][] = [
