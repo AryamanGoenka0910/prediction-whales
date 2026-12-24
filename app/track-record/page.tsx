@@ -52,7 +52,7 @@ async function Record() {
   // free: recent open signals stay Pro-first; filtered on the server so they never reach the browser
   const signals = publicTrackRecord(data.signals, viewer.pro, clock());
 
-  if (overall.signals === 0) {
+  if (!data.since) {
     return (
       <p className="rounded-lg border border-line bg-panel p-6 text-sm text-dim">
         No signals have been tracked yet. The record starts with the next refresh.
@@ -60,7 +60,7 @@ async function Record() {
     );
   }
 
-  const since = day(data.signals[data.signals.length - 1].firstAt);
+  const since = day(data.since);
 
   return (
     <div className="space-y-3">
@@ -70,6 +70,16 @@ async function Record() {
           below are price moves since each signal was first flagged, not realised results.
         </p>
       )}
+
+      {/* Word for word from CFTC Rule 4.41(b), which also wants it prominent and right beside the results: don't edit, shrink or move it */}
+      <p className="rounded-lg border border-line bg-panel px-4 py-3 text-sm leading-relaxed">
+        These results are based on simulated or hypothetical performance results that have certain inherent limitations.
+        Unlike the results shown in an actual performance record, these results do not represent actual trading. Also,
+        because these trades have not actually been executed, these results may have under-or over-compensated for the
+        impact, if any, of certain market factors, such as lack of liquidity. Simulated or hypothetical trading programs in
+        general are also subject to the fact that they are designed with the benefit of hindsight. No representation is
+        being made that any account will or is likely to achieve profits or losses similar to these being shown.
+      </p>
 
       <StatStrip
         items={[
@@ -160,8 +170,8 @@ async function Record() {
 
       <p className="text-xs leading-relaxed text-dim">
         A resolved signal returns its settlement value against the first-flagged price. An open signal uses the price
-        from the last time it appeared in the feed, which can be out of date once it drops off. Returns ignore fees,
-        spread and slippage. Past results do not predict future ones.
+        we last fetched, which can be out of date. Signals first flagged under 5¢, before we set that minimum, are left
+        out. Returns ignore fees, spread and slippage. Past results do not predict future ones.
       </p>
     </div>
   );
@@ -173,7 +183,7 @@ export default function TrackRecordPage() {
       <PageHeader
         path="/track-record"
         title="Track record"
-        sub="Every signal we have ever flagged, the price when we flagged it, and what happened since. Nothing is removed."
+        sub="Every signal we have flagged at 5¢ or more, the price when we flagged it, and what happened since. Losing signals stay in."
       />
       <Suspense fallback={<TableSkeleton />}>
         <Record />

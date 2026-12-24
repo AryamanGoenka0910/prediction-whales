@@ -128,7 +128,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
     <div className="space-y-3">
       {!pro && hidden > 0 && (
         <UpsellBanner>
-          You&rsquo;re seeing the top {signals.length} signals from at least 4 hours ago. Pro shows all {signals.length + hidden} live signals the moment they form.
+          You&rsquo;re seeing the top {signals.length} signals from at least 4 hours ago. Pro shows all {signals.length + hidden} live signals, refreshed about every 30 minutes.
         </UpsellBanner>
       )}
 
@@ -241,10 +241,10 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
                       href={r.tradeUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={`Trade ${r.title} on Polymarket (opens in a new tab)`}
+                      aria-label={`View ${r.title} on Polymarket (opens in a new tab)`}
                       className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md bg-brand text-sm font-semibold text-white hover:bg-brand/85"
                     >
-                      Trade <External />
+                      View <External />
                     </a>
                   )}
                 </div>
@@ -287,7 +287,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
                   </button>
                 </th>
               ))}
-              <th scope="col" className="px-3 py-2"><span className="sr-only">Trade</span></th>
+              <th scope="col" className="px-3 py-2"><span className="sr-only">Polymarket link</span></th>
             </tr>
           </thead>
           <tbody>
@@ -377,10 +377,10 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
                           href={r.tradeUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          aria-label={`Trade ${r.title} on Polymarket (opens in a new tab)`}
+                          aria-label={`View ${r.title} on Polymarket (opens in a new tab)`}
                           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-3 text-sm font-medium transition-colors duration-150 hover:border-brand hover:bg-brand hover:text-white active:bg-brand/85"
                         >
-                          Trade <External />
+                          View <External />
                         </a>
                       )}
                     </td>

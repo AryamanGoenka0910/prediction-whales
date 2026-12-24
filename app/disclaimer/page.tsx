@@ -9,7 +9,7 @@ const POINTS = [
   ["Signals can be wrong", "Skilled traders lose often. A position may also be a hedge, a mistake, or already closed by the time you see it."],
   ["Data can be late or incomplete", "Positions come from Polymarket's public data and are refreshed about every 30 minutes. Prices move between refreshes, and the source can have gaps or errors."],
   ["Past results are not a forecast", "The track record shows what happened to earlier signals. It says nothing certain about the next one."],
-  ["Check that you are allowed to trade", "Prediction markets are restricted or unavailable in some places. Whether you may use them is your responsibility."],
+  ["Check that you are allowed to trade", "Prediction markets are restricted or unavailable in some places. Polymarket.com does not allow trading from the US, the UK, France, Germany, Australia and many other countries, and its rules ban using a VPN to get around that. Links to Polymarket are for reading about a market, not an invitation to trade. Whether you may trade is your responsibility."],
   ["No affiliation", "Prediction Whales is independent and is not affiliated with or endorsed by Polymarket."],
 ];
 

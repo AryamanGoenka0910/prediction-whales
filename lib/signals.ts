@@ -112,6 +112,7 @@ export interface TrackedSignal {
 }
 
 export interface TrackRecord {
+  since: string | null; // when the first signal was flagged; `signals` holds only the latest 500
   overall: Performance;
   byMarket: Performance[];
   byBand: Performance[];

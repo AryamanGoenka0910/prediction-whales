@@ -24,12 +24,12 @@ const yearlyOnly = "group-not-has-[#billing-year:checked]/plans:hidden";
 // Prices must match the Stripe prices in .env; yearly is 30% off twelve months
 const TIERS = [
   { name: "Free", price: "$0", period: "forever", yearly: null, who: "For following what the whales did.", features: [`Your own dashboard: ${FREE_FOLLOWS} traders, ${FREE_FOLLOWS} markets`, `Top ${FREE_SIGNAL_LIMIT} signals, ${FREE_DELAY_HOURS} hours late`, `Whale moves feed, ${FREE_DELAY_HOURS} hours late`, "Charts, analytics and track record", `Top ${FREE_ROWS} rows per page`] },
-  { name: "Pro", price: "$15", period: "per month", yearly: { perMonth: "$10.50", total: "$126" }, who: "For acting on whale moves while they are fresh.", features: [`Follow ${PRO_FOLLOWS} traders and ${PRO_FOLLOWS} markets, live`, "Every signal, live", "Live badges: new, adding, exiting", "Every trader position and trade", "Telegram alerts"] },
+  { name: "Pro", price: "$15", period: "per month", yearly: { perMonth: "$10.50", total: "$126" }, who: "For acting on whale moves while they are fresh.", features: [`Follow ${PRO_FOLLOWS} traders and ${PRO_FOLLOWS} markets, live`, "Every signal, refreshed about every 30 minutes", "Live badges: new, adding, exiting", "Every trader position and trade", "Telegram alerts"] },
 ] as const;
 
 // feature, Free, Pro
 const ROWS: [string, string | boolean, string | boolean][] = [
-  ["Signals", `Top ${FREE_SIGNAL_LIMIT}, delayed`, "All, live"],
+  ["Signals", `Top ${FREE_SIGNAL_LIMIT}, delayed`, "All, about every 30 minutes"],
   ["Dashboard: traders and markets you follow", `${FREE_FOLLOWS} each, ${FREE_DELAY_HOURS}h late`, `${PRO_FOLLOWS} each, live`],
   ["Telegram alerts: signals, followed traders, price targets", false, true],
   ["Signal badges", "Delayed", "Live"],
@@ -41,10 +41,10 @@ const ROWS: [string, string | boolean, string | boolean][] = [
 
 const FAQ: [string, React.ReactNode][] = [
   ["Can I cancel any time?", "Yes, from your account page, on monthly or yearly. You keep access until the end of the month or year you paid for."],
-  ["What does delayed mean?", `On Free, a signal or whale move only appears ${FREE_DELAY_HOURS} hours after it happens, and you see the strongest ${FREE_SIGNAL_LIMIT} signals. Pro shows everything the moment it is flagged.`],
+  ["What does delayed mean?", `On Free, a signal or whale move only appears ${FREE_DELAY_HOURS} hours after it happens, and you see the strongest ${FREE_SIGNAL_LIMIT} signals. Pro has no added delay: signals and whale moves show up at our next refresh, about every 30 minutes.`],
   ["Is tax included?", "No. Sales tax, VAT or GST is added at checkout where it applies, based on your billing address. Payments are sold through Link, a Stripe company, which collects the tax and sends your receipt."],
   ["Which countries can subscribe?", "The US, Canada, the UK, the EU and most other countries where Stripe handles sales tax for us, about 80 in all. If yours isn't covered, this page says so in place of the buy button. Free works everywhere."],
-  ["Do you offer refunds?", "Subscriptions are billed monthly or yearly and are not refunded for a period already started. Cancel before the next renewal to avoid another charge. If something went wrong, get in touch."],
+  ["Do you offer refunds?", "Subscriptions are billed monthly or yearly and are not refunded for a period already started, unless the law where you live requires it. Cancel before the next renewal to avoid another charge. If something went wrong, get in touch."],
   ["Where does the data come from?", "Polymarket public data: open positions, trades and market prices. We score the traders and flag the signals."],
   ["Can my fund or company use this?", "No. Accounts are for individuals only. Funds, firms and data resellers can't use Prediction Whales, on Free or Pro."],
   ["Is this financial advice?", <>No. Signals are information, not recommendations, and past results do not predict future ones. See the <Link href="/disclaimer" className="text-accent underline">disclaimer</Link>.</>],

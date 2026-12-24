@@ -116,7 +116,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </Link>
             </nav>
             <p className="w-full text-xs md:w-auto">
-              Not affiliated with Polymarket. Uses its public trader data. Signals are information, not financial advice.
+              Not affiliated with Polymarket. Uses its public trader data. Signals are information, not financial advice. Polymarket.com does not allow trading from some countries, including the US and UK.
             </p>
           </div>
         </footer>

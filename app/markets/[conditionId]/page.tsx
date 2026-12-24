@@ -71,7 +71,7 @@ async function Market({ params, searchParams }: Props) {
               rel="noopener noreferrer"
               className="inline-flex h-9 shrink-0 items-center gap-2 rounded-md bg-brand px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-brand/85 active:bg-brand/75"
             >
-              Trade on Polymarket <ExternalLink aria-hidden className="size-4" />
+              View on Polymarket <ExternalLink aria-hidden className="size-4" />
             </a>
           )}
         </div>

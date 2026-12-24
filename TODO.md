@@ -12,7 +12,8 @@ Goal: a public site worth visiting daily, that also proves whether the signals w
 - [x] **API** Stop elections flooding the feed. The price floor fixed it (elections 22, crypto 22 of 57), so no per-event cap was added. Revisit if one event crowds the top again.
 - [x] **UI** Trade links: all 28 event slugs in the feed exist on Polymarket (checked against their events API). Still worth clicking two or three by eye.
 - [ ] **UI** Click through every page by hand: tab switching, column sorting, search, row expand, phone width.
-- [ ] **Legal** Read Polymarket's API terms for commercial use of their data.
+- [x] **Legal** Read Polymarket's terms (Aug 11, 2026). "Market data distributors" need their written agreement, and the terms don't define that.
+- [ ] **Legal** Get Polymarket's written permission before charging for Pro.
 - [x] **UI** Risk disclaimer page (`/disclaimer`), linked in the footer.
 - [ ] **UI** Terms of service, and contact details in the footer. Needs your business name and contact address, and a legal read.
 
