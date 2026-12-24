@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { PageHeader, container } from "../ui";
 import { LEGAL } from "../legal";
 
-export const metadata: Metadata = { title: "Privacy Policy", description: "What data Prediction Whales collects and why." };
+export const metadata: Metadata = { title: "Privacy Policy", description: "What data Prediction Whale collects and why." };
 
 const { BUSINESS_NAME: B, CONTACT_EMAIL: E } = LEGAL;
 
 const SECTIONS: [string, string][] = [
-  ["Who we are", `${B} runs Prediction Whales and is responsible for the data described here. Contact: ${E}.`],
+  ["Who we are", `${B} runs Prediction Whale and is responsible for the data described here. Contact: ${E}.`],
   ["What we collect", "Your email address, for sign-in and the waitlist. If you set a password, only a hash of it is stored. If you sign in with Google or Telegram, the name, picture and account ID they share, plus your email from Google. When you agreed to our terms, and which version. A Stripe customer ID if you subscribe; card details go straight to Stripe and never reach us. The traders and markets you follow. Your Telegram chat ID if you link alerts. Basic server logs such as IP address, browser and requested pages. A session cookie to keep you signed in; we use no advertising cookies."],
   ["How we use it", "To sign you in, take payment, send the alerts and emails you asked for, keep the service secure, and fix problems. We do not sell your data."],
   ["Who processes it", "Supabase (accounts and database), Stripe and its company Link (payments, tax and receipts), Google (if you sign in with it), Cloudflare (checks that sign-ins come from people, not bots), Telegram (sign-in and alerts), and our hosting provider."],

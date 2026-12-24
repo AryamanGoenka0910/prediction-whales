@@ -10,7 +10,7 @@ import { Waitlist } from "../waitlist";
 import { Check, Minus, Plus } from "lucide-react";
 import { container } from "../ui";
 
-export const metadata: Metadata = { title: "Plans", description: "Free and Pro plans for Prediction Whales: Polymarket whale signals, delayed on Free and live on Pro." };
+export const metadata: Metadata = { title: "Plans", description: "Free and Pro plans for Prediction Whale: Polymarket whale signals, delayed on Free and live on Pro." };
 
 
 const btn = "inline-flex h-12 w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-6 text-sm font-semibold transition-colors duration-150";
@@ -40,13 +40,13 @@ const ROWS: [string, string | boolean, string | boolean][] = [
 ];
 
 const FAQ: [string, React.ReactNode][] = [
-  ["Can I cancel any time?", "Yes, from your account page, on monthly or yearly. You keep access until the end of the month or year you paid for."],
+  ["Can I cancel any time?", "Yes, from your account page. You keep access until the end of the month you paid for."],
   ["What does delayed mean?", `On Free, a signal or whale move only appears ${FREE_DELAY_HOURS} hours after it happens, and you see the strongest ${FREE_SIGNAL_LIMIT} signals. Pro has no added delay: signals and whale moves show up at our next refresh, about every 30 minutes.`],
   ["Is tax included?", "No. Sales tax, VAT or GST is added at checkout where it applies, based on your billing address. Payments are sold through Link, a Stripe company, which collects the tax and sends your receipt."],
   ["Which countries can subscribe?", "The US, Canada, the UK, the EU and most other countries where Stripe handles sales tax for us, about 80 in all. If yours isn't covered, this page says so in place of the buy button. Free works everywhere."],
-  ["Do you offer refunds?", "Subscriptions are billed monthly or yearly and are not refunded for a period already started, unless the law where you live requires it. Cancel before the next renewal to avoid another charge. If something went wrong, get in touch."],
+  ["Do you offer refunds?", "Subscriptions are billed monthly and are not refunded for a period already started, unless the law where you live requires it. Cancel before the next renewal to avoid another charge. If something went wrong, get in touch."],
   ["Where does the data come from?", "Polymarket public data: open positions, trades and market prices. We score the traders and flag the signals."],
-  ["Can my fund or company use this?", "No. Accounts are for individuals only. Funds, firms and data resellers can't use Prediction Whales, on Free or Pro."],
+  ["Can my fund or company use this?", "No. Accounts are for individuals only. Funds, firms and data resellers can't use Prediction Whale, on Free or Pro."],
   ["Is this financial advice?", <>No. Signals are information, not recommendations, and past results do not predict future ones. See the <Link href="/disclaimer" className="text-accent underline">disclaimer</Link>.</>],
 ];
 

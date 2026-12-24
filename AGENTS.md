@@ -8,7 +8,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-# Prediction Whales website
+# Prediction Whale website
 
 Next.js 16 site for the signals API in `../mentions-leaderboard`. Supabase handles sign-in, Stripe Managed Payments
 handles billing. Setup is in `README.md`, settings in `.env.example`.

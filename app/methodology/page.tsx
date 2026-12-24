@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeader, container } from "../ui";
 
-export const metadata: Metadata = { title: "Methodology", description: "How Prediction Whales scores traders and builds signals." };
+export const metadata: Metadata = { title: "Methodology", description: "How Prediction Whale scores traders and builds signals." };
 
 const WEIGHTS = [
   { pct: 40, name: "Recent win rate", body: "Share of the trader's last 50 finished bets that made money, counting losing bets that settled at $0 and leaving out break-even ones. Each older trade counts 5% less than the one after it." },

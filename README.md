@@ -1,4 +1,4 @@
-# Prediction Whales
+# Prediction Whale
 
 Dashboard for the signals API in `../mentions-leaderboard`. The page fetches signals on the server
 (`lib/signals.ts`), so the API key never reaches the browser.

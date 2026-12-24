@@ -1,4 +1,4 @@
-# Prediction Whales — TODO
+# Prediction Whale — TODO
 
 Two codebases: **UI** is this repo, **API** is `../mentions-leaderboard`.
 

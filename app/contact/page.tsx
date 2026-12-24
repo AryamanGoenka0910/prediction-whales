@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader, container } from "../ui";
 import { LEGAL } from "../legal";
 
-export const metadata: Metadata = { title: "Contact", description: "Get in touch with Prediction Whales support." };
+export const metadata: Metadata = { title: "Contact", description: "Get in touch with Prediction Whale support." };
 
 export default function ContactPage() {
   return (

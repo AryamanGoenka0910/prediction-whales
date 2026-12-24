@@ -4,7 +4,7 @@ import { getViewer, safePath } from "@/lib/plan";
 import { SignInForm } from "../auth-forms";
 import { AuthPage } from "../auth-page";
 
-export const metadata: Metadata = { title: "Sign in", description: "Sign in to your Prediction Whales account." };
+export const metadata: Metadata = { title: "Sign in", description: "Sign in to your Prediction Whale account." };
 
 type Params = Promise<{ next?: string; error?: string }>;
 

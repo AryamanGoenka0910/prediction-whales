@@ -11,27 +11,23 @@ const plexSans = IBM_Plex_Sans({ variable: "--font-plex-sans", subsets: ["latin"
 const plexMono = IBM_Plex_Mono({ variable: "--font-plex-mono", subsets: ["latin"], weight: ["400", "500", "600"] });
 
 export const metadata: Metadata = {
-  title: { default: "Prediction Whales", template: "%s · Prediction Whales" },
+  title: { default: "Prediction Whale", template: "%s · Prediction Whale" },
   description: "Signals from the positions where Polymarket's best traders agree.",
-  openGraph: { siteName: "Prediction Whales", type: "website" },
+  openGraph: { siteName: "Prediction Whale", type: "website" },
 };
 
 function Logo() {
   return (
     <Link href="/" className="flex shrink-0 items-center gap-2 text-[15px] font-semibold tracking-tight">
-      <svg aria-hidden viewBox="0 0 24 24" className="size-6 text-accent">
-        <rect width="24" height="24" rx="6" fill="currentColor" opacity=".15" />
-        <path
-          d="M5 13c2.300 0 2.300-2.500 4.700-2.500s2.300 2.500 4.600 2.500 2.400-2.500 4.700-2.500M5 17.500c2.300 0 2.300-2.500 4.700-2.500s2.300 2.500 4.600 2.500 2.400-2.500 4.700-2.500M12 8V4.500m0 0L10.200 6.300M12 4.500l1.800 1.800"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+      {/* A whale's tail, half Yes and half No. Same drawing as icon.svg */}
+      <svg aria-hidden viewBox="0 0.700 24 24" className="size-7">
+        <path className="fill-yes" d="M12 17.500H7.300C9.700 15.300 10.500 12.900 9.300 10.900C6 11.200 2.700 9.700 1 5.600C5 4.300 9.800 4.200 12 7.300Z" />
+        <path className="fill-no" d="M12 17.500H16.700C14.300 15.300 13.500 12.900 14.700 10.900C18 11.200 21.300 9.700 23 5.600C19 4.300 14.200 4.200 12 7.300Z" />
+        <path d="M2 20.300c1.700 0 1.700-1.300 3.350-1.300s1.700 1.300 3.350 1.300 1.700-1.300 3.300-1.300 1.700 1.300 3.350 1.300 1.700-1.300 3.350-1.300 1.700 1.300 3.300 1.300" fill="none" className="stroke-bg" strokeWidth="4" />
+        <path d="M2 20.300c1.700 0 1.700-1.300 3.350-1.300s1.700 1.300 3.350 1.300 1.700-1.300 3.300-1.300 1.700 1.300 3.350 1.300 1.700-1.300 3.350-1.300 1.700 1.300 3.300 1.300" fill="none" className="stroke-accent" strokeWidth="1.7" strokeLinecap="round" />
       </svg>
       <span>
-        Prediction <span className="text-accent">Whales</span>
+        Prediction <span className="text-accent">Whale</span>
       </span>
     </Link>
   );
@@ -92,7 +88,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 
         <footer className="mt-16 border-t border-line">
           <div className={`${container} flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-6 text-sm text-dim`}>
-            <p>© 2026 Prediction Whales</p>
+            <p>© 2026 Prediction Whale</p>
             <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
               {LINKS.flatMap((l) => l.pages).map(([href, text]) => (
                 <Link key={href} href={href} className="transition-colors duration-150 hover:text-fg">
