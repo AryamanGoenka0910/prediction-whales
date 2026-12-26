@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { badgesFor, byMarket, compact, day } from "./format";
+import { badgesFor, byMarket, compact, day, emailCode } from "./format";
 import { gateSignals } from "./plan";
 import type { Signal } from "./signals";
 
@@ -45,4 +45,11 @@ test("compact rounds up into the next unit", () => {
 test("byMarket puts both legs of a market together in first-seen order", () => {
   const g = byMarket([{ conditionId: "a", o: "Yes" }, { conditionId: "b", o: "No" }, { conditionId: "a", o: "No" }]);
   assert.deepEqual(g.map((legs) => legs.map((p) => `${p.conditionId}${p.o}`)), [["aYes", "aNo"], ["bNo"]]);
+});
+
+test("emailCode: takes a pasted code with spaces or a dash, refuses anything else", () => {
+  assert.equal(emailCode(" 123 456 "), "123456");
+  assert.equal(emailCode("123-456"), "123456");
+  assert.equal(emailCode("12345678"), "12345678"); // Supabase allows up to 10 digits
+  for (const bad of ["", "12345", "12345678901", "12345a", null]) assert.equal(emailCode(bad), null);
 });

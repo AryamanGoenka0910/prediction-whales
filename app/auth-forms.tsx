@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { Send } from "lucide-react";
 import { Captcha } from "./captcha";
-import { agreeToTerms, sendReset, setPassword, signIn, signInWith, signUp, type FormState } from "./auth-actions";
+import { agreeToTerms, confirmEmail, resendCode, sendReset, setPassword, signIn, signInWith, signUp, type FormState } from "./auth-actions";
 
 const field = "mt-1 h-11 w-full rounded-md border border-dim/55 bg-bg px-3 text-sm placeholder:text-dim";
 const submit = "h-11 w-full cursor-pointer rounded-md bg-brand text-sm font-semibold text-white transition-colors duration-150 hover:bg-brand/85 disabled:cursor-wait disabled:opacity-60";
@@ -62,8 +62,36 @@ function Providers({ next }: { next: string }) {
   );
 }
 
+// The code from the sign-up email. Resending is its own form: it needs the bot check, entering a code doesn't
+function CodeForm({ email, next, siteKey }: { email: string; next: string; siteKey?: string }) {
+  const [state, action, pending] = useActionState(confirmEmail, null);
+  const [sent, resend, sending] = useActionState(resendCode, null);
+  return (
+    <div className="space-y-4">
+      <form action={action} className="space-y-4">
+        <input type="hidden" name="email" value={email} />
+        <input type="hidden" name="next" value={next} />
+        <label className="block">
+          <span className="text-sm font-medium">Code from the email</span>
+          <input name="code" required autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={12} className={`${field} font-mono text-lg tracking-widest`} />
+        </label>
+        <Problem state={state} />
+        <button type="submit" disabled={pending} className={submit}>{pending ? "Checking…" : "Confirm email"}</button>
+      </form>
+      <form action={resend} className="space-y-3">
+        <input type="hidden" name="email" value={email} />
+        <Captcha siteKey={siteKey} attempt={sent} />
+        <Problem state={sent} />
+        {sent?.ok && <p role="status" className="text-sm text-yes">{sent.message}</p>}
+        <button type="submit" disabled={sending} className={`cursor-pointer text-sm ${link}`}>{sending ? "Sending…" : "Send a new code"}</button>
+      </form>
+    </div>
+  );
+}
+
 export function SignInForm({ next, siteKey }: { next: string; siteKey?: string }) {
   const [state, action, pending] = useActionState(signIn, null);
+  if (state?.confirm) return <div className="space-y-4"><p role="status" className="text-sm">{state.message}</p><CodeForm email={state.email!} next={next} siteKey={siteKey} /></div>;
   return (
     <div className="space-y-4">
       <Providers next={next} />
@@ -86,7 +114,7 @@ export function SignInForm({ next, siteKey }: { next: string; siteKey?: string }
 export function SignUpForm({ next, siteKey }: { next: string; siteKey?: string }) {
   const [state, action, pending] = useActionState(signUp, null);
   const signInLink = <Link href={`/login?next=${encodeURIComponent(next)}`} className={link}>Sign in</Link>;
-  if (state?.ok) return <div className="space-y-4"><Done>{state.message}</Done><p className="text-sm">{signInLink}</p></div>;
+  if (state?.ok) return <div className="space-y-4"><Done>{state.message}</Done><CodeForm email={state.email!} next={next} siteKey={siteKey} /><p className="text-sm">{signInLink}</p></div>;
   return (
     <div className="space-y-4">
       <Providers next={next} />

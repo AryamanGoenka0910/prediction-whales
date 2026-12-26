@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { authEnabled, safePath, siteUrl, supabaseServer } from "@/lib/plan";
 
-// Google, Telegram and our emailed links land here with a one-time code; swap it for a session cookie
+// Google, Telegram and password reset links land here with a one-time code; swap it for a session cookie
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const target = safePath(request.nextUrl.searchParams.get("next"), "/dashboard");

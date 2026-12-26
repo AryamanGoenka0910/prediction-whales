@@ -2,6 +2,9 @@ import type { Signal } from "./signals";
 
 export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
+// The code from a sign-up email, however it was pasted ("123 456"), or null. Supabase allows 6 to 10 digits
+export const emailCode = (v: unknown) => String(v ?? "").replace(/[\s-]/g, "").match(/^\d{6,10}$/)?.[0] ?? null;
+
 // Hand-rolled: Intl compact notation differs between Node and browsers ("$39.0K" vs "$39K"), which breaks hydration
 export function compact(n: number): string {
   const a = Math.abs(n);

@@ -4,12 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { authEnabled, getViewer, safePath, siteUrl, supabaseAdmin, supabaseServer } from "@/lib/plan";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
-import { isEmail } from "@/lib/format";
+import { emailCode, isEmail } from "@/lib/format";
 import { mayResetPassword } from "@/lib/reset";
 import { mustAgree } from "@/lib/terms";
 import { LEGAL } from "./legal";
 
-export type FormState = { ok: boolean; message: string; email?: string } | null;
+export type FormState = { ok: boolean; message: string; email?: string; confirm?: boolean } | null; // confirm: ask for the emailed code next
 
 const OFF: FormState = { ok: false, message: "Sign-in isn't set up on this server yet." };
 const NOT_SAVED = "Could not save it just now, so your password hasn't changed. Try again in a minute.";
@@ -39,7 +39,7 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
   if (formData.get("agree") !== "on") return { ok: false, message: "Agree to the terms to create an account.", email };
 
   const next = safePath(formData.get("next"), "/dashboard");
-  const { data, error } = await (await supabaseServer(true)).auth.signUp({ email, password, options: { emailRedirectTo: callback(next), captchaToken: captcha(formData) } });
+  const { data, error } = await (await supabaseServer(true)).auth.signUp({ email, password, options: { captchaToken: captcha(formData) } });
   if (error) {
     return {
       ok: false, email,
@@ -55,7 +55,44 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
     await saveAgreement(data.user.id).catch((e) => console.error("[auth] agreement not saved", e));
   }
   if (data.session) redirect(next); // email confirmation is switched off in Supabase
-  return { ok: true, message: `Check ${email} for a link to confirm your address. You only do this once. No email? You may already have an account: sign in or reset your password.` };
+  return { ok: true, confirm: true, email, message: `We emailed a code to ${email}. No email? You may already have an account: sign in or reset your password.` };
+}
+
+export async function confirmEmail(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!authEnabled) return OFF;
+  const email = String(formData.get("email") ?? "").trim(), token = emailCode(formData.get("code"));
+  if (!token) return { ok: false, message: "Enter the code from the email. It is numbers only." };
+  const { data, error } = await (await supabaseServer(true)).auth.verifyOtp({ email, token, type: "email" });
+  if (error || !data.user) {
+    return {
+      ok: false,
+      message: error?.status === 429 ? "Too many tries. Wait a few minutes, then try again."
+        : error?.code === "otp_expired" ? "That code is wrong or too old. Check it, or send a new one."
+        : "Could not check the code just now. Try again in a minute.",
+    };
+  }
+  enter(formData, data.user.app_metadata);
+}
+
+export async function resendCode(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!authEnabled) return OFF;
+  const { error } = await (await supabaseServer(true)).auth.resend({ type: "signup", email: String(formData.get("email") ?? "").trim(), options: { captchaToken: captcha(formData) } });
+  if (!error) return { ok: true, message: "A new code is on its way. Only the newest one works." };
+  return {
+    ok: false,
+    message: error.code === "captcha_failed" ? NOT_CHECKED
+      : error.status === 429 ? "Wait a minute before asking for another code."
+      : "Could not send a code just now. Try again in a minute.",
+  };
+}
+
+// Signed in: on to where they were going
+function enter(formData: FormData, appMetadata: Record<string, unknown>): never {
+  revalidatePath("/", "layout"); // drop pages the browser cached while signed out
+  const next = safePath(formData.get("next"), "/dashboard");
+  // Straight to /welcome: letting proxy.ts bounce this redirect leaves the old address in the bar, and the form
+  // there would then post to a page that is held back
+  redirect(mustAgree(next, appMetadata) ? `/welcome?next=${encodeURIComponent(next)}` : next);
 }
 
 export async function signIn(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -64,19 +101,15 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
   const { data, error } = await (await supabaseServer(true)).auth.signInWithPassword({ email, password: String(formData.get("password") ?? ""), options: { captchaToken: captcha(formData) } });
   if (error) {
     return {
-      ok: false, email,
-      message: error.code === "email_not_confirmed" ? "Confirm your email first: open the link we sent you."
+      ok: false, email, confirm: error.code === "email_not_confirmed",
+      message: error.code === "email_not_confirmed" ? "Confirm your email first. Enter the code we sent when you signed up, or send a new one."
         : error.code === "captcha_failed" ? NOT_CHECKED
         : error.status === 429 ? "Too many tries. Wait a few minutes, then try again."
         : error.code === "invalid_credentials" ? "Wrong email or password."
         : "Could not sign you in just now. Try again in a minute.",
     };
   }
-  revalidatePath("/", "layout"); // drop pages the browser cached while signed out
-  const next = safePath(formData.get("next"), "/dashboard");
-  // Straight to /welcome: letting proxy.ts bounce this redirect leaves the old address in the bar, and the form
-  // there would then post to a page that is held back
-  redirect(mustAgree(next, data.user.app_metadata) ? `/welcome?next=${encodeURIComponent(next)}` : next);
+  enter(formData, data.user.app_metadata);
 }
 
 const PROVIDERS = { google: "google", telegram: "custom:telegram" } as const;

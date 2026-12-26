@@ -2,6 +2,28 @@
 
 Two codebases: **UI** is this repo, **API** is `../mentions-leaderboard`.
 
+## Open from the deploy check (Dec 25, 2026)
+
+Results for this project from `CHECKBEFOREDEPLOY.md`. Everything else on the first two lists passed or doesn't apply.
+The paywall section hasn't been run on this project yet.
+
+Code:
+- [ ] Cap email length before `isEmail` in `lib/format.ts` runs: 80,000 characters took 11 seconds. **Do this first**
+- [ ] Count password length in bytes, not characters
+- [ ] **API** Remove the unused `trust proxy` setting
+- [ ] Lookups accept only our own names, not built-in ones like `constructor` (harmless today)
+- [ ] Per-person limit on signed-in actions
+
+Settings:
+- [ ] Supabase: IP address forwarding on; `{{ .Token }}` in the Confirm sign up email; custom SMTP with a send limit; on a
+      paid plan, spend cap and leaked password protection
+- [ ] Turnstile: site key on the site first, then the secret in Supabase; allow the live domain
+- [ ] Vercel spending limit; API host billing alert
+
+By hand:
+- [ ] Sign up with a real email and enter the code
+- [ ] Listen to a page or two with VoiceOver
+
 ## Free tier — do now
 
 Goal: a public site worth visiting daily, that also proves whether the signals work.

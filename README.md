@@ -21,6 +21,8 @@ Start the backend first (`API_KEY=... npm run serve` in `../mentions-leaderboard
    - **Bots:** add a Turnstile widget in Cloudflare (with `localhost` as a hostname too), put its site key in
      `TURNSTILE_SITE_KEY`, then its secret under Authentication → Attack Protection. Do it in that order: once Supabase
      requires the check, forms without it fail. Under Authentication → Rate Limits turn on IP address forwarding.
+   - **Sign-up code:** under Authentication → Email Templates → Confirm sign up, replace the link with `{{ .Token }}`: the
+     site asks for that code. Newer projects can only edit templates after custom SMTP is set up.
    - **Reset links:** keep Email OTP Expiration (Authentication → Providers → Email) at 3600 seconds or less. The site
      itself also refuses a reset more than an hour after the email was sent.
    - **Email:** Supabase's built-in mailer is only for testing. Set up custom SMTP before launch.
