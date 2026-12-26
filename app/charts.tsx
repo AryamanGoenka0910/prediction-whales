@@ -103,6 +103,31 @@ export function TradeLane({ from, dots, mark, locked }: { from: number; dots: { 
   );
 }
 
+// The chart's numbers as a table, for anyone who can't hover: keyboards, phones and screen readers
+function Numbers({ name, head, rows }: { name: string; head: string[]; rows: string[][] }) {
+  return (
+    <details className="mt-3 text-xs">
+      <summary className="w-fit cursor-pointer rounded py-2 text-dim hover:text-fg">Show the numbers</summary>
+      <div role="group" aria-label={name} tabIndex={0} className="relative mt-1 max-h-72 overflow-auto rounded border border-line">
+        <table className="w-full whitespace-nowrap text-right tabular-nums">
+          <caption className="sr-only">{name}</caption>
+          <thead className="sticky top-0 bg-raised">
+            <tr>{head.map((h, i) => <th key={h} scope="col" className={`px-3 py-1.5 font-medium ${i ? "" : "text-left"}`}>{h}</th>)}</tr>
+          </thead>
+          <tbody>
+            {rows.map(([first, ...rest]) => (
+              <tr key={first} className="border-t border-line/60">
+                <th scope="row" className="px-3 py-1.5 text-left font-normal text-dim">{first}</th>
+                {rest.map((v, i) => <td key={i} className="px-3 py-1.5 font-mono">{v}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
+
 // Buying above the baseline, selling below, one column per time bucket. One shared scale.
 export function FlowColumns({ buckets }: { buckets: { label: string; tick: string | null; buyUsd: number; sellUsd: number }[] }) {
   const maxBuy = Math.max(1, ...buckets.map((b) => b.buyUsd));
@@ -114,7 +139,7 @@ export function FlowColumns({ buckets }: { buckets: { label: string; tick: strin
       <div className="mb-1 flex justify-between text-xs text-dim">
         <span><span className="font-mono tabular-nums">{usd(maxBuy)}</span> bought</span>
       </div>
-      <div className="flex h-64 items-stretch gap-1 lg:h-96 border-y border-line/60">
+      <div role="img" aria-label="Column chart of money bought and sold over time. The numbers are in the table below." className="flex h-64 items-stretch gap-1 lg:h-96 border-y border-line/60">
         {buckets.map((b) => (
           <div
             key={b.label}
@@ -138,6 +163,7 @@ export function FlowColumns({ buckets }: { buckets: { label: string; tick: strin
           <div key={b.label} className="min-w-0 flex-1 overflow-visible whitespace-nowrap">{b.tick}</div>
         ))}
       </div>
+      <Numbers name="Money bought and sold over time" head={["When", "Bought", "Sold"]} rows={buckets.map((b) => [b.label, usd(b.buyUsd), usd(b.sellUsd)])} />
     </div>
   );
 }
@@ -150,35 +176,44 @@ export function ActivityGrid({ cells }: { cells: { dow: number; hour: number; tr
   const max = Math.max(1, ...cells.map((c) => c.trades));
   const at = new Map(cells.map((c) => [`${c.dow}:${c.hour}`, c]));
   return (
-    <div className="relative overflow-x-auto">
-      <div className="grid min-w-[640px] gap-0.5" style={{ gridTemplateColumns: "2.5rem repeat(24, minmax(0, 1fr))" }}>
-        <span />
-        {Array.from({ length: 24 }, (_, h) => (
-          <span key={h} className="text-center font-mono text-xs text-dim">{h % 3 === 0 ? String(h).padStart(2, "0") : ""}</span>
-        ))}
-        {DAYS.map((d, dow) => (
-          <div key={d} className="contents">
-            <span className="text-xs leading-5 text-dim">{d}</span>
-            {Array.from({ length: 24 }, (_, hour) => {
-              const c = at.get(`${dow}:${hour}`);
-              const step = c ? Math.min(HEAT.length - 1, Math.floor((c.trades / max) * HEAT.length)) : -1;
-              return (
-                <div
-                  key={hour}
-                  title={`${d} ${String(hour).padStart(2, "0")}:00 UTC: ${c ? `${c.trades} trades, ${usd(c.usd)}` : "no trades"}`}
-                  className="h-5 rounded-sm bg-raised"
-                  style={step >= 0 ? { background: HEAT[step] } : undefined}
-                />
-              );
-            })}
-          </div>
-        ))}
+    <div>
+      <div role="group" aria-label="Activity chart" tabIndex={0} className="relative overflow-x-auto">
+        <div role="img" aria-label="Trades by weekday and hour. The numbers are in the table below." className="grid min-w-[640px] gap-0.5" style={{ gridTemplateColumns: "2.5rem repeat(24, minmax(0, 1fr))" }}>
+          <span />
+          {Array.from({ length: 24 }, (_, h) => (
+            <span key={h} className="text-center font-mono text-xs text-dim">{h % 3 === 0 ? String(h).padStart(2, "0") : ""}</span>
+          ))}
+          {DAYS.map((d, dow) => (
+            <div key={d} className="contents">
+              <span className="text-xs leading-5 text-dim">{d}</span>
+              {Array.from({ length: 24 }, (_, hour) => {
+                const c = at.get(`${dow}:${hour}`);
+                const step = c ? Math.min(HEAT.length - 1, Math.floor((c.trades / max) * HEAT.length)) : -1;
+                return (
+                  <div
+                    key={hour}
+                    title={`${d} ${String(hour).padStart(2, "0")}:00 UTC: ${c ? `${c.trades} trades, ${usd(c.usd)}` : "no trades"}`}
+                    className="h-5 rounded-sm bg-raised"
+                    style={step >= 0 ? { background: HEAT[step] } : undefined}
+                  />
+                );
+              })}
+            </div>
+          ))}
+        </div>
       </div>
       <div className="mt-2 flex items-center gap-1.5 text-xs text-dim">
         Fewer
         {HEAT.map((c) => <span key={c} aria-hidden className="size-3 rounded-sm" style={{ background: c }} />)}
         More trades
       </div>
+      <Numbers
+        name="Trades and money traded by hour (UTC) and weekday" head={["Hour", ...DAYS]}
+        rows={Array.from({ length: 24 }, (_, hour) => [
+          `${String(hour).padStart(2, "0")}:00`,
+          ...DAYS.map((_, dow) => { const c = at.get(`${dow}:${hour}`); return c ? `${c.trades} (${usd(c.usd)})` : "0"; }),
+        ])}
+      />
     </div>
   );
 }

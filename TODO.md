@@ -32,7 +32,6 @@ Goal: a public site worth visiting daily, that also proves whether the signals w
 - [ ] **UI** Deploy. Set `SIGNALS_API_URL` and `SIGNALS_API_KEY`.
 - [x] **Both** Commit. Neither project's work is committed, and the API folder is not a git repo at all.
 - [ ] **UI** Analytics, so you know which tabs and signals people use.
-- [x] **UI** "Get alerts when Pro launches" email capture on the home page. Emails land in the `waitlist` table of the API's SQLite file. Submit one yourself to confirm the form end to end.
 
 ### Nice to have
 
@@ -55,7 +54,7 @@ whale-move and analytics pages were showing "no data" at the time. Build order i
 - [x] **Category analytics.** Leaderboard category filter and the by-category split on `/analytics`.
 - [x] **Activity heatmap.** Weekday by hour on `/analytics`.
 - [x] **Trader scores on the leaderboard.** We already compute a quality score; theirs is win rate, ROI and consistency.
-- [ ] **Weekly email digest.** *Deferred by you for now.* Needs an email provider; the waitlist table already collects addresses.
+- [ ] **Weekly email digest.** *Deferred by you for now.* Needs an email provider.
 
 Already ahead of them: per-signal trader breakdown with entries and sizes, a published
 methodology, and a noise floor on signals. Planned and not on their site: the mentions tab.

@@ -9,7 +9,7 @@ type Marker = Point & { side: "BUY" | "SELL"; label: string };
 const fmtTime = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", timeZone: "UTC" });
 const fmtDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
-// One series over time with a hover readout. Markers (whale buys/sells) sit on the line at their own price.
+// One series over time with a readout: hover, touch, or arrow keys once focused (a slider to screen readers). Markers (whale buys/sells) sit on the line at their own price.
 export function LineChart({ points, kind, markers = [], reference, color = "var(--color-accent)", height = 220, label }: {
   points: Point[]; kind: "usd" | "cents"; markers?: Marker[]; reference?: { v: number; label: string }; color?: string; height?: number; label: string;
 }) {
@@ -56,7 +56,15 @@ export function LineChart({ points, kind, markers = [], reference, color = "var(
     for (let i = 1; i < points.length; i++) if (Math.abs(points[i].t - t) < Math.abs(points[best].t - t)) best = i;
     setHover(best);
   };
+  const onKey = (e: React.KeyboardEvent) => {
+    const end = points.length - 1, at = hover ?? end;
+    const to = { ArrowLeft: at - 1, ArrowDown: at - 1, ArrowRight: at + 1, ArrowUp: at + 1, PageDown: at - 10, PageUp: at + 10, Home: 0, End: end }[e.key];
+    if (to == null) return;
+    e.preventDefault(); // or the page scrolls too
+    setHover(Math.min(end, Math.max(0, to)));
+  };
   const h = hover != null ? points[hover] : null;
+  const now = h ?? points[points.length - 1];
 
   return (
     <div ref={box} className="relative w-full">
@@ -65,10 +73,18 @@ export function LineChart({ points, kind, markers = [], reference, color = "var(
         height={height}
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="xMinYMin meet"
-        role="img"
+        role="slider"
+        tabIndex={0}
+        aria-valuemin={0}
+        aria-valuemax={points.length - 1}
+        aria-valuenow={hover ?? points.length - 1}
+        aria-valuetext={`${fmt(now.v)}, ${fmtTime.format(now.t * 1000)} UTC`}
         aria-label={`${label}: ${fmt(first)} on ${fmtDay.format(t0 * 1000)} to ${fmt(last)} on ${fmtDay.format(t1 * 1000)}`}
         onPointerMove={onMove}
         onPointerLeave={() => setHover(null)}
+        onKeyDown={onKey}
+        onFocus={() => setHover((i) => i ?? points.length - 1)}
+        onBlur={() => setHover(null)}
         className="block touch-pan-y"
       >
         {ticks.map((v) => (

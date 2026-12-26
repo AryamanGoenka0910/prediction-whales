@@ -6,7 +6,7 @@ import type { Signal } from "@/lib/signals";
 import { ago, cents, compact, day, derive, label, pct, usd, type Row } from "@/lib/format";
 import { Bar, EntryTrack, Sparkline } from "./charts";
 import { ArrowDownWideNarrow, Clock, DollarSign, Tag, Users } from "lucide-react";
-import { Avatar, BadgeList, CATEGORY_ICONS, CATEGORY_TONES, SearchBox, Segmented, Select, Side, StatStrip, UpsellBanner, traderName } from "./ui";
+import { Avatar, BADGE_HINTS, BadgeList, CATEGORY_ICONS, CATEGORY_TONES, Glossary, SearchBox, Segmented, Select, Side, StatStrip, UpsellBanner, traderName } from "./ui";
 import { useQueryState } from "./use-query-state";
 
 type SortKey = "score" | "curPrice" | "move" | "whales" | "value" | "ends";
@@ -398,6 +398,7 @@ export function SignalsTable({ signals, minutesAgo, pro, hidden }: {
           </tbody>
         </table>
       </div>
+      <Glossary title="What the columns and labels mean" items={[...COLUMNS.map((c) => [c.label, c.hint] as const), ...BADGE_HINTS]} />
     </div>
   );
 }

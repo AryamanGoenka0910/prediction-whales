@@ -59,6 +59,7 @@ export function TopBoard({ signals, total, pro, minutesAgo }: { signals: Signal[
           <span className="hidden w-24 shrink-0 text-right sm:block" title="How far the price has moved since whales bought. Gold line: their average entry. Dot: the price now.">Since whale entry</span>
           <span className="w-16 shrink-0 text-right" title="Sum of the whales' quality scores">Conviction</span>
         </div>
+        <p className="sr-only">Since whale entry: how far the price has moved since whales bought. Conviction: the sum of the whales&rsquo; quality scores.</p>
         <ul>
           {rows.map((r, i) => (
             <li key={r.key} className="flex items-center gap-3 border-b border-line/60 px-4 py-2.5 last:border-0">

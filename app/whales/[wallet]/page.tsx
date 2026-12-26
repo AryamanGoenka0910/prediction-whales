@@ -126,7 +126,7 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
 
         <section aria-label="Trader record" className={panel}>
           {t.score && (
-            <div className="border-b border-line p-4 md:p-5" title="Our 0 to 1 quality score, from the category where this trader scored best">
+            <div className="border-b border-line p-4 md:p-5">
               <h2 className="text-sm font-medium text-dim">Quality score</h2>
               <p className="mt-1 flex items-baseline justify-between gap-3">
                 <span className="font-mono text-3xl font-semibold tabular-nums text-whale">{t.score.score.toFixed(2)}</span>
@@ -134,6 +134,7 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
               </p>
               <Bar value={t.score.score} max={1} className="bg-whale" />
               <p className="mt-2 text-xs"><Category market={t.score.market} /></p>
+              <p className="mt-1 text-xs text-dim">Our 0 to 1 score, from the category where this trader does best.</p>
             </div>
           )}
           <dl className="divide-y divide-line/60 px-4 py-1 text-sm md:px-5">
@@ -181,7 +182,7 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section aria-labelledby="positions" className={panel}>
           <h2 id="positions" className="border-b border-line px-4 py-3 font-semibold">Open positions ({markets.length})</h2>
-          <div role="region" aria-labelledby="positions" tabIndex={0} className={scroller}>
+          <div role="group" aria-labelledby="positions" tabIndex={0} className={scroller}>
             <table aria-labelledby="positions" className="w-full border-collapse text-sm">
               <thead className="sticky top-0 z-10 bg-panel text-xs text-dim shadow-[inset_0_-1px_0_var(--color-line)]">
                 <tr>
@@ -207,7 +208,7 @@ async function Profile({ params }: { params: Promise<{ wallet: string }> }) {
           <h2 id="trades" className="border-b border-line px-4 py-3 font-semibold">
             Recent trades{!viewer.pro && <span className="ml-3 text-sm font-normal text-dim">{FREE_DELAY_HOURS}h delay on Free</span>}
           </h2>
-          <div role="region" aria-labelledby="trades" tabIndex={0} className={scroller}>
+          <div role="group" aria-labelledby="trades" tabIndex={0} className={scroller}>
             {trades.length === 0
               ? <p className="px-3 py-8 text-center text-sm text-dim">No recent trades.</p>
               : <TradeList items={trades.map((x) => ({ ...x, usd: x.size * x.price, minutesAgo: (t.now - x.ts) / 60 }))} />}

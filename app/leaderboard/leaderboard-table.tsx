@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import type { LeaderRow } from "@/lib/signals";
 import { compact, label } from "@/lib/format";
-import { Avatar, Pulse, SearchBox, StatStrip, Toggle, traderName } from "../ui";
+import { Avatar, Glossary, Pulse, SearchBox, StatStrip, Toggle, traderName } from "../ui";
 import { Bar } from "../charts";
 import { useQueryState } from "../use-query-state";
 
@@ -178,8 +178,9 @@ export function LeaderboardTable({ rows, category, sort }: { rows: Row[]; catego
                     {r.score == null ? missing(r, "Too few finished bets to score") : <><div className="font-semibold">{r.score.toFixed(2)}</div><Bar value={r.score} max={1} className="bg-whale" /></>}
                   </td>
                   <td className="hidden px-3 py-2.5 text-right font-mono tabular-nums sm:table-cell">{short(r.vol)}</td>
-                  <td className="px-3 py-2.5 text-right" title={r.stats ? `${r.stats.wins} won, ${r.stats.losses} lost of ${r.stats.closed} finished` : undefined}>
+                  <td className="px-3 py-2.5 text-right">
                     {win == null ? missing(r, "No finished bets yet") : <span className={`font-mono tabular-nums ${win >= 0.5 ? "text-yes" : "text-no"}`}>{(win * 100).toFixed(1)}%</span>}
+                    {r.stats && win != null && <div className="whitespace-nowrap text-xs text-dim">{r.stats.wins} won, {r.stats.losses} lost</div>}
                   </td>
                   <td className="hidden px-3 py-2.5 lg:table-cell">
                     {r.stats ? <WinsVsLosses gains={r.stats.gains} lost={r.stats.lost} /> : missing(r, "No finished bets yet", "h-2 w-44")}
@@ -203,6 +204,7 @@ export function LeaderboardTable({ rows, category, sort }: { rows: Row[]; catego
         {shown.length} of {rows.length} traders in {label(category)}, ranked by {sort === "pnl" ? "profit" : "volume"}. Win % and wins vs losses
         come from each trader&rsquo;s last 50 finished bets, sold or settled.
       </p>
+      <Glossary title="What the columns mean" items={COLUMNS.map((c) => [c.text, c.hint] as const)} />
     </div>
   );
 }

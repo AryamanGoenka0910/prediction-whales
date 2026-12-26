@@ -36,7 +36,7 @@ If the dev server says an existing export "is not a function" after a merge, sto
 | `lib/plan.ts` | Who is Free or Pro, and what each one gets |
 | `lib/checkout.ts`, `lib/stripe.ts` | Checkout, cancelling, syncing Stripe to Supabase |
 | `app/api/stripe/webhook/route.ts` | Stripe webhook |
-| `app/actions.ts`, `app/account-actions.ts`, `app/auth-actions.ts` | Server actions |
+| `app/account-actions.ts`, `app/auth-actions.ts` | Server actions |
 | `lib/terms.ts`, `proxy.ts` | Holds back accounts that haven't agreed to the current terms |
 | `app/ui.tsx` | Shared components, and `LINKS`: the tabs and sub-tabs |
 | `lib/format.ts` | Money, percent, cents and time formatting |

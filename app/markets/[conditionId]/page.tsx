@@ -187,7 +187,7 @@ async function Market({ params, searchParams }: Props) {
       <div className="grid items-start gap-4 xl:grid-cols-2">
         <section aria-labelledby="holders" className={panel}>
           <h2 id="holders" className="border-b border-line px-3 py-3 font-semibold">Top {selected.outcome} holders</h2>
-          <div role="region" aria-labelledby="holders" tabIndex={0} className={scroller}>
+          <div role="group" aria-labelledby="holders" tabIndex={0} className={scroller}>
           <table aria-labelledby="holders" className="w-full border-collapse text-sm">
             <thead className={thead}>
               <tr>
@@ -221,7 +221,7 @@ async function Market({ params, searchParams }: Props) {
           <h2 id="moves" className="border-b border-line px-3 py-3 font-semibold">
             Whale moves on this market{!viewer.pro && <span className="ml-3 text-sm font-normal text-dim">{FREE_DELAY_HOURS}h delay on Free</span>}
           </h2>
-          <div role="region" aria-labelledby="moves" tabIndex={0} className={scroller}>
+          <div role="group" aria-labelledby="moves" tabIndex={0} className={scroller}>
           <table aria-labelledby="moves" className="w-full border-collapse text-sm">
             <thead className={thead}>
               <tr>

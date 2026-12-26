@@ -6,7 +6,6 @@ import { FREE_DELAY_HOURS, FREE_FOLLOWS, FREE_ROWS, FREE_SIGNAL_LIMIT, PRO_FOLLO
 import { canSellTo, visitorCountry } from "@/lib/countries";
 import { billingEnabled, yearlyEnabled } from "@/lib/stripe";
 import { choosePlan } from "../account-actions";
-import { Waitlist } from "../waitlist";
 import { Check, Minus, Plus } from "lucide-react";
 import { container } from "../ui";
 
@@ -64,12 +63,7 @@ function TierCta({ name }: { name: string }) {
 async function Cta() {
   const viewer = await getViewer();
   if (!billingEnabled && !viewer.pro) {
-    return (
-      <div>
-        <p className="text-sm text-dim">Pro isn&rsquo;t on sale yet. Leave your email and we&rsquo;ll tell you when it is.</p>
-        <Waitlist />
-      </div>
-    );
+    return <p className="text-sm text-dim">Pro isn&rsquo;t on sale yet.</p>;
   }
   if (viewer.pro) return <Subscribed canSwitch={viewer.interval === "month"} />;
   if (!canSellTo(await visitorCountry())) return <NotSoldHere />;
@@ -167,7 +161,7 @@ export default function PricingPage() {
       <section aria-labelledby="compare" className="border-t border-line py-24 lg:py-30">
         <div className={container}>
           <h2 id="compare" className="text-section font-semibold">Compare plans</h2>
-          <div className="mt-12 overflow-x-auto">
+          <div role="group" aria-label="Free and Pro compared" tabIndex={0} className="mt-12 overflow-x-auto">
             <table className="w-full min-w-[420px] border-collapse tabular-nums">
               <thead>
                 <tr className="border-b border-line text-sm">

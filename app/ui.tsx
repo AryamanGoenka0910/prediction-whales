@@ -219,6 +219,20 @@ const BADGES: Record<string, { text: string; hint: string; tone: string }> = {
   discount: { text: "Below whale entry", hint: "Price is at least 3% under what the whales paid on average", tone: "border-yes/40 text-yes" },
 };
 
+export const BADGE_HINTS = Object.values(BADGES).map(({ text, hint }) => [text, hint] as const);
+
+// The hover hints, for anyone who can't hover
+export function Glossary({ title, items }: { title: string; items: readonly (readonly [string, string])[] }) {
+  return (
+    <details className="text-sm">
+      <summary className="w-fit cursor-pointer rounded py-2 text-dim hover:text-fg">{title}</summary>
+      <dl className="mt-1 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+        {items.map(([term, text]) => <div key={term}><dt className="font-medium">{term}</dt><dd className="text-dim">{text}</dd></div>)}
+      </dl>
+    </details>
+  );
+}
+
 export function BadgeList({ badges }: { badges: string[] }) {
   if (badges.length === 0) return null;
   return (
